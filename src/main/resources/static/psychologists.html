@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Psicólogos verificados — EntreNos</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo"><a href="/index.html" style="color:inherit;text-decoration:none;">EntreNos</a></div>
+      <nav class="nav">
+        <a href="/index.html">Inicio</a>
+        <a href="/login.html" id="nav-auth">Ingresar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 style="margin:1.5rem 0 0.5rem;">Directorio de psicólogos verificados</h1>
+    <p style="color:var(--color-text-muted); margin-bottom:1.5rem;">
+      Puedes contactarlos por iniciativa propia. Ellos no pueden iniciar conversaciones contigo dentro de la plataforma.
+    </p>
+
+    <div class="card">
+      <div class="form-group">
+        <label>Filtrar por ciudad</label>
+        <input class="form-control" id="city-filter" placeholder="Ej: Cúcuta" />
+      </div>
+      <div id="list" style="margin-top:1rem;">
+        <div class="post">
+          <div class="post-header">
+            <span><strong>Dra. Camila Luna</strong> · PSI-2024-8841</span>
+            <span class="badge-verified">Verificado</span>
+          </div>
+          <p style="margin:0.4rem 0;">Psicología Clínica · Cúcuta</p>
+          <p style="font-size:0.9rem; color:var(--color-text-muted);">Contacto: consultas@ejemplo.com</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const user = getUser();
+    if (user) {
+      const nav = document.getElementById('nav-auth');
+      nav.textContent = user.alias + ' (salir)';
+      nav.onclick = (e) => { e.preventDefault(); logout(); };
+    }
+  </script>
+</body>
+</html>

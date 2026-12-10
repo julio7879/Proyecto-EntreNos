@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ingresar — EntreNos</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo"><a href="/index.html" style="color:inherit;text-decoration:none;">EntreNos</a></div>
+      <nav class="nav"><a href="/index.html">Inicio</a></nav>
+    </div>
+  </header>
+
+  <main class="container" style="max-width:480px; margin-top:2rem;">
+    <div class="card">
+      <h1 style="margin-bottom:1rem; font-size:1.4rem;">Ingresar o registrarse</h1>
+
+      <div style="display:flex; gap:0.5rem; margin-bottom:1.25rem;">
+        <button class="btn btn-primary btn-sm" id="tab-login">Ingresar</button>
+        <button class="btn btn-outline btn-sm" id="tab-anon">Registro anónimo</button>
+        <button class="btn btn-outline btn-sm" id="tab-psych">Soy psicólogo</button>
+      </div>
+
+      <!-- Login -->
+      <form id="form-login">
+        <div class="form-group">
+          <label>Alias</label>
+          <input class="form-control" name="alias" required />
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input class="form-control" type="password" name="password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Ingresar</button>
+      </form>
+
+      <!-- Registro anónimo -->
+      <form id="form-anon" class="hidden">
+        <div class="form-group">
+          <label>Alias (solo este será visible)</label>
+          <input class="form-control" name="alias" required minlength="3" maxlength="40" placeholder="Ej: BrisaSerena42" />
+        </div>
+        <div class="form-group">
+          <label>Contraseña (mín. 8 caracteres)</label>
+          <input class="form-control" type="password" name="password" required minlength="8" />
+        </div>
+        <div class="form-group">
+          <label style="display:flex; gap:0.5rem; align-items:flex-start; font-weight:400;">
+            <input type="checkbox" name="acceptedLegal" required style="margin-top:3px;" />
+            Acepto los términos y entiendo que EntreNos no sustituye atención psicológica clínica ni servicios de emergencia.
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Crear cuenta anónima</button>
+      </form>
+
+      <!-- Registro psicólogo -->
+      <form id="form-psych" class="hidden">
+        <div class="form-group">
+          <label>Alias</label>
+          <input class="form-control" name="alias" required />
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input class="form-control" type="password" name="password" required minlength="8" />
+        </div>
+        <div class="form-group">
+          <label>Nombre completo</label>
+          <input class="form-control" name="fullName" required />
+        </div>
+        <div class="form-group">
+          <label>Número de licencia</label>
+          <input class="form-control" name="licenseNumber" required />
+        </div>
+        <div class="form-group">
+          <label>Ciudad</label>
+          <input class="form-control" name="city" />
+        </div>
+        <div class="form-group">
+          <label>Especialidad</label>
+          <input class="form-control" name="specialty" />
+        </div>
+        <div class="form-group">
+          <label>Contacto público</label>
+          <input class="form-control" name="contactInfo" placeholder="email o teléfono" />
+        </div>
+        <div class="form-group">
+          <label style="display:flex; gap:0.5rem; align-items:flex-start; font-weight:400;">
+            <input type="checkbox" name="acceptedLegal" required style="margin-top:3px;" />
+            Acepto los términos y el proceso de verificación de licencia.
+          </label>
+        </div>
+        <button type="submit" class="btn btn-secondary" style="width:100%;">Solicitar registro como psicólogo</button>
+      </form>
+
+      <p id="msg" style="margin-top:1rem; color:var(--color-danger); font-size:0.9rem;"></p>
+    </div>
+
+    <div class="legal-notice" style="margin-top:1.5rem;">
+      Usuarios de prueba: <strong>BrisaSerena42</strong> / password123 (anónimo) · <strong>DrLuna</strong> / password123 (psicólogo) · <strong>admin</strong> / admin123
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const forms = { login: 'form-login', anon: 'form-anon', psych: 'form-psych' };
+    const tabs = { login: 'tab-login', anon: 'tab-anon', psych: 'tab-psych' };
+
+    function showTab(name) {
+      Object.keys(forms).forEach(k => {
+        document.getElementById(forms[k]).classList.toggle('hidden', k !== name);
+        document.getElementById(tabs[k]).className = k === name ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      });
+      document.getElementById('msg').textContent = '';
+    }
+    document.getElementById('tab-login').onclick = () => showTab('login');
+    document.getElementById('tab-anon').onclick = () => showTab('anon');
+    document.getElementById('tab-psych').onclick = () => showTab('psych');
+
+    async function handleAuth(promise, redirect = '/index.html') {
+      const msg = document.getElementById('msg');
+      try {
+        const data = await promise;
+        saveAuth(data.token, data.user);
+        window.location.href = redirect;
+      } catch (e) {
+        msg.textContent = e.message;
+      }
+    }
+
+    document.getElementById('form-login').onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      handleAuth(api.login({ alias: fd.get('alias'), password: fd.get('password') }));
+    };
+
+    document.getElementById('form-anon').onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      handleAuth(api.registerAnonymous({
+        alias: fd.get('alias'),
+        password: fd.get('password'),
+        acceptedLegal: fd.get('acceptedLegal') === 'on'
+      }), '/diagnostic.html');
+    };
+
+    document.getElementById('form-psych').onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      handleAuth(api.registerPsychologist({
+        alias: fd.get('alias'),
+        password: fd.get('password'),
+        fullName: fd.get('fullName'),
+        licenseNumber: fd.get('licenseNumber'),
+        city: fd.get('city'),
+        specialty: fd.get('specialty'),
+        contactInfo: fd.get('contactInfo'),
+        acceptedLegal: fd.get('acceptedLegal') === 'on'
+      }));
+    };
+  </script>
+</body>
+</html>
