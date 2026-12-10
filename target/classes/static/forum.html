@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Foro — EntreNos</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo"><a href="/index.html" style="color:inherit;text-decoration:none;">EntreNos</a></div>
+      <nav class="nav">
+        <a href="/index.html">Inicio</a>
+        <a href="/login.html" id="nav-auth">Ingresar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div style="margin: 1.5rem 0;">
+      <a href="/index.html" style="font-size:0.9rem;">← Volver a categorías</a>
+      <h1 id="forum-title" style="margin-top:0.5rem; font-size:1.5rem;">Foros</h1>
+      <p id="forum-desc" style="color:var(--color-text-muted);"></p>
+    </div>
+
+    <div id="forums-list" class="card"></div>
+
+    <div id="posts-section" class="hidden">
+      <div class="card" style="margin-top:1.5rem;">
+        <h3 style="margin-bottom:1rem;">Publicaciones</h3>
+        <div id="posts"></div>
+      </div>
+
+      <div class="card" id="compose" style="margin-top:1rem;">
+        <h3 style="margin-bottom:0.75rem;">Comparte cómo te sientes</h3>
+        <textarea id="post-content" class="form-control" placeholder="Escribe aquí (mínimo 5 caracteres)..." rows="4"></textarea>
+        <div style="margin-top:0.75rem; display:flex; gap:0.75rem; align-items:center;">
+          <button class="btn btn-primary" id="btn-publish">Publicar</button>
+          <span id="publish-status" style="font-size:0.85rem; color:var(--color-text-muted);"></span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Reescritura -->
+  <div id="modal-rewrite" class="modal-overlay hidden">
+    <div class="modal">
+      <h2>Sugerencia de reescritura</h2>
+      <p style="font-size:0.9rem; color:var(--color-text-muted); margin-bottom:1rem;">
+        Detectamos un tono que podría afectar a otros. Puedes usar la sugerencia o editar tu texto.
+      </p>
+      <div style="background:var(--color-bg); padding:0.9rem; border-radius:8px; margin-bottom:0.75rem;">
+        <strong style="font-size:0.8rem; color:var(--color-text-muted);">Tu texto:</strong>
+        <p id="orig-text" style="margin-top:0.3rem;"></p>
+      </div>
+      <div style="background:#EAF4EF; padding:0.9rem; border-radius:8px;">
+        <strong style="font-size:0.8rem; color:var(--color-secondary);">Sugerencia:</strong>
+        <p id="sugg-text" style="margin-top:0.3rem;"></p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-use-sugg">Usar sugerencia</button>
+        <button class="btn btn-outline" id="btn-edit">Editar mi texto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Crisis -->
+  <div id="modal-crisis" class="modal-overlay hidden">
+    <div class="modal crisis-modal">
+      <h2 style="color:var(--color-danger);">Estamos aquí contigo</h2>
+      <p style="margin-bottom:1rem;">
+        Detectamos que podrías estar pasando por un momento muy difícil.
+        Por favor, contacta ahora mismo una línea de ayuda. No estás solo/a.
+      </p>
+      <div id="helplines"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-close-crisis">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">EntreNos · Este espacio no sustituye atención clínica profesional</footer>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const categoryId = params.get('categoryId');
+    const categoryName = params.get('name') || 'Foros';
+    let currentForumId = params.get('forumId');
+    let pendingContent = null;
+    let pendingSuggested = null;
+
+    const user = getUser();
+    const navAuth = document.getElementById('nav-auth');
+    if (user) {
+      navAuth.textContent = user.alias + ' (salir)';
+      navAuth.href = '#';
+      navAuth.onclick = (e) => { e.preventDefault(); logout(); };
+    }
+
+    document.getElementById('forum-title').textContent = categoryName;
+
+    async function loadForums() {
+      const list = document.getElementById('forums-list');
+      try {
+        const forums = await api.getForums(categoryId);
+        if (!forums.length) {
+          list.innerHTML = '<p style="color:var(--color-text-muted);">Aún no hay foros en esta categoría. ¡Sé el primero en crear uno!</p>';
+          return;
+        }
+        list.innerHTML = '';
+        forums.forEach(f => {
+          const div = document.createElement('div');
+          div.className = 'forum-item';
+          const left = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = f.title;
+          left.appendChild(title);
+          if (f.isVerifiedForum) {
+            const badge = document.createElement('span');
+            badge.className = 'badge-verified';
+            badge.style.marginLeft = '0.5rem';
+            badge.textContent = 'Foro Verificado';
+            left.appendChild(badge);
+          }
+          const desc = document.createElement('p');
+          desc.style.cssText = 'font-size:0.9rem;color:var(--color-text-muted);margin-top:0.25rem;';
+          desc.textContent = f.description || '';
+          left.appendChild(desc);
+          const meta = document.createElement('div');
+          meta.style.cssText = 'font-size:0.8rem;color:var(--color-text-muted);';
+          meta.textContent = 'por ' + f.creatorAlias;
+          div.appendChild(left);
+          div.appendChild(meta);
+          div.style.cursor = 'pointer';
+          div.onclick = () => openForum(f.id, f.title);
+          list.appendChild(div);
+        });
+      } catch (e) {
+        list.textContent = 'Error cargando foros: ' + e.message;
+      }
+    }
+
+    async function openForum(forumId, title) {
+      currentForumId = forumId;
+      document.getElementById('forum-title').textContent = title;
+      document.getElementById('posts-section').classList.remove('hidden');
+      document.getElementById('forums-list').classList.add('hidden');
+      await loadPosts();
+    }
+
+    async function loadPosts() {
+      const container = document.getElementById('posts');
+      try {
+        const posts = await api.getPosts(currentForumId);
+        container.innerHTML = '';
+        if (!posts.length) {
+          container.innerHTML = '<p style="color:var(--color-text-muted);">Sé la primera persona en escribir aquí.</p>';
+          return;
+        }
+        posts.forEach(p => {
+          const el = document.createElement('div');
+          el.className = 'post';
+          const header = document.createElement('div');
+          header.className = 'post-header';
+          header.innerHTML = `<span><strong></strong></span><span></span>`;
+          header.querySelector('strong').textContent = p.authorAlias;
+          header.querySelectorAll('span')[1].textContent = new Date(p.createdAt).toLocaleString('es');
+          const content = document.createElement('div');
+          content.className = 'post-content';
+          content.textContent = p.content;
+          const reactions = document.createElement('div');
+          reactions.className = 'reactions';
+          ['ME_IDENTIFICO', 'TE_APOYO', 'GRACIAS_POR_COMPARTIR'].forEach(type => {
+            const btn = document.createElement('button');
+            btn.className = 'reaction-btn';
+            const labels = { ME_IDENTIFICO: 'Me identifico', TE_APOYO: 'Te apoyo', GRACIAS_POR_COMPARTIR: 'Gracias por compartir' };
+            btn.textContent = `${labels[type]} (${p.reactions[type] || 0})`;
+            btn.onclick = async () => {
+              if (!getToken()) { alert('Debes ingresar para reaccionar'); return; }
+              try {
+                const res = await api.toggleReaction(p.id, type);
+                btn.textContent = `${labels[type]} (${res.counts[type]})`;
+                btn.classList.toggle('active', res.active);
+              } catch (e) { alert(e.message); }
+            };
+            reactions.appendChild(btn);
+          });
+          el.appendChild(header);
+          el.appendChild(content);
+          el.appendChild(reactions);
+          container.appendChild(el);
+        });
+      } catch (e) {
+        container.textContent = 'Error: ' + e.message;
+      }
+    }
+
+    document.getElementById('btn-publish').onclick = async () => {
+      if (!getToken()) { alert('Debes iniciar sesión para publicar'); window.location.href = '/login.html'; return; }
+      if (!currentForumId) { alert('Selecciona un foro primero'); return; }
+
+      const content = document.getElementById('post-content').value.trim();
+      if (content.length < 5) { alert('Escribe al menos 5 caracteres'); return; }
+
+      const status = document.getElementById('publish-status');
+      status.textContent = 'Analizando texto...';
+
+      try {
+        const analysis = await api.analyzeText(content);
+
+        if (analysis.decision === 'CRISIS_RISK') {
+          status.textContent = '';
+          showCrisisModal(analysis.crisisAlert?.helplines || []);
+          return;
+        }
+
+        if (analysis.decision === 'NEEDS_REWRITE') {
+          status.textContent = '';
+          pendingContent = content;
+          pendingSuggested = analysis.suggestedText;
+          document.getElementById('orig-text').textContent = content;
+          document.getElementById('sugg-text').textContent = analysis.suggestedText || content;
+          document.getElementById('modal-rewrite').classList.remove('hidden');
+          return;
+        }
+
+        // SAFE
+        await api.createPost(currentForumId, { content, wasAiRewritten: false });
+        document.getElementById('post-content').value = '';
+        status.textContent = 'Publicado';
+        await loadPosts();
+      } catch (e) {
+        status.textContent = e.message;
+      }
+    };
+
+    document.getElementById('btn-use-sugg').onclick = async () => {
+      document.getElementById('modal-rewrite').classList.add('hidden');
+      try {
+        await api.createPost(currentForumId, { content: pendingSuggested, wasAiRewritten: true });
+        document.getElementById('post-content').value = '';
+        await loadPosts();
+      } catch (e) { alert(e.message); }
+    };
+
+    document.getElementById('btn-edit').onclick = () => {
+      document.getElementById('modal-rewrite').classList.add('hidden');
+      document.getElementById('post-content').value = pendingContent;
+      document.getElementById('post-content').focus();
+    };
+
+    function showCrisisModal(helplines) {
+      const box = document.getElementById('helplines');
+      box.innerHTML = '';
+      (helplines.length ? helplines : [
+        'Línea 106 (Colombia) - Atención en crisis',
+        'Línea 123 - Emergencias'
+      ]).forEach(h => {
+        const d = document.createElement('div');
+        d.className = 'helpline';
+        d.textContent = h;
+        box.appendChild(d);
+      });
+      document.getElementById('modal-crisis').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-close-crisis').onclick = () => {
+      document.getElementById('modal-crisis').classList.add('hidden');
+    };
+
+    // Init
+    if (currentForumId) {
+      openForum(currentForumId, categoryName);
+    } else {
+      loadForums();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EntreNos — Un espacio donde nuestras historias se encuentran</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">EntreNos <span>— historias que se encuentran</span></div>
+      <nav class="nav">
+        <a href="/index.html" class="active">Inicio</a>
+        <a href="/psychologists.html">Psicólogos</a>
+        <a href="/diagnostic.html">Mi bienestar</a>
+        <a href="/login.html" id="nav-auth">Ingresar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section style="margin: 2rem 0 1.5rem;">
+      <h1 style="font-size: 1.8rem; margin-bottom: 0.4rem;">Un espacio seguro para compartir</h1>
+      <p style="color: var(--color-text-muted); max-width: 560px;">
+        Aquí puedes expresar cómo te sientes de forma anónima. No sustituimos atención clínica, pero sí ofrecemos compañía y escucha.
+      </p>
+    </section>
+
+    <div class="metrics" id="metrics">
+      <div class="metric-card">
+        <div class="metric-value" id="m-users">—</div>
+        <div class="metric-label">Personas en la comunidad</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value" id="m-psych">—</div>
+        <div class="metric-label">Psicólogos verificados</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value" id="m-forums">—</div>
+        <div class="metric-label">Foros activos</div>
+      </div>
+    </div>
+
+    <div class="legal-notice">
+      <strong>Aviso importante:</strong> EntreNos no sustituye atención psicológica clínica ni servicios médicos de emergencia.
+      Si estás en crisis, contacta las líneas de ayuda (106 / 123 en Colombia) o acude a un servicio de urgencias.
+    </div>
+
+    <h2 style="margin: 2rem 0 1rem;">Categorías</h2>
+    <div class="categories" id="categories"></div>
+  </main>
+
+  <footer class="footer">
+    EntreNos MVP · 2026 · Un espacio donde nuestras historias se encuentran
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script>
+    async function load() {
+      const user = getUser();
+      const navAuth = document.getElementById('nav-auth');
+      if (user) {
+        navAuth.textContent = user.alias + ' (salir)';
+        navAuth.href = '#';
+        navAuth.onclick = (e) => { e.preventDefault(); logout(); };
+      }
+
+      try {
+        const metrics = await api.getMetrics();
+        document.getElementById('m-users').textContent = metrics.communityUsers;
+        document.getElementById('m-psych').textContent = metrics.verifiedPsychologists;
+        document.getElementById('m-forums').textContent = metrics.activeForums;
+      } catch (e) { console.error(e); }
+
+      try {
+        const cats = await api.getCategories();
+        const container = document.getElementById('categories');
+        cats.forEach(c => {
+          const el = document.createElement('div');
+          el.className = 'category-card';
+          el.style.borderLeftColor = c.colorHex || '#5B7C8D';
+          el.innerHTML = `<h3></h3><p></p>`;
+          el.querySelector('h3').textContent = c.name;
+          el.querySelector('p').textContent = c.description;
+          el.onclick = () => window.location.href = `/forum.html?categoryId=${c.id}&name=${encodeURIComponent(c.name)}`;
+          container.appendChild(el);
+        });
+      } catch (e) { console.error(e); }
+    }
+    load();
+  </script>
+</body>
+</html>
