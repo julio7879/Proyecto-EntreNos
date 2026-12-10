@@ -1,38 +1,71 @@
 package com.entrenos.event;
 
-import com.entrenos.dto.ModerationDtos.Engine;
 import com.entrenos.model.AuditLog;
 import com.entrenos.repository.AuditLogRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
-
+/**
+ * Observer único de auditoría (RF-17, RN-07).
+ *
+ * Escucha cualquier {@link AuditEvent} publicado con ApplicationEventPublisher y lo
+ * persiste en audit_logs (solo INSERT). Es la ÚNICA clase que escribe con AuditLogRepository.
+ *
+ * Se ejecuta de forma síncrona dentro de la transacción del servicio que publica:
+ * si la operación de negocio hace rollback, el registro de auditoría también,
+ * así nunca quedan eventos "fantasma".
+ */
 @Component
 public class AuditEventListener {
 
-    private final AuditLogRepository auditLogs;
+    private static final Logger log = LoggerFactory.getLogger(AuditEventListener.class);
 
-    public AuditEventListener(AuditLogRepository auditLogs) {
-        this.auditLogs = auditLogs;
+    private static final int MAX_TARGET_ENTITY = 40;
+    private static final int MAX_TARGET_ID = 64;
+    private static final int MAX_REASON = 255;
+
+    private final AuditLogRepository auditLogRepository;
+    private final ObjectMapper objectMapper;
+
+    public AuditEventListener(AuditLogRepository auditLogRepository, ObjectMapper objectMapper) {
+        this.auditLogRepository = auditLogRepository;
+        this.objectMapper = objectMapper;
     }
 
     @EventListener
-    public void onFilterTriggered(FilterTriggeredEvent event) {
-        save("FILTER_TRIGGERED", event.actorId(), event.engineUsed());
+    public void onAuditEvent(AuditEvent event) {
+        AuditLog entry = new AuditLog(
+                event.actorId(),
+                event.eventType().name(),
+                truncate(event.targetEntity(), MAX_TARGET_ENTITY),
+                truncate(event.targetId(), MAX_TARGET_ID),
+                truncate(event.reason(), MAX_REASON),
+                toJson(event),
+                event.occurredAt()
+        );
+        auditLogRepository.save(entry);
+        log.debug("Auditoría registrada: {} -> {}", event.eventType(), event.targetId());
     }
 
-    @EventListener
-    public void onCrisisAlert(CrisisAlertEvent event) {
-        save("CRISIS_ALERT_SHOWN", event.actorId(), event.engineUsed());
+    private String toJson(AuditEvent event) {
+        if (event.metadata() == null || event.metadata().isEmpty()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(event.metadata());
+        } catch (JsonProcessingException e) {
+            // El evento se registra igual; solo se pierde la metadata adicional.
+            log.warn("No se pudo serializar la metadata del evento {}", event.eventType(), e);
+            return null;
+        }
     }
 
-    private void save(String eventType, UUID actorId, Engine engine) {
-        AuditLog log = new AuditLog();
-        log.setActorId(actorId);
-        log.setEventType(eventType);
-        log.setTargetEntity("MODERATION");
-        log.setMetadataJson("{\"engineUsed\":\"" + engine.name() + "\"}");
-        auditLogs.save(log);
+    private static String truncate(String value, int max) {
+        if (value == null) return null;
+        return value.length() <= max ? value : value.substring(0, max);
     }
 }

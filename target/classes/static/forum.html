@@ -271,6 +271,13 @@
     };
 
     // Init
+    if (categoryId) {
+      api.getCategories().then(categories => {
+        if (categories.some(category => category.id === categoryId && category.isSensitive)) {
+          showCrisisModal([]);
+        }
+      }).catch(error => console.error('Error cargando la categoría:', error.message));
+    }
     if (currentForumId) {
       openForum(currentForumId, categoryName);
     } else {
