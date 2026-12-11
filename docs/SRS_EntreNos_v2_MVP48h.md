@@ -8,7 +8,7 @@
 | Versión | 2.0 — **aprobada** por el dueño del producto el 2026-12-10 (D-20) |
 | Fecha | 2026-12-10 |
 | Norma | ISO/IEC/IEEE 29148:2018 |
-| Restricción | 1 desarrollador + IA · 48 h efectivas (36 h de construcción + 8 h de pruebas y demo + 4 h de colchón) |
+| Restricción | 1 desarrollador + IA · 48 h efectivas en la versión aprobada; **ampliado a 56 h por D-50** (ver Adenda A y el plan de ejecución) |
 | Estado del stack | **No definido** (se decide en la Etapa 2). Ningún requisito nombra tecnología. |
 | Decisiones fuente | `docs/DECISIONES.md` (D-01 … D-20) |
 | Contexto histórico | `docs/SRS_y_Paquete_Tecnico_MVP.md` (v1.0, no vinculante) |
@@ -610,3 +610,88 @@ Son necesidades detectadas, sin tecnología elegida:
 **Suma:** MUST-48H 32,0 h + QUICK-WIN 4,0 h = **36,0 h de 36 h** (margen interno 0; el colchón de 4 h queda aparte). Orden de recorte si la Etapa 4 lo excede: RF-23 → RF-11 → RF-06.
 
 > **Ajuste de la Etapa 4 (D-38):** al re-estimar con el stack aparecen 3,5 h transversales. Se aplica D-17: RF-23, RF-11 y RF-06 pasan a POST-MVP y G-22 queda reservado para cuando vuelva RF-11. Nuevo total: 35,5 h. Mientras RF-11 no exista, toda historia admite respuestas y reacciones, salvo las sensibles (RN-08). Detalle en `docs/PLAN_EJECUCION_EntreNos_Etapa4.md`.
+
+---
+
+## Adenda A — Eventos patrocinados e inicio en 3 columnas (D-47 a D-50)
+
+Origen: pedido del dueño del producto del 2026-12-10, con una captura de una red social de comunidad de los 2000 como referencia de distribución. Presupuesto: +5,5 h de construcción y +1 h de pruebas dentro de la ampliación a 56 h (D-50). Las etiquetas `MUST-48H` designan el alcance del MVP aunque el presupuesto ahora sea de 56 h.
+
+### A.1 Regla de negocio nueva
+
+| ID | Nombre | Regla | Origen |
+| :--- | :--- | :--- | :--- |
+| **RN-20** | Patrocinio ético | Un evento patrocinado es informativo o de acompañamiento: no vende productos ni servicios dentro de EntreNos. El patrocinador aparece como «Con el apoyo de {entidad}». Nadie fuera del sistema, ni el patrocinador ni el ponente, recibe la lista de apuntados: solo el total. Todo evento lo publica o lo aprueba el admin. | D-47, D-48, RN-01 |
+
+### A.2 Glosario
+
+| Término | Definición |
+| :--- | :--- |
+| **Evento** | Charla o encuentro con fecha, tema, ponente y entidad que lo apoya. En el MVP no se transmite. |
+| **Propuesta de charla** | Evento creado por un psicólogo verificado en estado `PENDIENTE` hasta que el admin lo aprueba. |
+| **Me apunto** | Marca anónima de interés en un evento, ligada al alias. |
+
+### A.3 Requisitos funcionales nuevos
+
+| ID | Nombre | El sistema deberá… | Prioridad | Origen | RN | Verificación |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| RF-39 | Crear evento | …permitir al admin publicar un evento con título, descripción, categoría, fecha y hora, duración, entidad que lo apoya y ponente (un psicólogo verificado o un nombre de especialista). | MUST-48H (D-50) | D-47 | RN-20 | P: G-26 |
+| RF-40 | Propuesta de charla | …permitir a un psicólogo verificado proponer un evento, que queda `PENDIENTE` y oculto hasta que el admin lo aprueba o rechaza con motivo; ambas decisiones quedan en auditoría. | MUST-48H (D-50) | D-47 | RN-11, RN-15, RN-20 | P: G-27 |
+| RF-41 | Calendario | …mostrar los eventos publicados agrupados en «Hoy», «Mañana», «Próximos 7 días» y «Más adelante», con fecha, título y entidad. | MUST-48H (D-50) | D-48 | RN-20 | P: G-26 |
+| RF-42 | Detalle de evento | …mostrar el detalle del evento con el aviso «La transmisión en vivo estará disponible en una próxima versión de EntreNos». | MUST-48H (D-50) | D-48 | RN-20 | P: G-26 |
+| RF-43 | Me apunto | …permitir marcar y desmarcar «Me apunto» con el alias, mostrar solo el total de apuntados y listar «Mis eventos» al autor. | MUST-48H (D-50) | D-48 | RN-01, RN-20 | P: G-28 |
+| RF-44 | Inicio en 3 columnas | …organizar el inicio en 3 columnas (accesos, mis eventos y calendario breve · novedades · líneas de ayuda y psicólogos verificados), que en pantallas de menos de 768 px se apilan con las novedades primero. | MUST-48H (D-50) | D-49 | RN-07 | D + RNF-15 |
+| RF-45 | Novedades | …mostrar en el inicio las 20 historias visibles más recientes de todos los foros, con su foro de origen, respetando el plegado de las sensibles. | MUST-48H (D-50) | D-49 | RN-08 | P: G-29 |
+
+RF-33 se amplía con los eventos «evento publicado», «propuesta aprobada» y «propuesta rechazada». La matriz RBAC suma: publicar eventos (admin), proponer charlas (psicólogo verificado) y apuntarse (usuario y moderador).
+
+### A.4 Escenarios Gherkin
+
+```gherkin
+# language: es
+Característica: Eventos patrocinados (RF-39 a RF-43, RN-20)
+
+  Escenario: G-26 El admin publica una charla
+    Dado que soy admin
+    Cuando publico "Hablemos de ansiedad en la universidad" para el 20 de enero a las 6:00 p. m., con el apoyo de "Fundación Ejemplo" y la ponente "Dra. Marta Ruiz"
+    Entonces aparece en el calendario dentro de "Más adelante"
+    Y su detalle muestra "Con el apoyo de Fundación Ejemplo"
+    Y muestra "La transmisión en vivo estará disponible en una próxima versión de EntreNos"
+
+  Escenario: G-27 Un psicólogo propone una charla
+    Dado que "Dra. Marta Ruiz" es psicóloga verificada
+    Cuando propone la charla "Duelo y acompañamiento"
+    Entonces la charla no aparece en el calendario
+    Y tras la aprobación del admin con el motivo "Tema pertinente", sí aparece
+    Y queda un evento "propuesta aprobada" en la auditoría
+
+  Escenario: G-28 Apuntarse sin revelar quién soy
+    Dado que "BrisaSerena42" ve la charla "Hablemos de ansiedad en la universidad" con 4 apuntados
+    Cuando toca "Me apunto"
+    Entonces el total pasa a 5
+    Y la charla aparece en "Mis eventos" de "BrisaSerena42"
+    Y ninguna pantalla muestra a otras personas los alias de quienes se apuntaron
+
+Característica: Novedades en el inicio (RF-45, RN-08)
+
+  Escenario: G-29 Las novedades respetan el aviso sensible
+    Dado que la historia más reciente de "Cuando todo pesa demasiado" se publicó con aviso de contenido sensible
+    Cuando abro el inicio
+    Entonces esa historia aparece en las novedades plegada con el aviso "Esta historia habla de un momento muy difícil"
+    Y solo se despliega si toco "Leer"
+```
+
+### A.5 Trazabilidad y matriz 48 h → 56 h
+
+| ID | Escenarios | Etiqueta | Talla | Horas |
+| :--- | :--- | :--- | :---: | ---: |
+| (datos y siembra de eventos) | — | MUST-48H (D-50) | XS | 0,5 |
+| RF-39 | G-26 | MUST-48H (D-50) | S | 1,0 |
+| RF-40 | G-27 | MUST-48H (D-50) | S | 1,0 |
+| RF-41 + RF-42 | G-26 | MUST-48H (D-50) | S | 1,0 |
+| RF-43 | G-28 | MUST-48H (D-50) | XS | 0,5 |
+| RF-44 | Demostración | MUST-48H (D-50) | XS | 0,5 |
+| RF-45 | G-29 | MUST-48H (D-50) | S | 1,0 |
+| **Total** | | | | **5,5** |
+
+**POST-MVP derivado:** transmisión en vivo, rol «entidad patrocinadora» con cuenta propia, preguntas anónimas previas al ponente, recordatorios de eventos.

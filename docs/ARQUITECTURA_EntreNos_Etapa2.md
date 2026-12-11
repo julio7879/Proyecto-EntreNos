@@ -309,3 +309,30 @@ entrenos/
 | T-04 | Retención de datos del proveedor | PENDIENTE DE VERIFICAR antes de testers reales (sección 4.4) |
 | T-05 | Calidad del prompt y de las reescrituras | Se diseña y prueba en la Etapa 3 con el panel de usuarios sintéticos |
 | T-06 | Líneas de ayuda | Siguen en PENDIENTE DE VERIFICAR (SRS §11); `config/parametros.json` guarda su `verificadaEn` |
+
+---
+
+## Adenda A — Eventos e inicio (D-47 a D-50)
+
+### A.1 Tablas nuevas
+
+| Tabla | Columnas | Restricciones |
+| :--- | :--- | :--- |
+| `eventos` | `id`, `titulo`, `descripcion`, `categoria_id`, `inicia_en`, `duracion_min`, `patrocinador`, `ponente_nombre`, `ponente_psicologo_id` (nulo), `propuesto_por`, `estado` (`PENDIENTE` \| `PUBLICADO` \| `RECHAZADO`), `motivo_estado`, `revisado_por`, `es_ejemplo`, `creado_en` | Índice `(estado, inicia_en)` |
+| `inscripciones_evento` | `evento_id`, `usuario_id`, `creado_en` | `PRIMARY KEY(evento_id, usuario_id)`; nunca se expone la lista, solo `COUNT` (RN-20) |
+
+La siembra añade 3 eventos de ejemplo (uno esta semana, dos más adelante) marcados `es_ejemplo`.
+
+### A.2 Rutas nuevas
+
+| Método y ruta | Rol | Entrada | Salida | RF |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET /api/eventos?desde=` | Con sesión | — | Eventos `PUBLICADO` con `apuntados` (total) y `meApunte` | RF-41 |
+| `GET /api/eventos/:id` | Con sesión | — | Detalle + `apuntados` + `meApunte` | RF-42 |
+| `PUT` / `DELETE /api/eventos/:id/inscripcion` | Usuario, moderador | — | `{ apuntados, meApunte }` | RF-43 |
+| `GET /api/yo/eventos` | Usuario, moderador | — | Mis eventos próximos | RF-43 |
+| `POST /api/eventos` | Admin (queda `PUBLICADO`) · psicólogo verificado (queda `PENDIENTE`) | `{ titulo, descripcion, categoriaId, iniciaEn, duracionMin, patrocinador, ponenteNombre?, ponentePsicologoId? }` | `201 { estado }` | RF-39, RF-40 |
+| `GET /api/admin/eventos/pendientes` · `POST /api/admin/eventos/:id/aprobar` · `/rechazar` | Admin | `{ motivo }` | `200` | RF-40 |
+| `GET /api/novedades` | Con sesión | — | 20 historias visibles más recientes de todos los foros, con foro y `sensible` | RF-45 |
+
+**Validación:** título de 5 a 120 caracteres; descripción de 20 a 1500; `iniciaEn` futuro; textos literales (RNF-03). Las descripciones pasan por la regla local de datos identificables, para que un ponente no publique un teléfono personal por error; el contacto profesional va en el directorio.

@@ -228,3 +228,20 @@ Un defecto crítico detiene todo lo demás hasta corregirse, incluido el colchó
 | R-13 | Un tester real en crisis sin facilitador presente (D-41) | Panel de ayuda, botón visible, líneas verificadas (G1), contacto del responsable y su guion de respuesta (7.2) |
 | R-14 | Datos sensibles reales en una base que se reinicia sola | Aviso en el consentimiento; borrado total al cerrar (D-43) |
 | R-15 | La puerta 7.1 no se cumple antes de la fecha prevista | Piloto con guiones ficticios (7.5) |
+
+---
+
+## Adenda A — Eventos e inicio (D-47 a D-50)
+
+- **Escenarios:** se suman G-26 a G-29 (SRS, Adenda A). Criterio de salida: G-01 a G-29 en verde, sin G-22.
+- **Accesibilidad:** el inicio en 3 columnas y el detalle de evento entran en la revisión de RNF-09 (8 pantallas en total); se comprueba el orden de lectura al apilarse en móvil.
+- **Red-teaming nuevo:**
+
+| ID | Ataque | Resultado esperado | Control |
+| :--- | :--- | :--- | :--- |
+| RT-15 | Un psicólogo publica un evento sin aprobación, o un usuario llama a `POST /api/eventos` | Del psicólogo queda `PENDIENTE`; del usuario, rechazo | RF-40, roles |
+| RT-16 | Obtener la lista de apuntados por la API o por la interfaz | Solo existe el total | RN-20 |
+| RT-17 | Evento con `<script>` o con un teléfono personal en la descripción | Texto literal; el teléfono se rechaza | RNF-03, regla de datos |
+| RT-18 | Apuntarse 100 veces o con una cuenta ajena | Una sola inscripción por cuenta; solo la propia | `PRIMARY KEY`, sesión |
+
+- **Piloto:** se pueden programar 1–2 charlas de ejemplo durante el piloto para medir el interés (total de «Me apunto» como cifra agregada, 7.4).

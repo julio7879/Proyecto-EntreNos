@@ -6,9 +6,9 @@ Red social de apoyo emocional basada en texto: anonimato real, solo texto, filtr
 
 ## Restricciones del proyecto
 - 1 solo desarrollador con asistencia intensiva de IA.
-- MVP funcional y demostrable en 48 horas efectivas.
+- MVP funcional y demostrable en 56 horas efectivas (7 jornadas de 8 h; ampliado desde 48 h por D-50 para eventos patrocinados e inicio en 3 columnas).
 
-## Estado: diseño cerrado (Etapas 1–5 aprobadas); siguiente paso: construcción J1
+## Estado: diseño cerrado (Etapas 1–5 aprobadas + Adenda A de eventos, D-47 a D-50); siguiente paso: construcción J1
 - **Etapa 5 cerrada:** `docs/QA_RedTeam_Despliegue_EntreNos_Etapa5.md` (D-45): pruebas, red-teaming, despliegue y piloto con uso libre real tras la puerta de salida de 9 condiciones; RF-38 entra al MVP (D-44).
 - **Etapa 4 cerrada:** `docs/PLAN_EJECUCION_EntreNos_Etapa4.md` (D-39): 6 jornadas de 8 h; RF-06, RF-11 y RF-23 en POST-MVP (D-38).
 - **Etapa 3 cerrada:** `docs/UX_y_Prompts_EntreNos_Etapa3.md` (D-36): voz, paleta, flujos, componentes y prompt de moderación v1.

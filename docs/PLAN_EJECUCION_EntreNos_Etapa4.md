@@ -5,7 +5,7 @@
 | Versión | 1.0 — **aprobada** el 2026-12-10 (D-39) |
 | Fecha | 2026-12-10 |
 | Base | SRS v2.0 (D-20, ajustado por D-23 y D-38) · Arquitectura (D-28) · UX y prompts (D-36) |
-| Decisiones del dueño | D-37 (6 jornadas de 8 h), D-38 (recorte D-17 aplicado) |
+| Decisiones del dueño | D-37 (6 jornadas de 8 h), D-38 (recorte D-17 aplicado) · **ampliado a 7 jornadas / 56 h por D-50: ver Adenda A** |
 
 ---
 
@@ -191,3 +191,52 @@ Antes de la demo: borrar la base, volver a sembrar y tener abiertas dos ventanas
 | Definir el canal de contacto del responsable de datos (D-35) | Testers reales |
 | Revisión jurídica de condiciones y política | Testers reales |
 | Confirmar la retención de datos del proveedor de IA | Testers reales |
+
+---
+
+## Adenda A — Ampliación a 56 h por eventos e inicio (D-47 a D-50)
+
+Esta adenda **reemplaza** el calendario de la sección 2 y el presupuesto de la sección 1. Lo demás sigue vigente.
+
+### A.1 Presupuesto
+
+| Bloque | Horas |
+| :--- | ---: |
+| Construcción aprobada (T1–T4 + 32 RF) | 35,5 |
+| RF-38 (eliminar mi cuenta, D-44) | 1,0 |
+| Eventos e inicio (RF-39 a RF-45) | 5,5 |
+| **Construcción** | **42,0** |
+| Pruebas, accesibilidad y demo (8 + 1 de eventos) | 9,0 |
+| Colchón | 5,0 |
+| **Total** | **56,0** |
+
+### A.2 Calendario de 7 jornadas
+
+| Jornada | Tema | Construcción | Pruebas | Colchón | Hito |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| J1 | Cimientos e identidad | 7,0 | 1,0 | 0 | Igual que antes |
+| J2 | Foros y filtro | 7,5 | 0,5 | 0 | Igual que antes |
+| J3 | Crisis completa | 7,0 | 1,0 | 0 | `v0.1-nucleo` |
+| J4 | Comunidad y moderación | 7,0 | 1,0 | 0 | Igual que antes |
+| J5 | Psicólogos, auditoría y publicación | 7,0 | 1,0 | 0 | Igual que antes |
+| **J6** | **Eventos, inicio y cuenta** | 6,5 | 1,0 | 0,5 | Calendario con charla de ejemplo, «Me apunto», propuesta aprobada, inicio en 3 columnas, eliminar mi cuenta |
+| **J7** | Calidad y demo (antes J6) | 0 | 3,5 | 4,5 | 3 ensayos sin fallos; `v1.0-mvp` |
+| | **Total** | **42,0** | **9,0** | **5,0** | |
+
+### A.3 Detalle de J6
+
+| Tarea | RF | h | Hecho cuando… |
+| :--- | :--- | ---: | :--- |
+| Tablas `eventos` e `inscripciones_evento`, siembra de 3 eventos de ejemplo | — | 0,5 | La siembra los muestra |
+| El admin publica eventos | RF-39 | 1,0 | G-26 |
+| Propuesta de charla y aprobación con auditoría | RF-40 | 1,0 | G-27 |
+| Calendario agrupado y detalle con el aviso de en vivo | RF-41, RF-42 | 1,0 | G-26 |
+| «Me apunto» anónimo y «Mis eventos» | RF-43 | 0,5 | G-28 |
+| Inicio en 3 columnas, apilado en móvil | RF-44 | 0,5 | Revisión a 360 px y 1280 px |
+| Novedades de todos los foros | RF-45 | 1,0 | G-29 |
+| Eliminar mi cuenta (movido desde la antigua J6) | RF-38 | 1,0 | G-25 |
+| **Pruebas:** G-25 a G-29 | | 1,0 | Todo en verde |
+
+**Guion de la demo:** se añade una escena de 1 min entre «Orientación» y «Cierre»: calendario → charla patrocinada → «Me apunto» → aviso de en vivo futuro. El guion pasa a 15–16 min.
+
+**Orden de recorte si hace falta (antes de tocar el colchón de J7):** RF-45 (novedades; el centro muestra categorías y foros) → RF-40 (solo el admin publica). Crisis, anonimato y RF-38 nunca se recortan.

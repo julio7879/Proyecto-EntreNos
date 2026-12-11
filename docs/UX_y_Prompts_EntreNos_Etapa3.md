@@ -292,3 +292,31 @@ Las listas viven en `config/reglas/*.json` y se amplían con los fallos de las b
 | E3-02 | Revisión jurídica de condiciones y política, y canal de contacto del responsable | Testers reales |
 | E3-03 | Retención de datos del proveedor de IA | Testers reales |
 | E3-04 | Probar el prompt con las baterías y ajustar | Etapa 5 |
+
+---
+
+## Adenda A — Eventos e inicio en 3 columnas (D-47 a D-50)
+
+### A.1 Inicio (`/inicio`, RF-44)
+
+| Columna izquierda (≈ 25 %) | Centro (≈ 50 %) | Columna derecha (≈ 25 %) |
+| :--- | :--- | :--- |
+| Saludo con el alias · accesos (Inicio, Solo para mí, Psicólogos, Eventos) · **Mis eventos** · **Calendario breve** (Hoy / Mañana / Próximos 7 días, máx. 5) · «Ver todos los eventos» | **Novedades de la comunidad** (RF-45): tarjeta por historia con alias, foro de origen y fecha relativa; las sensibles, plegadas · «Ver más» | **¿Necesitas hablar con alguien?** (líneas de ayuda, versión compacta del panel) · **Psicólogos verificados** (3 al azar + «Ver directorio») · categorías y foros |
+
+Por debajo de 768 px se apila: novedades → calendario → ayuda → accesos. El botón «Necesito ayuda ahora» sigue fijo, aparte de la columna derecha.
+
+Se toma de la referencia solo la distribución. Quedan fuera chat, amigos, fotos, visitas al perfil, invitaciones por correo y publicidad.
+
+### A.2 Eventos (`/eventos`, `/eventos/:id`)
+
+| Momento | Texto |
+| :--- | :--- |
+| Título del calendario | «Charlas y encuentros» |
+| Grupos | «Hoy» · «Mañana» · «Próximos 7 días» · «Más adelante» |
+| Patrocinio | «Con el apoyo de {entidad}» |
+| Ponente | «Con {nombre}» + insignia si es psicólogo/a verificado/a |
+| En vivo | Recuadro en `--ayuda-claro`: «La transmisión en vivo estará disponible en una próxima versión de EntreNos.» |
+| Apuntarse | Botón «Me apunto» → «Te apuntaste» (con `aria-pressed`) · «{5} personas se apuntaron» |
+| Privacidad | «Nadie ve quién se apuntó; solo el total.» |
+| Proponer (psicólogo) | «Proponer una charla» → «Recibimos tu propuesta. La verás publicada cuando el equipo la revise.» |
+| Sin eventos | «Por ahora no hay charlas programadas.» |
