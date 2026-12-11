@@ -53,5 +53,17 @@ const api = {
   toggleReaction: (postId, reactionType) => apiRequest(`/posts/${postId}/reactions`, {
     method: 'POST',
     body: JSON.stringify({ reactionType })
+  }),
+  reportPost: (postId, reason) => apiRequest(`/posts/${postId}/reports`, {
+    method: 'POST',
+    body: JSON.stringify({ reason })
+  }),
+  hidePost: (postId, reason) => apiRequest(`/posts/${postId}/hide`, {
+    method: 'PATCH',
+    body: JSON.stringify({ reason })
+  }),
+  assignModerator: (forumId, targetAlias) => apiRequest(`/forums/${forumId}/moderators`, {
+    method: 'POST',
+    body: JSON.stringify({ targetAlias })
   })
 };
