@@ -30,6 +30,17 @@ export function fechaRelativa(iso: string, ahora = Date.now()): string {
   return new Date(iso).toLocaleDateString("es-CO", { day: "numeric", month: "long" });
 }
 
+// En un contenedor flex el espacio suelto se descarta y el lector leería «Me identifico3»:
+// el separador oculto hace que NVDA lea «Me identifico: 3».
+function Total({ n }: { n: number }) {
+  return (
+    <span className="reaccion__total">
+      <span className="visualmente-oculto">: </span>
+      {n}
+    </span>
+  );
+}
+
 function Reacciones({
   publicacionId,
   reacciones,
@@ -52,12 +63,14 @@ function Reacciones({
       {TIPOS_REACCION.map((tipo) =>
         activas ? (
           <button key={tipo} type="button" className="reaccion" aria-pressed={reacciones[tipo].mia} onClick={() => alternar(tipo)}>
-            {NOMBRES_REACCION[tipo]} {reacciones[tipo].total > 0 && <span>{reacciones[tipo].total}</span>}
+            {NOMBRES_REACCION[tipo]}
+            {reacciones[tipo].total > 0 && <Total n={reacciones[tipo].total} />}
           </button>
         ) : (
           reacciones[tipo].total > 0 && (
             <span key={tipo} className="reaccion">
-              {NOMBRES_REACCION[tipo]} {reacciones[tipo].total}
+              {NOMBRES_REACCION[tipo]}
+              <Total n={reacciones[tipo].total} />
             </span>
           )
         ),

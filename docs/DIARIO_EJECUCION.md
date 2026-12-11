@@ -334,5 +334,11 @@ El dueño del producto prefirió Gemini (D-54).
 
 **NVDA 2026.3** (instalado con winget desde NV Access): el flujo de ayuda se anuncia completo y correcto. «Saltar al contenido» → «Necesito ayuda ahora, botón» → «Gracias por contarlo, diálogo» con su mensaje → con Escape, el foco vuelve al botón. También lee bien las regiones y las historias del inicio.
 
-**Pendiente con NVDA:** el menú y el editor con el filtro. La prueba se cortó al perder el foco la ventana; NVDA se cerró y su registro se borró para no guardar actividad ajena.
+**Segunda sesión con NVDA:** el menú (contraído/expandido, lista de 4 enlaces, Escape) y el editor (contador, «Revisando con cuidado…» y el aviso del filtro por región viva) se anuncian bien.
+
+**Corregido tras NVDA:**
+- Los gestos de apoyo se leían «Me identifico3»; ahora, «Me identifico: 3».
+- La etiqueta de categoría repetía la ruta de navegación; ahora es solo visual.
+
+En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana perdió el foco, para no guardar actividad de otras aplicaciones.
 - Nada se subió a GitHub (D-53).

@@ -272,6 +272,8 @@ button.reaccion:hover { border-color: var(--en-brand-800); color: var(--en-brand
   transform: rotate(-45deg) translate(1px, -2px);
 }
 .reaccion:disabled { opacity: 0.5; cursor: not-allowed; }
+.reaccion__total { font-weight: 600; color: var(--en-text-secondary); }
+.reaccion[aria-pressed="true"] .reaccion__total { color: inherit; }
 
 /* Respuestas */
 .respuesta { margin: var(--space-4) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--en-border); font-size: var(--t-small); color: var(--en-text-secondary); }

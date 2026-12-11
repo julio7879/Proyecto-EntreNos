@@ -47,7 +47,10 @@ export function Foro() {
         <Link to="/inicio">Inicio</Link> <span aria-hidden="true">/</span> <span>{detalle.foro.categoria.nombre}</span>
       </nav>
       <header className="foro__cabecera">
-        <p className="chip-categoria">{detalle.foro.categoria.nombre}</p>
+        {/* La ruta de navegación ya nombra la categoría: la etiqueta es solo visual. */}
+        <p className="chip-categoria" aria-hidden="true">
+          {detalle.foro.categoria.nombre}
+        </p>
         <h1>{detalle.foro.titulo}</h1>
         <p className="foro__descripcion">{detalle.foro.descripcion}</p>
       </header>
