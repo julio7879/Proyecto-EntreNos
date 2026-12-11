@@ -1,0 +1,23 @@
+:root {
+  /* Psicología del color - calma */
+  --color-bg: #F7F5F2;
+  --color-surface: #FFFFFF;
+  --color-primary: #5B7C8D;
+  --color-primary-light: #7A9BB0;
+  --color-primary-dark: #3F5A68;
+  --color-secondary: #7A9E8E;
+  --color-accent: #9E8B7A;
+  --color-text: #2C3E4A;
+  --color-text-muted: #6B7C86;
+  --color-border: #E5E0D8;
+  --color-success: #6B9B7A;
+  --color-warning: #C4A35A;
+  --color-danger: #B86B6B;
+  --color-crisis-bg: #FDF6F0;
+  --color-crisis-border: #E8A87C;
+
+  --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --radius: 12px;
+  --shadow: 0 4px 20px rgba(44, 62, 74, 0.08);
+  --shadow-sm: 0 2px 8px rgba(44, 62, 74, 0.06);
+}

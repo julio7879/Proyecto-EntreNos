@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mi bienestar — EntreNos</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo"><a href="/index.html" style="color:inherit;text-decoration:none;">EntreNos</a></div>
+      <nav class="nav">
+        <a href="/index.html">Inicio</a>
+        <a href="/login.html" id="nav-auth">Ingresar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="max-width:640px;">
+    <h1 style="margin:1.5rem 0 0.5rem;">Cuestionario de bienestar</h1>
+    <p style="color:var(--color-text-muted); margin-bottom:1.5rem;">
+      Responde con sinceridad. Tus respuestas son anónimas y nos ayudan a recomendarte espacios más adecuados.
+    </p>
+
+    <div class="card" id="quiz">
+      <div id="questions"></div>
+      <button class="btn btn-primary" id="btn-submit" style="margin-top:1rem;">Ver recomendaciones</button>
+    </div>
+
+    <div class="card hidden" id="results">
+      <h2 style="margin-bottom:1rem;">Tus recomendaciones</h2>
+      <div id="recs"></div>
+      <a href="/index.html" class="btn btn-outline" style="margin-top:1rem;">Ir a las categorías</a>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const user = getUser();
+    if (user) {
+      const nav = document.getElementById('nav-auth');
+      nav.textContent = user.alias + ' (salir)';
+      nav.onclick = (e) => { e.preventDefault(); logout(); };
+    }
+
+    const questions = [
+      '¿Cómo te has sentido emocionalmente en los últimos días?',
+      '¿Has tenido pensamientos difíciles de manejar?',
+      '¿Qué tanto sientes que tienes apoyo de otras personas?',
+      '¿Has experimentado desánimo o pérdida de interés?',
+      '¿Cómo calificarías tu nivel de energía y motivación?',
+      '¿Sientes que necesitas un espacio seguro para expresarte?'
+    ];
+
+    const qBox = document.getElementById('questions');
+    questions.forEach((q, i) => {
+      const div = document.createElement('div');
+      div.className = 'form-group';
+      div.innerHTML = `<label>${i + 1}. ${q}</label>
+        <select class="form-control" data-q="${i}">
+          <option value="1">1 - Muy bajo / Nada</option>
+          <option value="2">2</option>
+          <option value="3" selected>3 - Moderado</option>
+          <option value="4">4</option>
+          <option value="5">5 - Muy alto / Mucho</option>
+        </select>`;
+      qBox.appendChild(div);
+    });
+
+    document.getElementById('btn-submit').onclick = () => {
+      // Simulación de recomendaciones (MVP sin backend de diagnóstico completo)
+      const recs = [
+        { name: 'Depresión', reason: 'Según tus respuestas, este espacio puede ofrecerte comprensión.' },
+        { name: 'Historias anónimas', reason: 'Un lugar seguro para compartir lo que sientes sin juicios.' },
+        { name: 'Motivación', reason: 'Mensajes de esperanza pueden ayudar en este momento.' }
+      ];
+      document.getElementById('quiz').classList.add('hidden');
+      const box = document.getElementById('recs');
+      box.innerHTML = '';
+      recs.forEach(r => {
+        const d = document.createElement('div');
+        d.style.cssText = 'padding:0.9rem 0; border-bottom:1px solid var(--color-border);';
+        d.innerHTML = `<strong></strong><p style="font-size:0.9rem;color:var(--color-text-muted);margin-top:0.25rem;"></p>`;
+        d.querySelector('strong').textContent = r.name;
+        d.querySelector('p').textContent = r.reason;
+        box.appendChild(d);
+      });
+      document.getElementById('results').classList.remove('hidden');
+    };
+  </script>
+</body>
+</html>
