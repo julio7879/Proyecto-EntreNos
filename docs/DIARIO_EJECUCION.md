@@ -328,7 +328,9 @@ El dueño del producto prefirió Gemini (D-54).
 
 **Moderación y administración (con la cuenta de admin):** 0 infracciones a 1280 y 375 px. Las tablas que se desplazan en móvil pasan a ser regiones enfocables con nombre; el filtro de auditoría tiene ahora un ancho máximo.
 
-**Pendiente:**
-- Ver la cola de moderación con elementos (estaba vacía).
-- Probar con NVDA.
+**Cola de moderación:** revisada con elementos de muestra simulados en el navegador, sin tocar la base: 0 infracciones a 1280 y 375 px.
+
+**Lector de pantalla:** revisé el árbol de accesibilidad: títulos en orden, regiones con nombre y el panel de ayuda con nombre propio y foco en su título. No hubo cambios de código.
+
+**Pendiente:** una sesión manual con NVDA (no está instalado) antes del piloto.
 - Nada se subió a GitHub (D-53).

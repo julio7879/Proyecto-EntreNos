@@ -441,4 +441,6 @@ La prueba `pruebas/unidad/contrastes.test.ts` (57 casos) lee los colores del arc
 - Sin desplazamiento horizontal a 375 px en esas pantallas.
 - Teclado: «Saltar al contenido» → «Necesito ayuda ahora» → Enter abre el panel con el foco en el título → Escape lo cierra y devuelve el foco al botón.
 - Moderación y administración, revisadas con la cuenta de admin: 0 infracciones a 1280 y 375 px. A 375 px las tablas de auditoría y de moderadores se desplazan en horizontal dentro de su recuadro, que es una región enfocable (`tabIndex=0`, `role="region"` con nombre) para poder recorrerla con el teclado.
-- **No verificado:** la cola de moderación con elementos (estaba vacía en la base local) ni la prueba con NVDA.
+- Cola de moderación con elementos: revisada con tres elementos de muestra simulados solo en el navegador (la base local no tenía reportes): visible, oculto provisionalmente y sensible oculto. Estado con texto y forma, motivos visibles, contenido plegado, formulario de motivo. 0 infracciones a 1280 y 375 px, sin desplazamiento horizontal.
+- Revisión del árbol de accesibilidad (lo que lee un lector de pantalla) en inicio y foro: un `h1` por pantalla, sin saltos de nivel, regiones con nombre («Navegación», «Principal», «Tu cuenta», «Estás en», «Historias», «Información legal»), el menú cerrado queda fuera del árbol y el panel de ayuda tiene nombre propio con el foco en su título.
+- **No verificado:** una sesión real con NVDA (no está instalado en el equipo de desarrollo). Queda como tarea manual antes del piloto.
