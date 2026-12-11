@@ -29,6 +29,7 @@
   font-weight: 600;
 }
 .seccion-admin { margin-top: var(--space-12); }
+.seccion-admin .campo select { max-width: 360px; }
 .texto-legal h2 { margin-top: var(--space-8); }
 .texto-legal .aviso { margin-bottom: var(--space-6); }
 

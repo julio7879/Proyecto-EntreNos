@@ -326,7 +326,9 @@ El dueño del producto prefirió Gemini (D-54).
 
 **Verificación:** 236 pruebas en verde, `typecheck` y `build` sin errores. axe-core da 0 infracciones a 1280 y 375 px en 15 pantallas y en los estados de sugerencia y crisis. La prueba de teclado de la ayuda pasa.
 
+**Moderación y administración (con la cuenta de admin):** 0 infracciones a 1280 y 375 px. Las tablas que se desplazan en móvil pasan a ser regiones enfocables con nombre; el filtro de auditoría tiene ahora un ancho máximo.
+
 **Pendiente:**
-- Revisar moderación y administración en el navegador con la cuenta de admin.
+- Ver la cola de moderación con elementos (estaba vacía).
 - Probar con NVDA.
 - Nada se subió a GitHub (D-53).

@@ -440,4 +440,5 @@ La prueba `pruebas/unidad/contrastes.test.ts` (57 casos) lee los colores del arc
 - axe-core (WCAG 2.1 A/AA + buenas prácticas): **0 infracciones** a 1280 y 375 px en portada, registro, entrar, recuperar, directorio, solicitud de psicólogo, condiciones, datos, inicio, foros (incluido uno sensible), charlas, detalle de charla, «Solo para mí» y cuenta; también con la tarjeta de sugerencia y con el panel de crisis abiertos.
 - Sin desplazamiento horizontal a 375 px en esas pantallas.
 - Teclado: «Saltar al contenido» → «Necesito ayuda ahora» → Enter abre el panel con el foco en el título → Escape lo cierra y devuelve el foco al botón.
-- **No verificado en el navegador:** moderación y administración, porque no había una cuenta de moderador ni de administrador en la base local. Comparten componentes ya revisados; conviene repasarlas con la cuenta de admin.
+- Moderación y administración, revisadas con la cuenta de admin: 0 infracciones a 1280 y 375 px. A 375 px las tablas de auditoría y de moderadores se desplazan en horizontal dentro de su recuadro, que es una región enfocable (`tabIndex=0`, `role="region"` con nombre) para poder recorrerla con el teclado.
+- **No verificado:** la cola de moderación con elementos (estaba vacía en la base local) ni la prueba con NVDA.

@@ -379,6 +379,7 @@
   border: 1px solid var(--en-border);
   border-radius: var(--radius-lg);
 }
+.tabla-envoltura:focus-visible { outline-offset: 2px; }
 .tabla { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
 .tabla th,
 .tabla td { text-align: left; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--en-border); vertical-align: top; }

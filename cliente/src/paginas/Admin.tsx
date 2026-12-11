@@ -158,7 +158,7 @@ function Auditoria() {
           ))}
         </select>
       </div>
-      <div className="tabla-envoltura">
+      <div className="tabla-envoltura" tabIndex={0} role="region" aria-label="Registro de auditoría (se desplaza en horizontal)">
         <table className="tabla">
           <thead>
             <tr>
@@ -258,7 +258,7 @@ export function Admin() {
       <PropuestasEventos />
       <h2 className="seccion-admin">Moderadores por foro</h2>
       <p className="entradilla">Cada moderador solo actúa en los foros que se le asignan (RN-13).</p>
-      <div className="tabla-envoltura">
+      <div className="tabla-envoltura" tabIndex={0} role="region" aria-label="Moderadores por foro (se desplaza en horizontal)">
         <table className="tabla">
           <thead>
             <tr>
