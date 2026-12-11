@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
-import "./estilos/base.css";
+import "./estilos/indice.css";
 import { Plantilla } from "./componentes/Plantilla.tsx";
 import { Admin } from "./paginas/Admin.tsx";
 import { Cuenta, CuentaEliminada } from "./paginas/Cuenta.tsx";

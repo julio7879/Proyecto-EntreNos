@@ -1,46 +1,121 @@
-/* Dirección visual «Patio» (D-51): el patio interior de una casa colombiana, con plantas y luz de tarde.
-   Regla 60-30-10: 60 % neblina (fondo) · 30 % helecho (cabecera, pie, paneles) · 10 % maracuyá (solo acciones).
-   Contraste verificado WCAG 2.1 AA. Sin rojos. */
+/* Tokens del sistema visual de EntreNos (D-57, Design System DS-ENTRENOS-001 v1.0).
+   Calma activa, confianza humana y claridad editorial. Solo modo claro.
+   Los contrastes se comprueban con pruebas/unidad/contrastes.test.ts: si cambias un color, corre `npm test`. */
 :root {
-  /* 60 % */
-  --neblina: #f1f3ee;
-  --papel: #ffffff;
-  /* 30 % */
-  --helecho: #2f5d50;
-  --helecho-hondo: #24483e;
-  /* 10 % */
-  --maracuya: #e8b04b;
-  --maracuya-hondo: #d99d33;
-  /* Texto y apoyo */
-  --tinta: #1f2a27; /* 13,25:1 sobre neblina */
-  --tinta-suave: #4a5853; /* 6,68:1 sobre neblina */
-  --musgo: #dde7e0; /* reacciones y etiquetas, 11,69:1 con tinta */
-  --linea: #c9d3cc; /* separadores decorativos */
-  --borde-campo: #4a5853; /* bordes de campos: ≥ 3:1 */
-  /* Ayuda: siempre distinta del resto */
-  --noche: #1d3557; /* 12,36:1 con blanco */
-  --noche-claro: #e4ecf4;
+  /* ---------- Marca ---------- */
+  --en-brand-900: #103e46; /* marca profunda: logotipo y títulos */
+  --en-brand-800: #0d5558; /* acción primaria, enlaces, controles activos (blanco encima 8,55:1) */
+  --en-brand-700: #0a6868; /* hover de la acción primaria (blanco encima 6,58:1) */
+  --en-brand-500: #427e79; /* iconos y acentos secundarios; nunca texto pequeño */
+  --en-accent: #00ffc5; /* acento puntual: indicadores y foco sobre fondos oscuros; nunca texto blanco encima */
+  --en-accent-soft: #bdefe2; /* selecciones suaves */
 
-  --foco: #1d3557;
+  /* ---------- Neutros ---------- */
+  --en-bg: #f4f8f6; /* fondo de la aplicación */
+  --en-surface: #ffffff; /* tarjetas, diálogos, formularios */
+  --en-surface-alt: #e8f1ee; /* superficie secundaria y navegación seleccionada */
+  --en-text: #17343a; /* 12,34:1 sobre el fondo */
+  --en-text-secondary: #536b6b; /* 5,32:1 sobre el fondo · 5,70:1 sobre blanco */
+  --en-border: #d5e2de; /* separadores no interactivos */
+  --en-control-border: #6e8984; /* contorno de campos: ≥ 3:1 (componente no textual) */
+  --en-focus: #007a70; /* anillo de foco sobre superficies claras */
+  --en-focus-dark: var(--en-accent); /* anillo de foco sobre superficies oscuras */
 
-  --serif: "Literata Variable", Georgia, serif;
-  --sans: "Atkinson Hyperlegible Next", system-ui, "Segoe UI", sans-serif;
+  /* ---------- Estados (D-60: el rojo solo en «Eliminar mi cuenta» y en mensajes de campo) ---------- */
+  --en-success: #276b56;
+  --en-success-bg: #eaf5ef;
+  --en-warning: #8a5a16;
+  --en-warning-bg: #fff4de;
+  --en-danger: #a83e46;
+  --en-danger-hover: #8f343b;
+  --en-danger-bg: #fcebed;
+  --en-info: #245f59;
+  --en-info-bg: #eaf5f2;
+  /* Etiqueta «aviso de cuidado» de historias sensibles (D-58). Nunca en el panel de ayuda. */
+  --en-cuidado: #8c344d;
+  --en-cuidado-bg: #f7edf0;
 
-  /* Escala 1,25 sobre 18 px */
-  --t-pequeno: 0.8rem;
-  --t-base: 1rem;
-  --t-medio: 1.25rem;
-  --t-grande: 1.5625rem;
-  --t-titulo: 1.953rem;
-  --t-portada: 2.441rem;
+  /* ---------- Ayuda (D-58): azul noche reservado para el botón y el panel de ayuda ---------- */
+  --en-ayuda: #1d3557; /* blanco encima 12,36:1 */
+  --en-ayuda-hover: #142744;
+  --en-ayuda-bg: #e4ecf4; /* tarjetas de líneas: noche encima 10,36:1 */
 
-  --e-1: 0.5rem;
-  --e-2: 1rem;
-  --e-3: 1.5rem;
-  --e-4: 2rem;
-  --e-6: 3rem;
-  --e-8: 4rem;
+  /* ---------- Categorías: acento (bordes e iconos) · texto (variante oscura ≥ 4,5:1) · fondo suave ---------- */
+  --cat-prevencion: #a55f70;
+  --cat-prevencion-texto: #965464;
+  --cat-prevencion-bg: #f7edf0;
+  --cat-depresion: #687da5;
+  --cat-depresion-texto: #566a91;
+  --cat-depresion-bg: #eef1f7;
+  --cat-adicciones: #a87356;
+  --cat-adicciones-texto: #8b5f47;
+  --cat-adicciones-bg: #f7f0eb;
+  --cat-historias: #648b78;
+  --cat-historias-texto: #517061;
+  --cat-historias-bg: #eef4f0;
+  --cat-motivacion: #3f9187;
+  --cat-motivacion-texto: #33756d;
+  --cat-motivacion-bg: #eaf5f2;
 
-  --ancho: 1120px;
-  --ancho-lectura: 66ch;
+  /* ---------- Tipografía ---------- */
+  --font-heading: "Manrope Variable", "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --t-caption: 0.8125rem; /* 13 px: metadatos, nunca información esencial */
+  --t-small: 0.875rem; /* 14 px */
+  --t-body: 1rem; /* 16 px */
+  --t-lectura: 1.0625rem; /* 17 px: historias y lectura larga */
+  --t-h4: 1rem; /* 16 px */
+  --t-h3: 1.25rem; /* 20 px */
+  --t-h2: 1.5rem; /* 24 px */
+  --t-h1: 2rem; /* 32 px */
+  --t-display: 2.5rem; /* 40 px: solo el titular de la portada */
+
+  /* ---------- Espaciado (múltiplos de 4 px) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---------- Radios ---------- */
+  --radius-sm: 8px; /* chips y controles pequeños */
+  --radius-md: 12px; /* campos y botones */
+  --radius-lg: 16px; /* tarjetas */
+  --radius-xl: 20px; /* paneles destacados y diálogos */
+  --radius-pill: 999px; /* insignias */
+
+  /* ---------- Superficies y movimiento ---------- */
+  --shadow-card: 0 2px 12px rgb(16 62 70 / 0.05);
+  --shadow-dialog: 0 16px 48px rgb(16 62 70 / 0.18);
+  --transicion: 180ms ease;
+
+  /* ---------- Retícula (DS §5.4) ---------- */
+  --sidebar: 240px;
+  --barra-superior: 68px;
+  --feed: 680px;
+  --panel-contexto: 300px;
+  --gap-columnas: 24px;
+  --ancho-max: 1280px;
+  --ancho-lectura: 70ch;
+  --control-min: 44px;
+
+  /* ---------- Alias de transición ----------
+     Las hojas heredadas de «Patio» (vistas.css) aún usan estos nombres; la etapa 3 los retira. */
+  --e-1: var(--space-2);
+  --e-2: var(--space-4);
+  --e-3: var(--space-6);
+  --e-4: var(--space-8);
+  --e-6: var(--space-12);
+  --e-8: var(--space-16);
+  --t-pequeno: var(--t-small);
+  --t-base: var(--t-body);
+  --t-medio: var(--t-h3);
+  --t-grande: var(--t-h2);
+  --t-titulo: var(--t-h1);
+  --t-portada: var(--t-display);
 }

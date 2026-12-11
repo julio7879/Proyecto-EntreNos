@@ -3,7 +3,6 @@ import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import type { PsicologoPublico } from "../../../servidor/compartido/esquemas.ts";
 import { api } from "../api.ts";
-import { Helecho } from "../componentes/Ilustraciones.tsx";
 
 export function Directorio() {
   const id = useId();
@@ -52,7 +51,6 @@ export function Directorio() {
         </ul>
       </section>
       <aside className="panel-confianza inicio__lateral" aria-labelledby="titulo-directorio">
-        <Helecho className="panel-confianza__helecho" curva />
         <h2 id="titulo-directorio">Antes de escribirles</h2>
         <p>Los psicólogos nunca te contactarán por EntreNos: aquí no hay mensajes privados.</p>
         <p>Lo que respondan en los foros es orientación general, no una consulta clínica.</p>

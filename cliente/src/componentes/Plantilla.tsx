@@ -3,7 +3,6 @@
 import { createContext, useContext, useRef } from "react";
 import { Link, Outlet, useNavigate } from "react-router";
 import { useSesion } from "../sesion.tsx";
-import { SombrasDeHojas } from "./Ilustraciones.tsx";
 import { PanelAyuda, type ControlPanelAyuda } from "./PanelAyuda.tsx";
 
 const ContextoAyuda = createContext<() => void>(() => undefined);
@@ -17,7 +16,6 @@ export function Plantilla() {
 
   return (
     <ContextoAyuda.Provider value={abrirAyuda}>
-      <SombrasDeHojas />
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>

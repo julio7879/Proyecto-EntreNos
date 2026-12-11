@@ -1,10 +1,7 @@
-import { Helecho } from "./Ilustraciones.tsx";
-
-// Panel lateral en helecho (30 %) que responde la duda principal de quien llega: «¿qué sabrán de mí?».
+// Panel de confianza que responde la duda principal de quien llega: «¿qué sabrán de mí?».
 export function PanelConfianza() {
   return (
     <aside className="panel-confianza" aria-labelledby="titulo-confianza">
-      <Helecho className="panel-confianza__helecho" curva />
       <h2 id="titulo-confianza">Lo que nunca te pediremos</h2>
       <ul>
         <li>Tu nombre real</li>

@@ -4,7 +4,6 @@ import { Navigate } from "react-router";
 import { TEXTO_MAX, type TextoPrivado } from "../../../servidor/compartido/esquemas.ts";
 import { api } from "../api.ts";
 import { fechaRelativa } from "../componentes/Historia.tsx";
-import { Helecho } from "../componentes/Ilustraciones.tsx";
 import { useSesion } from "../sesion.tsx";
 
 function TextoEditable({ texto, alGuardar, alBorrar }: { texto: TextoPrivado; alGuardar: (c: string) => Promise<void>; alBorrar: () => Promise<void> }) {
@@ -127,7 +126,6 @@ export function SoloParaMi() {
         </section>
       </section>
       <aside className="panel-confianza inicio__lateral" aria-labelledby="titulo-privado">
-        <Helecho className="panel-confianza__helecho" curva />
         <h2 id="titulo-privado">Tu espacio</h2>
         <p>Lo que guardas aquí no pasa por el filtro ni aparece en ningún foro.</p>
         <p>Puedes editarlo o borrarlo cuando quieras.</p>

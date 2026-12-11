@@ -7,7 +7,6 @@ import { api } from "../api.ts";
 import { CheckIn } from "../componentes/CheckIn.tsx";
 import { grupoDe, horaEvento } from "../componentes/Eventos.tsx";
 import { fechaRelativa } from "../componentes/Historia.tsx";
-import { Helecho } from "../componentes/Ilustraciones.tsx";
 import { useAbrirAyuda } from "../componentes/Plantilla.tsx";
 import { useSesion } from "../sesion.tsx";
 
@@ -167,7 +166,6 @@ export function Inicio() {
       {/* Columna derecha: ayuda y psicólogos */}
       <aside className="inicio3__der" aria-label="Ayuda y profesionales">
         <section className="panel-confianza" aria-labelledby="titulo-ayuda-inicio">
-          <Helecho className="panel-confianza__helecho" curva />
           <h2 id="titulo-ayuda-inicio">¿Necesitas hablar con alguien?</h2>
           <p>Hay líneas que atienden ahora mismo, sin costo. Nadie sabrá quién eres.</p>
           <button type="button" className="boton" onClick={abrirAyuda}>

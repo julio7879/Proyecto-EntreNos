@@ -1,6 +1,5 @@
-// Portada (D-51): abre con lo más característico de EntreNos, una historia y los gestos de quien la lee.
+// Portada (D-57): abre con lo más característico de EntreNos, una historia y los gestos de quien la lee.
 import { Link, Navigate } from "react-router";
-import { ArcoPatio } from "../componentes/Ilustraciones.tsx";
 import { useAbrirAyuda } from "../componentes/Plantilla.tsx";
 import { useSesion } from "../sesion.tsx";
 
@@ -52,7 +51,6 @@ export function Portada() {
           </div>
         </div>
         <div className="portada__visual">
-          <ArcoPatio />
           <HistoriaDeEjemplo />
         </div>
       </section>
