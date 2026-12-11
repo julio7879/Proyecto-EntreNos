@@ -1,13 +1,15 @@
-// Inicio en 3 columnas (RF-44, D-49): accesos, mis eventos y calendario · novedades y foros · ayuda y psicólogos.
-// En pantallas estrechas se apila: novedades → calendario → ayuda → accesos.
+// Inicio en 3 columnas (RF-44, D-49, D-61): la barra lateral hace de columna izquierda (navegación, mis charlas
+// y calendario) · novedades y foros · ayuda y psicólogos. Entre 768 y 1199 px: centro + una columna lateral.
+// Por debajo de 768 px se apila: novedades → calendario → mis charlas → ayuda → psicólogos.
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, Navigate } from "react-router";
 import type { CategoriaConForos, EventoPublico, Novedad, PsicologoPublico } from "../../../servidor/compartido/esquemas.ts";
 import { api } from "../api.ts";
 import { CheckIn } from "../componentes/CheckIn.tsx";
 import { grupoDe, horaEvento } from "../componentes/Eventos.tsx";
 import { fechaRelativa } from "../componentes/Historia.tsx";
-import { useAbrirAyuda } from "../componentes/Plantilla.tsx";
+import { useAbrirAyuda, useMedia, useRanuraLateral } from "../componentes/Plantilla.tsx";
 import { useSesion } from "../sesion.tsx";
 
 const historias = (n: number) => (n === 0 ? "Aún sin historias" : n === 1 ? "1 historia" : `${n} historias`);
@@ -49,6 +51,8 @@ export function Inicio() {
   const [eventos, setEventos] = useState<EventoPublico[]>([]);
   const [psicologos, setPsicologos] = useState<PsicologoPublico[]>([]);
   const [fallo, setFallo] = useState(false);
+  const ranura = useRanuraLateral();
+  const escritorio = useMedia("(min-width: 1200px)");
 
   useEffect(() => {
     if (!yo) return;
@@ -66,62 +70,55 @@ export function Inicio() {
   const misEventos = eventos.filter((e) => e.meApunte);
   const proximos = eventos.filter((e) => grupoDe(e.iniciaEn) !== "Más adelante").slice(0, 5);
 
+  const charlas = (
+    <>
+      <section className="caja" aria-labelledby="titulo-mis-eventos">
+        <h2 id="titulo-mis-eventos">Mis charlas</h2>
+        {misEventos.length === 0 ? (
+          <p className="ayuda-campo">Aún no te apuntaste a ninguna.</p>
+        ) : (
+          <ul className="mini-lista">
+            {misEventos.map((e) => (
+              <li key={e.id}>
+                <Link to={`/eventos/${e.id}`}>{e.titulo}</Link>
+                <span className="ayuda-campo"> ({grupoDe(e.iniciaEn).toLowerCase()})</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="caja" aria-labelledby="titulo-calendario">
+        <h2 id="titulo-calendario">Calendario</h2>
+        {proximos.length === 0 ? (
+          <p className="ayuda-campo">No hay charlas en los próximos 7 días.</p>
+        ) : (
+          <ul className="mini-lista calendario">
+            {proximos.map((e) => (
+              <li key={e.id}>
+                <span className="calendario__cuando">
+                  {grupoDe(e.iniciaEn)}, {horaEvento(e.iniciaEn)}
+                </span>
+                <Link to={`/eventos/${e.id}`}>{e.titulo}</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link to="/eventos" className="caja__mas">
+          Ver todas las charlas
+        </Link>
+      </section>
+    </>
+  );
+
   return (
     <div className="inicio3">
-      {/* Columna izquierda: accesos, mis eventos y calendario */}
-      <aside className="inicio3__izq" aria-label="Tus accesos y charlas">
-        <section className="caja" aria-labelledby="titulo-mis-eventos">
-          <h2 id="titulo-mis-eventos">Mis charlas</h2>
-          {misEventos.length === 0 ? (
-            <p className="ayuda-campo">Aún no te apuntaste a ninguna.</p>
-          ) : (
-            <ul className="mini-lista">
-              {misEventos.map((e) => (
-                <li key={e.id}>
-                  <Link to={`/eventos/${e.id}`}>{e.titulo}</Link>
-                  <span className="ayuda-campo"> ({grupoDe(e.iniciaEn).toLowerCase()})</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className="caja" aria-labelledby="titulo-calendario">
-          <h2 id="titulo-calendario">Calendario</h2>
-          {proximos.length === 0 ? (
-            <p className="ayuda-campo">No hay charlas en los próximos 7 días.</p>
-          ) : (
-            <ul className="mini-lista calendario">
-              {proximos.map((e) => (
-                <li key={e.id}>
-                  <span className="calendario__cuando">
-                    {grupoDe(e.iniciaEn)}, {horaEvento(e.iniciaEn)}
-                  </span>
-                  <Link to={`/eventos/${e.id}`}>{e.titulo}</Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link to="/eventos" className="caja__mas">
-            Ver todas las charlas
-          </Link>
-        </section>
-        <nav className="caja" aria-label="Accesos">
-          <h2>Accesos</h2>
-          <ul className="mini-lista">
-            {yo.rol === "usuario" && (
-              <li>
-                <Link to="/solo-para-mi">Solo para mí</Link>
-              </li>
-            )}
-            <li>
-              <Link to="/psicologos">Psicólogos verificados</Link>
-            </li>
-            <li>
-              <Link to="/cuenta">Mi cuenta</Link>
-            </li>
-          </ul>
-        </nav>
-      </aside>
+      {escritorio && ranura ? (
+        createPortal(<div className="ranura-inicio">{charlas}</div>, ranura)
+      ) : (
+        <aside className="inicio3__izq" aria-label="Tus charlas">
+          {charlas}
+        </aside>
+      )}
 
       {/* Centro: novedades y foros */}
       <section className="inicio3__centro" aria-labelledby="titulo-inicio">
