@@ -1,0 +1,185 @@
+// Esquema de datos de EntreNos (Arquitectura §5 y Adenda A).
+// Regla de oro (RN-01, RNF-01): ninguna columna guarda datos personales de un usuario anónimo.
+// Fechas en texto ISO 8601 UTC; identificadores UUID v4.
+import { sql } from "drizzle-orm";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+const ahora = sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
+
+export const usuarios = sqliteTable(
+  "usuarios",
+  {
+    id: text("id").primaryKey(),
+    alias: text("alias").notNull(),
+    // alias en minúsculas para que «BrisaSerena42» y «brisaserena42» sean el mismo
+    aliasClave: text("alias_clave").notNull(),
+    hashContrasena: text("hash_contrasena").notNull(),
+    hashFrase: text("hash_frase"),
+    rol: text("rol", { enum: ["usuario", "psicologo", "admin"] }).notNull(),
+    rangoEdad: text("rango_edad", { enum: ["14_17", "18_mas"] }),
+    aceptoCondicionesEn: text("acepto_condiciones_en"),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [uniqueIndex("usuarios_alias_clave_unico").on(t.aliasClave)],
+);
+
+export const sesiones = sqliteTable(
+  "sesiones",
+  {
+    id: text("id").primaryKey(),
+    hashToken: text("hash_token").notNull(),
+    usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    recordar: integer("recordar", { mode: "boolean" }).notNull(),
+    ultimaActividad: text("ultima_actividad").notNull(),
+    expiraEn: text("expira_en").notNull(),
+  },
+  (t) => [uniqueIndex("sesiones_hash_token_unico").on(t.hashToken)],
+);
+
+export const perfilesPsicologo = sqliteTable(
+  "perfiles_psicologo",
+  {
+    usuarioId: text("usuario_id").primaryKey().references(() => usuarios.id, { onDelete: "cascade" }),
+    nombre: text("nombre").notNull(),
+    tarjetaProfesional: text("tarjeta_profesional").notNull(),
+    ciudad: text("ciudad").notNull(),
+    especialidad: text("especialidad").notNull(),
+    contacto: text("contacto").notNull(),
+    estado: text("estado", { enum: ["PENDIENTE", "VERIFICADO", "RECHAZADO"] }).notNull().default("PENDIENTE"),
+    motivoEstado: text("motivo_estado"),
+    revisadoPor: text("revisado_por"),
+    revisadoEn: text("revisado_en"),
+  },
+  (t) => [
+    uniqueIndex("perfiles_tarjeta_unica").on(t.tarjetaProfesional),
+    index("perfiles_estado_ciudad").on(t.estado, t.ciudad),
+  ],
+);
+
+export const categorias = sqliteTable("categorias", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  nombre: text("nombre").notNull(),
+  descripcion: text("descripcion").notNull(),
+  sensible: integer("sensible", { mode: "boolean" }).notNull(),
+  orden: integer("orden").notNull(),
+});
+
+export const foros = sqliteTable("foros", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  categoriaId: text("categoria_id").notNull().references(() => categorias.id),
+  titulo: text("titulo").notNull(),
+  descripcion: text("descripcion").notNull(),
+  creadoEn: text("creado_en").notNull().default(ahora),
+});
+
+export const moderadoresForo = sqliteTable(
+  "moderadores_foro",
+  {
+    foroId: text("foro_id").notNull().references(() => foros.id),
+    usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    asignadoPor: text("asignado_por").notNull(),
+    asignadoEn: text("asignado_en").notNull().default(ahora),
+  },
+  (t) => [primaryKey({ columns: [t.foroId, t.usuarioId] })],
+);
+
+export const publicaciones = sqliteTable(
+  "publicaciones",
+  {
+    id: text("id").primaryKey(),
+    foroId: text("foro_id").notNull().references(() => foros.id),
+    autorId: text("autor_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    padreId: text("padre_id"),
+    contenido: text("contenido").notNull(),
+    preferencia: text("preferencia", { enum: ["todo", "solo_reacciones", "solo_lectura"] }).notNull().default("todo"),
+    sensible: integer("sensible", { mode: "boolean" }).notNull().default(false),
+    reescrita: integer("reescrita", { mode: "boolean" }).notNull().default(false),
+    fuenteClasificacion: text("fuente_clasificacion", { enum: ["principal", "respaldo"] }).notNull(),
+    estado: text("estado", { enum: ["visible", "oculta_provisional", "oculta"] }).notNull().default("visible"),
+    motivoEstado: text("motivo_estado"),
+    esEjemplo: integer("es_ejemplo", { mode: "boolean" }).notNull().default(false),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [index("publicaciones_foro_estado_fecha").on(t.foroId, t.estado, t.creadoEn)],
+);
+
+export const reacciones = sqliteTable(
+  "reacciones",
+  {
+    publicacionId: text("publicacion_id").notNull().references(() => publicaciones.id, { onDelete: "cascade" }),
+    usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    tipo: text("tipo", { enum: ["me_identifico", "te_apoyo", "gracias"] }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.publicacionId, t.usuarioId, t.tipo] })],
+);
+
+export const reportes = sqliteTable(
+  "reportes",
+  {
+    id: text("id").primaryKey(),
+    publicacionId: text("publicacion_id").notNull().references(() => publicaciones.id, { onDelete: "cascade" }),
+    reportanteId: text("reportante_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    motivo: text("motivo").notNull(),
+    creadoEn: text("creado_en").notNull().default(ahora),
+    resuelto: integer("resuelto", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [uniqueIndex("reportes_uno_por_cuenta").on(t.publicacionId, t.reportanteId)],
+);
+
+export const textosPrivados = sqliteTable("textos_privados", {
+  id: text("id").primaryKey(),
+  autorId: text("autor_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+  contenido: text("contenido").notNull(),
+  creadoEn: text("creado_en").notNull().default(ahora),
+  actualizadoEn: text("actualizado_en").notNull().default(ahora),
+});
+
+// Solo agregar: los disparadores de la migración rechazan UPDATE y DELETE (RN-15).
+export const eventosAuditoria = sqliteTable(
+  "eventos_auditoria",
+  {
+    id: text("id").primaryKey(),
+    tipo: text("tipo").notNull(),
+    actor: text("actor").notNull(),
+    objetoTipo: text("objeto_tipo"),
+    objetoId: text("objeto_id"),
+    motivo: text("motivo"),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [index("auditoria_tipo_fecha").on(t.tipo, t.creadoEn)],
+);
+
+// Adenda A (D-47 a D-50): eventos patrocinados.
+export const eventos = sqliteTable(
+  "eventos",
+  {
+    id: text("id").primaryKey(),
+    titulo: text("titulo").notNull(),
+    descripcion: text("descripcion").notNull(),
+    categoriaId: text("categoria_id").references(() => categorias.id),
+    iniciaEn: text("inicia_en").notNull(),
+    duracionMin: integer("duracion_min").notNull(),
+    patrocinador: text("patrocinador").notNull(),
+    ponenteNombre: text("ponente_nombre"),
+    ponentePsicologoId: text("ponente_psicologo_id").references(() => usuarios.id, { onDelete: "set null" }),
+    propuestoPor: text("propuesto_por").notNull(),
+    estado: text("estado", { enum: ["PENDIENTE", "PUBLICADO", "RECHAZADO"] }).notNull(),
+    motivoEstado: text("motivo_estado"),
+    revisadoPor: text("revisado_por"),
+    esEjemplo: integer("es_ejemplo", { mode: "boolean" }).notNull().default(false),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [index("eventos_estado_inicio").on(t.estado, t.iniciaEn)],
+);
+
+export const inscripcionesEvento = sqliteTable(
+  "inscripciones_evento",
+  {
+    eventoId: text("evento_id").notNull().references(() => eventos.id, { onDelete: "cascade" }),
+    usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [primaryKey({ columns: [t.eventoId, t.usuarioId] })],
+);

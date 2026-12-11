@@ -1,0 +1,50 @@
+{
+  "_nota": "Parámetros configurables (RN-19, D-26). Cambiarlos no exige tocar el código: edita y reinicia. Las líneas con verificadaEn = null están PENDIENTES DE VERIFICAR y no deben mostrarse a personas reales (puerta G1 del piloto).",
+  "sesion": { "inactividadMinutos": 30, "recordarDias": 30 },
+  "lineasAyuda": [
+    {
+      "id": "linea-106",
+      "nombre": "Línea 106",
+      "descripcion": "Escucha y orientación en salud mental (Bogotá)",
+      "numero": "106",
+      "marcacion": "106",
+      "horario": "Por verificar",
+      "rangos": ["general", "juvenil"],
+      "verificadaEn": null,
+      "fuente": null
+    },
+    {
+      "id": "linea-192-4",
+      "nombre": "Línea 192, opción 4",
+      "descripcion": "Salud mental, Ministerio de Salud (nacional)",
+      "numero": "192 opción 4",
+      "marcacion": "192",
+      "horario": "Por verificar",
+      "rangos": ["general"],
+      "verificadaEn": null,
+      "fuente": null
+    },
+    {
+      "id": "linea-141",
+      "nombre": "Línea 141 (ICBF)",
+      "descripcion": "Niñas, niños y adolescentes",
+      "numero": "141",
+      "marcacion": "141",
+      "horario": "Por verificar",
+      "rangos": ["juvenil"],
+      "verificadaEn": null,
+      "fuente": null
+    },
+    {
+      "id": "linea-123",
+      "nombre": "123",
+      "descripcion": "Emergencias",
+      "numero": "123",
+      "marcacion": "123",
+      "horario": "Por verificar",
+      "rangos": ["general", "juvenil"],
+      "verificadaEn": null,
+      "fuente": null
+    }
+  ]
+}

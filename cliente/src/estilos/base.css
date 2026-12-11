@@ -1,0 +1,264 @@
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 112.5%; /* 18 px de base */
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  font-weight: 600;
+  margin: 0 0 var(--e-2);
+}
+h1 { font-size: var(--t-28); }
+h2 { font-size: var(--t-22); }
+h3 { font-size: var(--t-18); }
+p { margin: 0 0 var(--e-2); }
+
+a {
+  color: var(--salvia);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.saltar {
+  position: absolute;
+  left: var(--e-2);
+  top: -100px;
+  background: var(--superficie);
+  padding: var(--e-1) var(--e-2);
+  border-radius: var(--radio);
+  z-index: 100;
+}
+.saltar:focus {
+  top: var(--e-1);
+}
+
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Estructura */
+.cabecera {
+  border-bottom: 1px solid var(--borde-suave);
+  background: var(--superficie);
+}
+.cabecera__interior {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--e-1) var(--e-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+  flex-wrap: wrap;
+}
+.marca {
+  font-weight: 600;
+  font-size: var(--t-22);
+  color: var(--texto);
+  text-decoration: none;
+}
+.nav {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.contenido {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--e-4) var(--e-2) 7rem;
+}
+.lectura {
+  max-width: var(--ancho-lectura);
+}
+
+.pie {
+  border-top: 1px solid var(--borde-suave);
+  padding: var(--e-3) var(--e-2) 6rem;
+  text-align: center;
+  color: var(--texto-suave);
+  font-size: var(--t-16);
+}
+.pie p { margin-bottom: var(--e-1); }
+.pie nav { display: flex; gap: var(--e-2); justify-content: center; }
+
+/* Tarjetas */
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+  padding: var(--e-3);
+  box-shadow: var(--sombra);
+}
+.pila > * + * { margin-top: var(--e-2); }
+
+/* Botones */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-1);
+  min-height: 44px;
+  padding: 0 var(--e-3);
+  border-radius: var(--radio-boton);
+  border: 2px solid var(--salvia);
+  background: var(--salvia);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.boton:disabled { opacity: 0.6; cursor: not-allowed; }
+.boton--secundario { background: transparent; color: var(--salvia); }
+.boton--texto {
+  border-color: transparent;
+  background: transparent;
+  color: var(--salvia);
+  padding: 0 var(--e-1);
+}
+.acciones { display: flex; gap: var(--e-2); flex-wrap: wrap; align-items: center; }
+
+/* Formularios */
+.campo { display: flex; flex-direction: column; gap: 0.25rem; }
+.campo label, .grupo legend { font-weight: 600; }
+.campo input[type="text"],
+.campo input[type="password"] {
+  min-height: 44px;
+  padding: 0 var(--e-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+.ayuda-campo { color: var(--texto-suave); font-size: var(--t-16); }
+.grupo { border: 0; padding: 0; margin: 0; }
+.opcion {
+  display: flex;
+  gap: var(--e-1);
+  align-items: flex-start;
+  min-height: 44px;
+  padding: var(--e-1) 0;
+}
+.opcion input { width: 1.25rem; height: 1.25rem; margin-top: 0.2rem; accent-color: var(--salvia); flex: none; }
+
+/* Avisos */
+.aviso {
+  background: var(--terracota-claro);
+  color: var(--texto);
+  border-left: 4px solid var(--terracota);
+  border-radius: var(--radio);
+  padding: var(--e-2);
+}
+.aviso strong { color: var(--terracota); }
+.paso { color: var(--texto-suave); font-size: var(--t-16); margin-bottom: var(--e-1); }
+.frase {
+  font-size: var(--t-22);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: var(--salvia-claro);
+  border-radius: var(--radio);
+  padding: var(--e-2);
+  text-align: center;
+  word-spacing: 0.3em;
+}
+.sugerencias { display: flex; gap: var(--e-1); flex-wrap: wrap; }
+
+/* Ayuda (RF-18): siempre visible, con texto y no solo ícono */
+.boton-ayuda {
+  position: fixed;
+  right: var(--e-2);
+  bottom: var(--e-2);
+  z-index: 50;
+  min-height: 48px;
+  padding: 0 var(--e-3);
+  border: 0;
+  border-radius: var(--radio-boton);
+  background: var(--ayuda);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgb(31 58 90 / 0.25);
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .boton-ayuda { left: 50%; right: auto; transform: translateX(-50%); }
+}
+
+.panel-ayuda {
+  width: min(560px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  border: 0;
+  border-radius: var(--radio);
+  padding: 0;
+  background: var(--ayuda);
+  color: #fff;
+}
+.panel-ayuda::backdrop { background: rgb(46 42 38 / 0.45); }
+.panel-ayuda__interior { padding: var(--e-3); }
+.panel-ayuda h2 { color: #fff; }
+.panel-ayuda p { color: #fff; }
+.panel-ayuda h3 { color: #fff; font-size: var(--t-16); margin-top: var(--e-3); }
+.lineas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-1); }
+.linea {
+  background: var(--ayuda-claro);
+  color: var(--ayuda);
+  border-radius: var(--radio);
+  padding: var(--e-2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--e-2);
+  flex-wrap: wrap;
+}
+.linea__texto { display: flex; flex-direction: column; }
+.linea__nombre { font-weight: 600; }
+.linea__detalle { font-size: var(--t-14); }
+.linea__pendiente { font-size: var(--t-14); font-style: italic; }
+.linea .boton { background: var(--ayuda); border-color: var(--ayuda); }
+.panel-ayuda .boton--claro { background: #fff; color: var(--ayuda); border-color: #fff; }
+
+/* Portada */
+.portada { text-align: center; padding: var(--e-4) 0; }
+.portada .lema { font-size: var(--t-22); color: var(--texto-suave); }
+.portada .acciones { justify-content: center; margin-top: var(--e-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* Los títulos reciben foco por código al cambiar de paso; no necesitan anillo visible. */
+[tabindex="-1"]:focus:not(:focus-visible),
+h1[tabindex="-1"]:focus,
+h2[tabindex="-1"]:focus {
+  outline: none;
+}

@@ -1,0 +1,40 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Route, Routes } from "react-router";
+import "./estilos/base.css";
+import { Plantilla } from "./componentes/Plantilla.tsx";
+import { Entrar } from "./paginas/Entrar.tsx";
+import { Inicio } from "./paginas/Inicio.tsx";
+import { Condiciones, Datos } from "./paginas/Legales.tsx";
+import { Portada } from "./paginas/Portada.tsx";
+import { Registro } from "./paginas/Registro.tsx";
+import { ProveedorSesion } from "./sesion.tsx";
+
+function NoEncontrado() {
+  return (
+    <section className="lectura">
+      <h1>No encontramos esta página</h1>
+      <p>Puede que el enlace haya cambiado.</p>
+    </section>
+  );
+}
+
+createRoot(document.getElementById("raiz")!).render(
+  <StrictMode>
+    <ProveedorSesion>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Plantilla />}>
+            <Route index element={<Portada />} />
+            <Route path="registro" element={<Registro />} />
+            <Route path="entrar" element={<Entrar />} />
+            <Route path="inicio" element={<Inicio />} />
+            <Route path="condiciones" element={<Condiciones />} />
+            <Route path="datos" element={<Datos />} />
+            <Route path="*" element={<NoEncontrado />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </ProveedorSesion>
+  </StrictMode>,
+);

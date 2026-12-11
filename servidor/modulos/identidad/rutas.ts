@@ -1,0 +1,129 @@
+// Identidad anónima: registro (RF-01, RF-02, RF-03) y sesión (RF-05).
+import { randomUUID } from "node:crypto";
+import { hash, verify } from "@node-rs/argon2";
+import { eq } from "drizzle-orm";
+import { Router, type CookieOptions, type Response } from "express";
+import type { Contexto } from "../../contexto.ts";
+import { usuarios } from "../../db/esquema.ts";
+import { ErrorApi } from "../../errores.ts";
+import { EsquemaRegistro, EsquemaSesion, type Yo } from "../../compartido/esquemas.ts";
+import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
+import { lineasAyuda } from "../crisis/lineas.ts";
+import { claveAlias, problemaDeAlias, sugerirAlias } from "./alias.ts";
+import { generarFrase, normalizarFrase } from "./frase.ts";
+import { cerrarSesion, crearSesion, NOMBRE_COOKIE } from "./sesiones.ts";
+
+// Huella de relleno para que «alias inexistente» tarde lo mismo que «contraseña incorrecta» (RT-11).
+const HUELLA_RELLENO = hash("relleno-para-igualar-tiempos");
+
+export function rutasIdentidad(ctx: Contexto) {
+  const r = Router();
+
+  const aliasOcupado = (alias: string) =>
+    ctx.bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(alias))).get() !== undefined;
+
+  const sugerirLibres = (cantidad: number) => {
+    const libres = new Set<string>();
+    for (let i = 0; i < 50 && libres.size < cantidad; i++) {
+      const a = sugerirAlias();
+      if (!aliasOcupado(a)) libres.add(a);
+    }
+    return [...libres];
+  };
+
+  const ponerCookie = (res: Response, sesion: ReturnType<typeof crearSesion>) => {
+    const opciones: CookieOptions = { httpOnly: true, sameSite: "lax", secure: ctx.produccion, path: "/" };
+    if (sesion.recordar) opciones.expires = sesion.expira;
+    res.cookie(NOMBRE_COOKIE, sesion.token, opciones);
+  };
+
+  r.get("/alias-sugerido", (_req, res) => {
+    res.json({ alias: sugerirLibres(1)[0] ?? sugerirAlias() });
+  });
+
+  r.post("/registro", async (req, res) => {
+    const datos = EsquemaRegistro.parse(req.body);
+
+    if (datos.rangoEdad === "menos_de_14") {
+      // RN-03: no se crea cuenta ni se guarda nada; se ofrecen las líneas juveniles.
+      throw new ErrorApi(422, "EDAD_MINIMA", "EntreNos es para personas desde los 14 años.", {
+        lineasJuveniles: lineasAyuda(ctx.parametros).juveniles,
+      });
+    }
+
+    const faltan = Object.entries(datos.aceptaciones)
+      .filter(([, aceptada]) => !aceptada)
+      .map(([nombre]) => nombre);
+    if (faltan.length > 0) {
+      throw new ErrorApi(422, "FALTA_ACEPTACION", "Para crear tu cuenta hace falta aceptar las tres condiciones.", { faltan });
+    }
+
+    const problema = problemaDeAlias(datos.alias);
+    if (problema === "datos") {
+      throw new ErrorApi(422, "ALIAS_CON_DATOS", "Ese alias parece un correo o un número. Elige uno que no diga quién eres.");
+    }
+    if (problema === "formato") {
+      throw new ErrorApi(422, "ALIAS_FORMATO", "Usa solo letras, números o guion bajo, entre 3 y 24 caracteres.");
+    }
+    if (aliasOcupado(datos.alias)) {
+      throw new ErrorApi(409, "ALIAS_OCUPADO", "Ese alias ya tiene dueño. ¿Te sirve alguno de estos?", {
+        sugerencias: sugerirLibres(2),
+      });
+    }
+
+    const frase = generarFrase();
+    const [hashContrasena, hashFrase] = await Promise.all([hash(datos.contrasena), hash(normalizarFrase(frase))]);
+    const id = randomUUID();
+    try {
+      ctx.bd
+        .insert(usuarios)
+        .values({
+          id,
+          alias: datos.alias.trim(),
+          aliasClave: claveAlias(datos.alias),
+          hashContrasena,
+          hashFrase,
+          rol: "usuario",
+          rangoEdad: datos.rangoEdad,
+          aceptoCondicionesEn: ctx.ahora().toISOString(),
+        })
+        .run();
+    } catch (e) {
+      if (String((e as { code?: string }).code).startsWith("SQLITE_CONSTRAINT")) {
+        throw new ErrorApi(409, "ALIAS_OCUPADO", "Ese alias ya tiene dueño. ¿Te sirve alguno de estos?", {
+          sugerencias: sugerirLibres(2),
+        });
+      }
+      throw e;
+    }
+
+    ponerCookie(res, crearSesion(ctx, id, false));
+    res.status(201).json({ alias: datos.alias.trim(), fraseRecuperacion: frase });
+  });
+
+  r.post("/sesion", async (req, res) => {
+    const datos = EsquemaSesion.parse(req.body);
+    const u = ctx.bd.select().from(usuarios).where(eq(usuarios.aliasClave, claveAlias(datos.alias))).get();
+    const valida = await verify(u?.hashContrasena ?? (await HUELLA_RELLENO), datos.contrasena);
+    if (!u || !valida) {
+      throw new ErrorApi(401, "CREDENCIALES", "El alias o la contraseña no coinciden.");
+    }
+    ponerCookie(res, crearSesion(ctx, u.id, datos.recordar));
+    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad };
+    res.json({ yo });
+  });
+
+  r.delete("/sesion", (req, res) => {
+    cerrarSesion(ctx, req.cookies?.[NOMBRE_COOKIE]);
+    res.clearCookie(NOMBRE_COOKIE, { path: "/" });
+    res.status(204).end();
+  });
+
+  r.get("/yo", exigirSesion, (_req, res) => {
+    const u = usuarioDe(res)!;
+    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad };
+    res.json(yo);
+  });
+
+  return r;
+}

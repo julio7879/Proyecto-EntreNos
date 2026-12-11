@@ -1,0 +1,34 @@
+/* Paleta aprobada en la Etapa 3 (D-32), contraste verificado según WCAG 2.1 AA. Sin rojos. */
+:root {
+  --fondo: #fbf7f0;
+  --superficie: #fffdf9;
+  --texto: #2e2a26;
+  --texto-suave: #5e564d;
+  --salvia: #4f6f5c;
+  --salvia-claro: #e3ebe4;
+  --terracota: #8a4f35;
+  --terracota-claro: #f6e7de;
+  --ayuda: #1f3a5a;
+  --ayuda-claro: #e4ecf4;
+  --borde: #8c8174;
+  --borde-suave: #e6ddd0;
+  --foco: #2f6f8f;
+
+  --fuente: system-ui, "Segoe UI", Roboto, sans-serif;
+  --t-14: 0.875rem;
+  --t-16: 1rem;
+  --t-18: 1.125rem;
+  --t-22: 1.375rem;
+  --t-28: 1.75rem;
+
+  --e-1: 0.5rem;
+  --e-2: 1rem;
+  --e-3: 1.5rem;
+  --e-4: 2rem;
+  --e-6: 3rem;
+
+  --radio: 12px;
+  --radio-boton: 999px;
+  --sombra: 0 1px 2px rgb(46 42 38 / 0.06);
+  --ancho-lectura: 68ch;
+}
