@@ -6,14 +6,16 @@ import { Router, type CookieOptions, type Response } from "express";
 import type { Contexto } from "../../contexto.ts";
 import { usuarios } from "../../db/esquema.ts";
 import { ErrorApi } from "../../errores.ts";
-import { EsquemaRegistro, EsquemaSesion, type Yo } from "../../compartido/esquemas.ts";
+import { EsquemaRecuperacion, EsquemaRegistro, EsquemaSesion, type Yo } from "../../compartido/esquemas.ts";
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { HORA, mensajeIntentos, mensajeRegistros } from "../../middleware/limites.ts";
 import { forosModeradosDe } from "../comunidad/permisos.ts";
+import { perfilesPsicologo } from "../../db/esquema.ts";
 import { lineasAyuda } from "../crisis/lineas.ts";
 import { claveAlias, problemaDeAlias, sugerirAlias } from "./alias.ts";
 import { generarFrase, normalizarFrase } from "./frase.ts";
 import { cerrarSesion, crearSesion, NOMBRE_COOKIE } from "./sesiones.ts";
+import { sesiones } from "../../db/esquema.ts";
 
 // Huella de relleno para que «alias inexistente» tarde lo mismo que «contraseña incorrecta» (RT-11).
 const HUELLA_RELLENO = hash("relleno-para-igualar-tiempos");
@@ -24,6 +26,9 @@ export function rutasIdentidad(ctx: Contexto) {
   const { limites } = ctx.parametros;
   const CUARTO_DE_HORA = 15 * 60 * 1000;
   const origen = (ip: string | undefined) => `origen:${ip ?? "desconocido"}`;
+
+  const estadoPsicologoDe = (id: string) =>
+    ctx.bd.select({ estado: perfilesPsicologo.estado }).from(perfilesPsicologo).where(eq(perfilesPsicologo.usuarioId, id)).get()?.estado ?? null;
 
   const aliasOcupado = (alias: string) =>
     ctx.bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(alias))).get() !== undefined;
@@ -122,8 +127,28 @@ export function rutasIdentidad(ctx: Contexto) {
       throw new ErrorApi(401, "CREDENCIALES", "El alias o la contraseña no coinciden.");
     }
     ponerCookie(res, crearSesion(ctx, u.id, datos.recordar));
-    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad, forosModerados: forosModeradosDe(ctx, u.id) };
+    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad, forosModerados: forosModeradosDe(ctx, u.id), estadoPsicologo: estadoPsicologoDe(u.id) };
     res.json({ yo });
+  });
+
+  // RF-04: alias + frase permiten definir una contraseña nueva; la frase usada se invalida y se entrega otra.
+  r.post("/recuperacion", async (req, res) => {
+    const datos = EsquemaRecuperacion.parse(req.body);
+    const claveIntentos = `recuperacion:${claveAlias(datos.alias)}:${origen(req.ip)}`;
+    limitador.comprobar(claveIntentos, limites.intentosFallidosPorCuartoDeHora, CUARTO_DE_HORA, mensajeIntentos);
+    const u = ctx.bd.select().from(usuarios).where(eq(usuarios.aliasClave, claveAlias(datos.alias))).get();
+    const valida = await verify(u?.hashFrase ?? (await HUELLA_RELLENO), normalizarFrase(datos.frase));
+    if (!u || !u.hashFrase || !valida) {
+      limitador.registrar(claveIntentos);
+      throw new ErrorApi(401, "CREDENCIALES", "El alias o la frase no coinciden. Revisa que estén las 5 palabras.");
+    }
+    const fraseNueva = generarFrase();
+    const [hashContrasena, hashFrase] = await Promise.all([hash(datos.nuevaContrasena), hash(normalizarFrase(fraseNueva))]);
+    ctx.bd.update(usuarios).set({ hashContrasena, hashFrase }).where(eq(usuarios.id, u.id)).run();
+    // Se cierran las sesiones abiertas: si alguien más tenía la cuenta, la pierde.
+    ctx.bd.delete(sesiones).where(eq(sesiones.usuarioId, u.id)).run();
+    ponerCookie(res, crearSesion(ctx, u.id, false));
+    res.json({ fraseNueva });
   });
 
   r.delete("/sesion", (req, res) => {
@@ -134,7 +159,7 @@ export function rutasIdentidad(ctx: Contexto) {
 
   r.get("/yo", exigirSesion, (_req, res) => {
     const u = usuarioDe(res)!;
-    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad, forosModerados: forosModeradosDe(ctx, u.id) };
+    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad, forosModerados: forosModeradosDe(ctx, u.id), estadoPsicologo: estadoPsicologoDe(u.id) };
     res.json(yo);
   });
 

@@ -4,6 +4,9 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import "./estilos/base.css";
 import { Plantilla } from "./componentes/Plantilla.tsx";
 import { Admin } from "./paginas/Admin.tsx";
+import { Directorio } from "./paginas/Directorio.tsx";
+import { Recuperar } from "./paginas/Recuperar.tsx";
+import { SolicitudPsicologo } from "./paginas/SolicitudPsicologo.tsx";
 import { Entrar } from "./paginas/Entrar.tsx";
 import { Moderacion } from "./paginas/Moderacion.tsx";
 import { Foro } from "./paginas/Foro.tsx";
@@ -32,6 +35,9 @@ createRoot(document.getElementById("raiz")!).render(
             <Route index element={<Portada />} />
             <Route path="registro" element={<Registro />} />
             <Route path="entrar" element={<Entrar />} />
+            <Route path="recuperar" element={<Recuperar />} />
+            <Route path="psicologos" element={<Directorio />} />
+            <Route path="psicologos/solicitud" element={<SolicitudPsicologo />} />
             <Route path="inicio" element={<Inicio />} />
             <Route path="foro/:slug" element={<Foro />} />
             <Route path="solo-para-mi" element={<SoloParaMi />} />

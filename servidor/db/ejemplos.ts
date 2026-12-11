@@ -1,0 +1,137 @@
+// Contenido de ejemplo (RF-36, RN-17): se siembra una sola vez y todo queda marcado como «Ejemplo».
+// Las cuentas de ejemplo tienen una contraseña aleatoria que nadie conoce: no se puede entrar con ellas.
+import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { hash } from "@node-rs/argon2";
+import { and, eq, isNull } from "drizzle-orm";
+import { z } from "zod";
+import { RAIZ } from "../config.ts";
+import { claveAlias } from "../modulos/identidad/alias.ts";
+import type { Bd } from "./conexion.ts";
+import { foros, moderadoresForo, perfilesPsicologo, publicaciones, reacciones, usuarios } from "./esquema.ts";
+
+const Esquema = z.object({
+  autores: z.array(z.string()),
+  moderador: z.object({ alias: z.string(), foros: z.array(z.string()) }),
+  psicologos: z.array(
+    z.object({
+      alias: z.string(),
+      nombre: z.string(),
+      tarjeta: z.string().startsWith("EJEMPLO-"),
+      ciudad: z.string(),
+      especialidad: z.string(),
+      contacto: z.string(),
+      estado: z.enum(["PENDIENTE", "VERIFICADO"]),
+    }),
+  ),
+  historias: z.array(
+    z.object({ foro: z.string(), autor: z.string(), horas: z.number(), sensible: z.boolean().optional(), texto: z.string() }),
+  ),
+  respuestas: z.array(z.object({ foro: z.string(), autor: z.string(), texto: z.string() })),
+  reacciones: z.array(z.object({ foro: z.string(), autores: z.array(z.string()), tipo: z.enum(["me_identifico", "te_apoyo", "gracias"]) })),
+});
+
+export function cargarEjemplos() {
+  return Esquema.parse(JSON.parse(readFileSync(path.join(RAIZ, "config", "ejemplos.json"), "utf8")));
+}
+
+export async function sembrarEjemplos(bd: Bd, ahora = new Date()) {
+  const yaHay = bd.select({ id: publicaciones.id }).from(publicaciones).where(eq(publicaciones.esEjemplo, true)).get();
+  if (yaHay) return false;
+  const datos = cargarEjemplos();
+  const claveInutil = await hash(randomBytes(32).toString("hex"));
+  const idPorAlias = new Map<string, string>();
+
+  const cuenta = (alias: string, rol: "usuario" | "psicologo") => {
+    const existente = bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(alias))).get();
+    if (existente) {
+      idPorAlias.set(alias, existente.id);
+      return existente.id;
+    }
+    const id = randomUUID();
+    bd.insert(usuarios)
+      .values({ id, alias, aliasClave: claveAlias(alias), hashContrasena: claveInutil, rol, rangoEdad: rol === "usuario" ? "18_mas" : null })
+      .run();
+    idPorAlias.set(alias, id);
+    return id;
+  };
+  const foroId = (slug: string) => {
+    const f = bd.select({ id: foros.id }).from(foros).where(eq(foros.slug, slug)).get();
+    if (!f) throw new Error(`Ejemplo apunta a un foro que no existe: ${slug}`);
+    return f.id;
+  };
+  const hace = (horas: number) => new Date(ahora.getTime() - horas * 3600_000).toISOString();
+
+  bd.transaction(() => {
+    for (const alias of datos.autores) cuenta(alias, "usuario");
+
+    const moderadorId = cuenta(datos.moderador.alias, "usuario");
+    for (const slug of datos.moderador.foros) {
+      bd.insert(moderadoresForo).values({ foroId: foroId(slug), usuarioId: moderadorId, asignadoPor: "siembra" }).onConflictDoNothing().run();
+    }
+
+    for (const p of datos.psicologos) {
+      const id = cuenta(p.alias, "psicologo");
+      bd.insert(perfilesPsicologo)
+        .values({
+          usuarioId: id,
+          nombre: p.nombre,
+          tarjetaProfesional: p.tarjeta,
+          ciudad: p.ciudad,
+          especialidad: p.especialidad,
+          contacto: p.contacto,
+          estado: p.estado,
+          motivoEstado: p.estado === "VERIFICADO" ? "Perfil de ejemplo para la demostración" : null,
+        })
+        .onConflictDoNothing()
+        .run();
+    }
+
+    const historiaPorForo = new Map<string, string>();
+    for (const h of datos.historias) {
+      const id = randomUUID();
+      bd.insert(publicaciones)
+        .values({
+          id,
+          foroId: foroId(h.foro),
+          autorId: idPorAlias.get(h.autor)!,
+          contenido: h.texto,
+          sensible: h.sensible ?? false,
+          fuenteClasificacion: "respaldo",
+          esEjemplo: true,
+          creadoEn: hace(h.horas),
+        })
+        .run();
+      historiaPorForo.set(h.foro, id);
+    }
+
+    for (const r of datos.respuestas) {
+      const padreId = historiaPorForo.get(r.foro)!;
+      bd.insert(publicaciones)
+        .values({
+          id: randomUUID(),
+          foroId: foroId(r.foro),
+          autorId: idPorAlias.get(r.autor)!,
+          padreId,
+          contenido: r.texto,
+          fuenteClasificacion: "respaldo",
+          esEjemplo: true,
+          creadoEn: hace(1),
+        })
+        .run();
+    }
+
+    for (const rx of datos.reacciones) {
+      const publicacionId = historiaPorForo.get(rx.foro)!;
+      for (const alias of rx.autores) {
+        bd.insert(reacciones).values({ publicacionId, usuarioId: idPorAlias.get(alias)!, tipo: rx.tipo }).onConflictDoNothing().run();
+      }
+    }
+  });
+  return true;
+}
+
+/** Cuántas historias de ejemplo hay (para pruebas y registros). */
+export const contarEjemplos = (bd: Bd) =>
+  bd.select().from(publicaciones).where(and(eq(publicaciones.esEjemplo, true), isNull(publicaciones.padreId))).all().length;

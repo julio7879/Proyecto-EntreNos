@@ -10,11 +10,13 @@ import { ErrorApi, manejarErrores } from "./errores.ts";
 import { Limitador } from "./middleware/limites.ts";
 import { protegerOrigen } from "./middleware/origen.ts";
 import { cargarSesion } from "./middleware/sesion.ts";
+import { rutasAuditoria } from "./modulos/auditoria/rutas.ts";
 import { rutasContenido } from "./modulos/contenido/rutas.ts";
 import { rutasCrisis } from "./modulos/crisis/rutas.ts";
 import { rutasIdentidad } from "./modulos/identidad/rutas.ts";
 import { rutasModeracion } from "./modulos/moderacion/rutas.ts";
 import { rutasPrivados } from "./modulos/privados/rutas.ts";
+import { rutasPsicologos } from "./modulos/psicologos/rutas.ts";
 
 export function crearApp(ctx: Contexto) {
   ctx.limitador ??= new Limitador(ctx.ahora);
@@ -56,6 +58,8 @@ export function crearApp(ctx: Contexto) {
   api.use(rutasContenido(ctx));
   api.use(rutasPrivados(ctx));
   api.use(rutasModeracion(ctx));
+  api.use(rutasPsicologos(ctx));
+  api.use(rutasAuditoria(ctx));
   api.use((_req, _res) => {
     throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos lo que buscas.");
   });

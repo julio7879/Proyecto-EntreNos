@@ -33,6 +33,8 @@ export type Yo = {
   rangoEdad: "14_17" | "18_mas" | null;
   /** Ids de los foros que modera (RN-13). */
   forosModerados: string[];
+  /** Solo para cuentas de psicólogo (RF-29). */
+  estadoPsicologo: "PENDIENTE" | "VERIFICADO" | "RECHAZADO" | null;
 }
 
 export type LineaAyudaPublica = {
@@ -139,3 +141,49 @@ export type ElementoCola = {
 };
 
 export type ForoConModeradores = { id: string; slug: string; titulo: string; categoria: string; moderadores: string[] };
+
+// ---------- Recuperación (RF-04) ----------
+export const EsquemaRecuperacion = z.object({
+  alias: z.string().trim().min(1).max(ALIAS_MAX),
+  frase: z.string().trim().min(1).max(200),
+  nuevaContrasena: z.string().min(CONTRASENA_MIN).max(CONTRASENA_MAX),
+});
+
+// ---------- Psicólogos (RF-29 a RF-31) ----------
+export const EsquemaSolicitudPsicologo = z.object({
+  alias: z.string().trim().min(ALIAS_MIN).max(ALIAS_MAX),
+  contrasena: z.string().min(CONTRASENA_MIN).max(CONTRASENA_MAX),
+  nombre: z.string().trim().min(3).max(120),
+  tarjetaProfesional: z.string().trim().min(3).max(40),
+  ciudad: z.string().trim().min(2).max(80),
+  especialidad: z.string().trim().min(2).max(100),
+  contacto: z.string().trim().min(5).max(160),
+  aceptaciones: z.object({ normas: z.boolean(), noClinico: z.boolean() }),
+});
+
+export type EstadoPsicologo = "PENDIENTE" | "VERIFICADO" | "RECHAZADO";
+
+export type PsicologoPublico = {
+  alias: string;
+  nombre: string;
+  tarjetaProfesional: string;
+  ciudad: string;
+  especialidad: string;
+  contacto: string;
+  esEjemplo: boolean;
+};
+
+export type SolicitudPsicologo = PsicologoPublico & { usuarioId: string; creadoEn: string };
+
+export const EsquemaDecision = z.object({ motivo: z.string().trim().min(5).max(255) });
+
+// ---------- Auditoría (RF-33, RF-34) ----------
+export type EventoAuditoriaPublico = {
+  id: string;
+  tipo: string;
+  actor: string;
+  objetoTipo: string | null;
+  objetoId: string | null;
+  motivo: string | null;
+  creadoEn: string;
+};

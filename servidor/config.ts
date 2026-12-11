@@ -67,7 +67,8 @@ export function cargarForos() {
 }
 
 export const entorno = {
-  puerto: Number(process.env.PUERTO ?? 3000),
+  // Render asigna el puerto en PORT; en local se usa PUERTO.
+  puerto: Number(process.env.PUERTO ?? process.env.PORT ?? 3000),
   rutaBd: process.env.BD_RUTA ?? path.join(RAIZ, "datos", "entrenos.sqlite"),
   produccion: process.env.NODE_ENV === "production",
   adminAlias: process.env.ADMIN_ALIAS,

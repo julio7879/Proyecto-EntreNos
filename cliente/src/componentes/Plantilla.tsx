@@ -34,6 +34,7 @@ export function Plantilla() {
               <>
                 <Link to="/inicio">Inicio</Link>
                 {yo.rol === "usuario" && <Link to="/solo-para-mi">Solo para mí</Link>}
+                <Link to="/psicologos">Psicólogos</Link>
                 {(yo.rol === "admin" || yo.forosModerados.length > 0) && <Link to="/moderacion">Moderación</Link>}
                 {yo.rol === "admin" && <Link to="/admin">Administración</Link>}
                 <span className="nav__alias">Entraste como {yo.alias}</span>
@@ -50,6 +51,7 @@ export function Plantilla() {
               </>
             ) : (
               <>
+                <Link to="/psicologos">Psicólogos</Link>
                 <Link to="/entrar">Entrar</Link>
                 <Link to="/registro" className="boton boton--secundario">
                   Crear cuenta

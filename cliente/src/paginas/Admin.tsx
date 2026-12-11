@@ -1,9 +1,134 @@
-// Administración (RF-27): asignar y revocar moderadores por foro. En J5 se suman solicitudes y auditoría.
+// Administración: solicitudes de psicólogos (RF-30), moderadores por foro (RF-27) y auditoría (RF-34).
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router";
-import type { ForoConModeradores } from "../../../servidor/compartido/esquemas.ts";
+import type { EventoAuditoriaPublico, ForoConModeradores, SolicitudPsicologo } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
+import { fechaRelativa } from "../componentes/Historia.tsx";
 import { useSesion } from "../sesion.tsx";
+
+function Solicitudes() {
+  const [lista, setLista] = useState<SolicitudPsicologo[] | null>(null);
+  const [motivos, setMotivos] = useState<Record<string, string>>({});
+  const [mensaje, setMensaje] = useState("");
+  const cargar = () => api<SolicitudPsicologo[]>("/admin/solicitudes").then(setLista).catch(() => setLista([]));
+  useEffect(() => {
+    void cargar();
+  }, []);
+
+  async function decidir(id: string, accion: "aprobar" | "rechazar") {
+    setMensaje("");
+    try {
+      await api(`/admin/solicitudes/${id}/${accion}`, { metodo: "POST", cuerpo: { motivo: motivos[id] ?? "" } });
+      await cargar();
+      setMensaje(accion === "aprobar" ? "Solicitud aprobada." : "Solicitud rechazada.");
+    } catch (e) {
+      setMensaje(e instanceof FalloApi ? e.message : "No pudimos completar esto ahora.");
+    }
+  }
+
+  return (
+    <section className="seccion-admin" aria-labelledby="titulo-solicitudes">
+      <h2 id="titulo-solicitudes">Solicitudes de psicólogos</h2>
+      <p className="ayuda-campo">Revisa la tarjeta profesional antes de aprobar. El motivo queda en la auditoría.</p>
+      {mensaje && <p className="aviso" role="status">{mensaje}</p>}
+      {lista?.length === 0 && <p className="vacio">No hay solicitudes pendientes.</p>}
+      <ul className="directorio">
+        {lista?.map((s) => (
+          <li key={s.usuarioId} className="tarjeta-psicologo">
+            <div className="tarjeta-psicologo__cabecera">
+              <h3>{s.nombre}</h3>
+              {s.esEjemplo && <span className="etiqueta">Ejemplo</span>}
+            </div>
+            <dl>
+              <dt>Alias</dt>
+              <dd>{s.alias}</dd>
+              <dt>Tarjeta profesional</dt>
+              <dd>{s.tarjetaProfesional}</dd>
+              <dt>Ciudad y especialidad</dt>
+              <dd>
+                {s.ciudad}, {s.especialidad}
+              </dd>
+              <dt>Contacto</dt>
+              <dd>{s.contacto}</dd>
+            </dl>
+            <div className="campo">
+              <label htmlFor={`motivo-${s.usuarioId}`}>Motivo (mínimo 5 caracteres)</label>
+              <input
+                id={`motivo-${s.usuarioId}`}
+                type="text"
+                value={motivos[s.usuarioId] ?? ""}
+                onChange={(e) => setMotivos({ ...motivos, [s.usuarioId]: e.target.value })}
+              />
+            </div>
+            <div className="acciones">
+              <button type="button" className="boton" disabled={(motivos[s.usuarioId] ?? "").trim().length < 5} onClick={() => decidir(s.usuarioId, "aprobar")}>
+                Aprobar
+              </button>
+              <button type="button" className="boton boton--secundario" disabled={(motivos[s.usuarioId] ?? "").trim().length < 5} onClick={() => decidir(s.usuarioId, "rechazar")}>
+                Rechazar
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Auditoria() {
+  const [tipo, setTipo] = useState("");
+  const [datos, setDatos] = useState<{ eventos: EventoAuditoriaPublico[]; tipos: string[]; hayMas: boolean } | null>(null);
+  useEffect(() => {
+    api<{ eventos: EventoAuditoriaPublico[]; tipos: string[]; hayMas: boolean }>(`/admin/auditoria${tipo ? `?tipo=${encodeURIComponent(tipo)}` : ""}`)
+      .then(setDatos)
+      .catch(() => setDatos(null));
+  }, [tipo]);
+
+  return (
+    <section className="seccion-admin" aria-labelledby="titulo-auditoria">
+      <h2 id="titulo-auditoria">Auditoría</h2>
+      <p className="ayuda-campo">Registro de solo lectura: nadie puede editar ni borrar estos eventos. Nunca incluye el texto de las publicaciones.</p>
+      <div className="campo campo--filtro">
+        <label htmlFor="filtro-auditoria">Tipo de evento</label>
+        <select id="filtro-auditoria" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          <option value="">Todos</option>
+          {datos?.tipos.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="tabla-envoltura">
+        <table className="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Cuándo</th>
+              <th scope="col">Evento</th>
+              <th scope="col">Actor</th>
+              <th scope="col">Motivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {datos?.eventos.map((e) => (
+              <tr key={e.id}>
+                <td>
+                  <time dateTime={e.creadoEn} title={new Date(e.creadoEn).toLocaleString("es-CO")}>
+                    {fechaRelativa(e.creadoEn)}
+                  </time>
+                </td>
+                <td>{e.tipo}</td>
+                <td>{e.actor}</td>
+                <td>{e.motivo ?? ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {datos?.hayMas && <p className="ayuda-campo">Se muestran los 50 más recientes.</p>}
+    </section>
+  );
+}
 
 function FilaForo({ foro, alCambiar }: { foro: ForoConModeradores; alCambiar: () => void }) {
   const [alias, setAlias] = useState("");
@@ -70,7 +195,8 @@ export function Admin() {
   return (
     <section>
       <h1>Administración</h1>
-      <h2>Moderadores por foro</h2>
+      <Solicitudes />
+      <h2 className="seccion-admin">Moderadores por foro</h2>
       <p className="portada__entrada">Cada moderador solo actúa en los foros que se le asignan (RN-13).</p>
       <div className="tabla-envoltura">
         <table className="tabla">
@@ -88,6 +214,7 @@ export function Admin() {
           </tbody>
         </table>
       </div>
+      <Auditoria />
     </section>
   );
 }

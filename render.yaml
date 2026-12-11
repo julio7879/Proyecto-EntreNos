@@ -1,0 +1,22 @@
+# Publicación en Render (D-23, Etapa 5 §6.2). Servicio web gratis: se duerme sin uso y el disco
+# se borra en cada reinicio; al arrancar se vuelven a sembrar foros y contenido de ejemplo.
+services:
+  - type: web
+    name: entrenos
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/ayuda/lineas
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_ALIAS
+        sync: false
+      - key: ADMIN_CONTRASENA
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false

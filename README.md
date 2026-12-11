@@ -12,7 +12,7 @@ Requisitos: Node.js 22 LTS.
 
 1. `npm install`
 2. Copia `.env.example` como `.env` y completa `ADMIN_ALIAS` y `ADMIN_CONTRASENA`. Desde la jornada J2 hace falta también `ANTHROPIC_API_KEY`.
-3. `npm run sembrar` crea la base con las categorías, los foros y el administrador.
+3. `npm run sembrar` crea la base con las categorías, los foros, el administrador y el contenido de ejemplo (`SIN_EJEMPLOS=1` para omitirlo).
 4. `npm run dev` y abre http://localhost:5173.
 
 ## Comandos
@@ -24,6 +24,10 @@ Requisitos: Node.js 22 LTS.
 | `npm run typecheck` | Comprobación de tipos |
 | `npm run build` y `npm start` | Compila la interfaz y la sirve desde el mismo proceso (modo producción) |
 | `npm run sembrar` | Siembra la base (se puede repetir sin duplicar) |
+
+## Publicar para testers
+
+Ver [`docs/DESPLIEGUE_RENDER.md`](docs/DESPLIEGUE_RENDER.md): Render gratis desde `render.yaml`, prueba de humo y limitaciones.
 
 ## Documentación
 

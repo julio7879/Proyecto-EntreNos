@@ -154,3 +154,37 @@ Responder (RF-10), reacciones (RF-12), reportar y ocultamiento provisional (RF-2
 Restablecer la contraseña con la frase (RF-04), solicitud y verificación de psicólogos (RF-29, RF-30), directorio (RF-31), auditoría completa y su consulta (RF-33, RF-34), contenido de ejemplo (RF-36) y publicación en Render (T4).
 
 **Colchón restante:** 5,0 h (sin usar).
+
+---
+
+## J5 — Psicólogos, auditoría y publicación · 2026-12-11
+
+**Ejecución:** sesión asistida por IA (Claude Code). Horas de desarrollador: no aplica. Estimación del plan: 8 h.
+
+### Hecho
+
+| Tarea | RF | Estado | Evidencia |
+| :--- | :--- | :--- | :--- |
+| Restablecer la contraseña con alias + frase; la frase usada se invalida, se entrega otra y se cierran las sesiones abiertas | RF-04 | ✔ | G-06; mismo mensaje ante alias inexistente; límite de 5 intentos cada 15 min |
+| Solicitud de psicólogo (queda PENDIENTE; tarjeta única) | RF-29 | ✔ | G-23 |
+| Aprobar o rechazar con motivo, en la auditoría | RF-30 | ✔ | G-23 y prueba de rechazo |
+| Directorio público con filtro por ciudad (sin tildes ni mayúsculas) | RF-31 | ✔ | G-23 |
+| Respuestas con insignia y leyenda; un psicólogo verificado responde historias sensibles y uno pendiente no | RF-32 | ✔ | Prueba RN-08 |
+| Auditoría completa, incluido «cambio de parámetros» (huella de `config/` al arrancar, sin contenido) | RF-33 | ✔ | Prueba de auditoría |
+| Consulta de auditoría por tipo, sin editar ni borrar | RF-34 | ✔ | La base rechaza el borrado |
+| Contenido de ejemplo: 14 historias (una por foro, una sensible), 3 respuestas (2 de psicólogos), reacciones, moderador y 3 perfiles de psicólogo ficticios (2 verificados y 1 pendiente), todo marcado «Ejemplo» y sin cuentas utilizables | RF-36 | ✔ | `config/ejemplos.json`; idempotente; `SIN_EJEMPLOS=1` lo omite |
+| Preparar la publicación en Render | T4 | ✔ (parcial) | `render.yaml` + `docs/DESPLIEGUE_RENDER.md`; arranque simulado en modo producción con base nueva y `PORT`. **La publicación real la hace el dueño del producto** (cuenta de Render y subir a GitHub) |
+
+**Pruebas:** 93 en verde. **Recorrido en el navegador:** directorio público con los perfiles de ejemplo; foro con historia de ejemplo y respuesta de psicóloga con insignia y leyenda; administración con la solicitud pendiente de ejemplo y la auditoría.
+
+### Decisiones técnicas
+
+- **Los perfiles de ejemplo se reconocen por su tarjeta `EJEMPLO-…`:** no hizo falta tocar el esquema. Los nombres dicen «(perfil de ejemplo)» y el contacto dice «sin contacto real», para no simular profesionales reales.
+- **Render:** la construcción instala también las dependencias de desarrollo (`npm ci --include=dev`), porque el arranque usa `tsx`; el puerto se lee de `PORT`.
+
+### Pendiente
+
+- **Tarea del dueño del producto:** subir `main` a GitHub y crear el servicio en Render siguiendo la guía. Antes, fusionar `develop` en `main`.
+- **J6:** eventos patrocinados (RF-39 a RF-43), inicio en 3 columnas y novedades (RF-44, RF-45) y eliminar mi cuenta (RF-38).
+
+**Colchón restante:** 5,0 h (sin usar).

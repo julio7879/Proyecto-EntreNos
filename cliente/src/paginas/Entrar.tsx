@@ -66,6 +66,7 @@ export function Entrar() {
             {enviando ? "Entrando…" : "Entrar"}
           </button>
           <Link to="/registro">Crear una cuenta</Link>
+          <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>
         </div>
       </form>
     </section>

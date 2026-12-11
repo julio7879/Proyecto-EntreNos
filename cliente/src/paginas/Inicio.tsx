@@ -27,6 +27,11 @@ export function Inicio() {
       <section className="inicio__principal">
         <h1>Hola, {yo.alias}</h1>
         <p className="portada__entrada">Elige el espacio que se parezca a lo que estás viviendo.</p>
+        {yo.estadoPsicologo === "PENDIENTE" && (
+          <p className="aviso">Recibimos tu solicitud de psicólogo/a. Cuando el equipo verifique tu tarjeta podrás responder con tu insignia y aparecerás en el directorio.</p>
+        )}
+        {yo.estadoPsicologo === "RECHAZADO" && <p className="aviso">Tu solicitud de verificación no fue aprobada. Puedes leer los foros, pero no responder como psicólogo/a.</p>}
+        {yo.estadoPsicologo === "VERIFICADO" && <p className="aviso">Tu cuenta está verificada: puedes responder con tu insignia, también en historias publicadas con aviso de cuidado.</p>}
         {fallo && <p className="aviso">No pudimos cargar los foros ahora. Inténtalo de nuevo en un momento.</p>}
         {categorias?.map((c) => (
           <section key={c.id} className="categoria" aria-labelledby={`cat-${c.slug}`}>

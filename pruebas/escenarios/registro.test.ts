@@ -15,7 +15,7 @@ describe("Registro anónimo (RF-01, RF-02, RF-03)", () => {
     // queda con la sesión iniciada
     const yo = await a.get("/api/yo");
     expect(yo.status).toBe(200);
-    expect(yo.body).toEqual({ alias: "BrisaSerena42", rol: "usuario", rangoEdad: "18_mas", forosModerados: [] });
+    expect(yo.body).toEqual({ alias: "BrisaSerena42", rol: "usuario", rangoEdad: "18_mas", forosModerados: [], estadoPsicologo: null });
 
     // RNF-01 / RNF-02: no hay datos personales y ni la contraseña ni la frase se guardan legibles
     const fila = ctx.bd.select().from(usuarios).where(eq(usuarios.aliasClave, "brisaserena42")).get()!;

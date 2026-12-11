@@ -1,5 +1,5 @@
-// Siembra (RF-36, D-46): administrador, categorías y los 14 foros desde config/.
-// El contenido de ejemplo (historias, moderador, psicólogos, eventos) se completa en J5 y J6.
+// Siembra (RF-36, D-46): administrador, categorías y los 14 foros desde config/,
+// y el contenido de ejemplo (config/ejemplos.json) salvo que SIN_EJEMPLOS=1.
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { hash } from "@node-rs/argon2";
@@ -8,11 +8,15 @@ import { cargarCategorias, cargarForos, entorno } from "../config.ts";
 import { claveAlias } from "../modulos/identidad/alias.ts";
 import type { Bd } from "./conexion.ts";
 import { abrirBd } from "./conexion.ts";
+import { sembrarEjemplos } from "./ejemplos.ts";
 import { categorias, foros, usuarios } from "./esquema.ts";
 
 export async function sembrar(bd: Bd, opciones: { soloSiVacia?: boolean } = {}) {
   const yaHay = bd.select({ n: count() }).from(categorias).get()!.n > 0;
-  if (opciones.soloSiVacia && yaHay) return;
+  if (opciones.soloSiVacia && yaHay) {
+    if (process.env.SIN_EJEMPLOS !== "1") await sembrarEjemplos(bd);
+    return;
+  }
 
   // Categorías y foros: se insertan los que falten (se puede volver a sembrar sin duplicar).
   const idPorSlug = new Map<string, string>();
@@ -46,6 +50,8 @@ export async function sembrar(bd: Bd, opciones: { soloSiVacia?: boolean } = {}) 
   } else {
     console.warn("[sembrar] Sin ADMIN_ALIAS / ADMIN_CONTRASENA: no se creó la cuenta de administrador.");
   }
+
+  if (process.env.SIN_EJEMPLOS !== "1" && (await sembrarEjemplos(bd))) console.log("[sembrar] Contenido de ejemplo creado.");
 }
 
 // Ejecución directa: `npm run sembrar`

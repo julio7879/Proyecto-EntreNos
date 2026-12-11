@@ -813,3 +813,26 @@ button.reaccion:hover { border-color: var(--helecho); }
   .cabecera { position: relative; }
   .nav { gap: var(--e-1) var(--e-3); }
 }
+
+/* ---------- J5: directorio, solicitudes, auditoría ---------- */
+.campo--filtro { max-width: 360px; margin-bottom: var(--e-3); }
+.campo--filtro select { min-height: 44px; padding: 0 var(--e-1); border: 1.5px solid var(--borde-campo); border-radius: 8px; background: var(--papel); font: inherit; color: var(--tinta); }
+.directorio { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--e-3); }
+.directorio li + li { margin-top: 0; }
+.tarjeta-psicologo {
+  background: rgb(255 255 255 / 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--linea);
+  border-top: 4px solid var(--helecho);
+  border-radius: 8px;
+  padding: var(--e-3);
+}
+.tarjeta-psicologo__cabecera { display: flex; justify-content: space-between; gap: var(--e-1); align-items: flex-start; }
+.tarjeta-psicologo h2, .tarjeta-psicologo h3 { font-size: var(--t-medio); margin-bottom: var(--e-1); }
+.tarjeta-psicologo .insignia { margin-left: 0; }
+.tarjeta-psicologo dl { margin: var(--e-2) 0; display: grid; gap: 0.15rem; }
+.tarjeta-psicologo dt { font-size: var(--t-pequeno); color: var(--tinta-suave); margin-top: 0.4rem; }
+.tarjeta-psicologo dd { margin: 0; }
+.seccion-admin { margin-top: var(--e-6); }
+.campo input[type="text"].campo-corto { min-height: 40px; }
