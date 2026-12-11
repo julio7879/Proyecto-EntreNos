@@ -31,7 +31,7 @@ export function Plantilla() {
             {yo ? (
               <>
                 <Link to="/inicio">Inicio</Link>
-                <span className="ayuda-campo">{yo.alias}</span>
+                <span className="nav__alias">Entraste como {yo.alias}</span>
                 <button
                   type="button"
                   className="boton boton--texto"
@@ -58,11 +58,13 @@ export function Plantilla() {
         <Outlet />
       </main>
       <footer className="pie">
-        <p>EntreNos no reemplaza la atención psicológica ni de emergencia.</p>
-        <nav aria-label="Información legal">
-          <Link to="/condiciones">Condiciones</Link>
-          <Link to="/datos">Datos</Link>
-        </nav>
+        <div className="pie__interior">
+          <p>EntreNos no reemplaza la atención psicológica ni de emergencia.</p>
+          <nav aria-label="Información legal">
+            <Link to="/condiciones">Condiciones</Link>
+            <Link to="/datos">Tus datos</Link>
+          </nav>
+        </div>
       </footer>
       <PanelAyuda ref={panel} />
     </ContextoAyuda.Provider>

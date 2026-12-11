@@ -42,3 +42,7 @@ Una entrada por jornada (Plan de ejecución §4). Las horas reales se anotan cua
 Foros y filtro: RF-07 (navegación), RF-08, RF-09 y RF-13 (reglas locales primero, luego Claude Haiku 5.5). Hace falta la clave de la API de Anthropic en `.env` (tarea del dueño del producto).
 
 **Colchón restante:** 5,0 h (sin usar).
+
+### Rediseño visual tras J1 (D-51)
+
+A pedido del dueño del producto se revisó el diseño con la skill `frontend-design` de Anthropic. La skill cataloga la paleta aprobada en D-32 (crema + terracota) como un cliché de IA, y el dueño eligió la dirección **«Patio»**: regla 60-30-10 con neblina, helecho y maracuyá, Literata para historias y títulos, y Atkinson Hyperlegible Next para la interfaz, todas alojadas en el proyecto. Portada nueva con una historia de ejemplo como elemento central; registro y entrada a dos columnas con el panel «Lo que nunca te pediremos». Contrastes verificados (todos ≥ 4,5:1 en texto). Revisado en el navegador a 1280 px y 375 px sin desplazamiento horizontal. Detalle en la Adenda B de la Etapa 3.

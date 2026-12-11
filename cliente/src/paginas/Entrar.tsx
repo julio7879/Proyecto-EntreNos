@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { api, FalloApi } from "../api.ts";
+import { PanelConfianza } from "../componentes/PanelConfianza.tsx";
 import { useSesion } from "../sesion.tsx";
 
 export function Entrar() {
@@ -31,9 +32,10 @@ export function Entrar() {
   }
 
   return (
-    <section className="lectura">
-      <h1>Entrar</h1>
-      <form className="tarjeta pila" onSubmit={enviar} noValidate>
+    <div className="dos-columnas">
+    <section>
+      <h1>Qué bueno verte de nuevo</h1>
+      <form className="formulario pila" onSubmit={enviar} noValidate>
         <div className="campo">
           <label htmlFor={`${id}-alias`}>Alias</label>
           <input id={`${id}-alias`} type="text" autoComplete="username" value={alias} onChange={(e) => setAlias(e.target.value)} required />
@@ -67,5 +69,7 @@ export function Entrar() {
         </div>
       </form>
     </section>
+    <PanelConfianza />
+    </div>
   );
 }

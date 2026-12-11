@@ -71,7 +71,7 @@
 
 ---
 
-## 3. Sistema visual (D-32)
+## 3. Sistema visual (D-32, **reemplazado por la dirección «Patio», D-51: ver Adenda B**)
 
 ### 3.1 Paleta (contraste verificado según WCAG 2.1)
 
@@ -320,3 +320,46 @@ Se toma de la referencia solo la distribución. Quedan fuera chat, amigos, fotos
 | Privacidad | «Nadie ve quién se apuntó; solo el total.» |
 | Proponer (psicólogo) | «Proponer una charla» → «Recibimos tu propuesta. La verás publicada cuando el equipo la revise.» |
 | Sin eventos | «Por ahora no hay charlas programadas.» |
+
+---
+
+## Adenda B — Dirección visual «Patio» (D-51)
+
+**Origen:** revisión con la skill `frontend-design` de Anthropic (github.com/anthropics/skills, Apache 2.0). La skill cataloga «fondo crema + acento terracota» como uno de los estilos más típicos de interfaces generadas por IA; era justo la paleta de D-32. Esta adenda **reemplaza la sección 3** (paleta, tipografía y forma). La voz, los textos, los flujos y la accesibilidad de la Etapa 3 siguen vigentes.
+
+### B.1 Concepto
+
+El patio interior de una casa colombiana, con plantas y luz de tarde, donde la gente se sienta a hablar. **Un solo elemento memorable:** la historia, presentada como una hoja de papel con margen de cuaderno, en serif de lectura, con sus gestos de apoyo y una respuesta. Todo lo demás es silencioso.
+
+### B.2 Color: regla 60-30-10
+
+| Proporción | Token | Hex | Uso | Contraste |
+| :--- | :--- | :--- | :--- | :--- |
+| 60 % | `--neblina` | `#F1F3EE` | Fondo general | — |
+| (60 %) | `--papel` | `#FFFFFF` | Historias y formularios | — |
+| 30 % | `--helecho` | `#2F5D50` | Cabecera, pie, panel de confianza, números de pasos, enlaces | 6,71:1 con neblina |
+| 10 % | `--maracuya` | `#E8B04B` | Solo la acción principal de cada pantalla (texto en tinta) | 7,57:1 · *hover* 6,22:1 |
+| — | `--tinta` | `#1F2A27` | Texto | 13,25:1 |
+| — | `--tinta-suave` | `#4A5853` | Texto secundario y bordes de campo | 6,68:1 |
+| — | `--musgo` | `#DDE7E0` | Reacciones, etiquetas, opción elegida | 11,69:1 con tinta |
+| — | `--noche` | `#1D3557` | Panel y botón de ayuda, siempre distintos del resto | 12,36:1 con blanco |
+
+Foco: anillo noche de 3 px sobre fondos claros (11,06:1) y maracuyá sobre helecho (3,83:1, ≥ 3:1).
+
+### B.3 Tipografía (alojada en el propio proyecto, sin servicios externos)
+
+| Familia | Rol | Por qué |
+| :--- | :--- | :--- |
+| **Literata** (variable) | Títulos e historias | Diseñada para lectura larga en pantalla; da a las historias el tono de una carta |
+| **Atkinson Hyperlegible Next** | Interfaz y textos de ayuda | Diseñada para personas con baja visión: letras inconfundibles (I/l/1, O/0) |
+
+Escala de 1,25 sobre 18 px (14,4 · 18 · 22,5 · 28 · 35 · 44 px). Líneas de 66 caracteres como máximo.
+
+### B.4 Forma y composición
+
+- **Radios distintos según la función:** historias 4 px (papel), paneles 6 px, campos 8 px, botones 10 px, reacciones redondeadas. No hay un único radio para todo.
+- **Sombra solo en la historia.** El resto de superficies usan borde fino o ninguno.
+- **Sin** etiquetas en mayúsculas, sin flechas decorativas tras los botones, sin degradados y sin animaciones automáticas. Solo la transición de color al pasar el cursor sobre los botones.
+- **Numeración solo donde hay secuencia real:** los 3 pasos de la portada.
+- **Registro y entrada a dos columnas:** formulario + panel «Lo que nunca te pediremos» en helecho, que responde la duda principal de USR-SILENCIO. En móvil se apilan.
+- **Portada:** titular «Aquí se lee con cuidado.» + historia de ejemplo marcada «Ejemplo» (RN-17) + 3 pasos + franja de ayuda en noche.

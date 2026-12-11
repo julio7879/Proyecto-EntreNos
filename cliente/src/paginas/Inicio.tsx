@@ -10,16 +10,21 @@ export function Inicio() {
   if (!yo) return <Navigate to="/entrar" replace />;
 
   return (
-    <section className="lectura pila">
-      <h1>Hola, {yo.alias}</h1>
-      <p>Aquí verás pronto los foros de la comunidad, las novedades y las charlas.</p>
-      <div className="tarjeta">
-        <h2>Recuerda</h2>
-        <p>Nadie sabe quién eres: solo tu alias. Si en algún momento te sientes mal, la ayuda está a un toque.</p>
-        <button type="button" className="boton boton--secundario" onClick={abrirAyuda}>
+    <div className="dos-columnas">
+      <section className="pila">
+        <h1>Hola, {yo.alias}</h1>
+        <p className="portada__entrada">
+          Pronto verás aquí los foros de la comunidad, las historias más recientes y las charlas programadas.
+        </p>
+      </section>
+      <aside className="panel-confianza" aria-labelledby="titulo-recuerda">
+        <h2 id="titulo-recuerda">Recuerda</h2>
+        <p>Nadie sabe quién eres: solo ven tu alias.</p>
+        <p>Si en algún momento te sientes mal, la ayuda está a un toque.</p>
+        <button type="button" className="boton" onClick={abrirAyuda}>
           Ver líneas de ayuda
         </button>
-      </div>
-    </section>
+      </aside>
+    </div>
   );
 }

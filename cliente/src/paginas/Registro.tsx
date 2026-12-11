@@ -15,6 +15,7 @@ import { ListaLineas } from "../componentes/ListaLineas.tsx";
 import { lineasEmpaquetadas } from "../componentes/PanelAyuda.tsx";
 
 const lineasJuvenilesEmpaquetadas = () => lineasEmpaquetadas().juveniles;
+import { PanelConfianza } from "../componentes/PanelConfianza.tsx";
 import { useSesion } from "../sesion.tsx";
 
 type Paso = 1 | 2 | 3 | "frase" | "menor";
@@ -135,7 +136,7 @@ export function Registro() {
           EntreNos es para personas desde los 14 años
         </h1>
         <p>Si necesitas hablar con alguien ahora, estas líneas te escuchan:</p>
-        <div className="tarjeta" style={{ background: "var(--ayuda)" }}>
+        <div className="caja-ayuda">
           <ListaLineas lineas={lineasJuveniles} />
         </div>
         <p>También puedes contarle a un adulto de confianza cómo te sientes.</p>
@@ -169,7 +170,8 @@ export function Registro() {
   }
 
   return (
-    <section className="lectura">
+    <div className="dos-columnas">
+    <section>
       <p className="paso">Paso {paso} de 3</p>
 
       {paso === 1 && (
@@ -178,7 +180,7 @@ export function Registro() {
             Elige cómo te verán
           </h1>
           <p>Nadie sabrá quién eres. No te pediremos nombre, correo ni teléfono.</p>
-          <div className="tarjeta pila">
+          <div className="formulario pila">
             <div className="campo">
               <label htmlFor={`${id}-alias`}>Alias</label>
               <input
@@ -245,8 +247,8 @@ export function Registro() {
           <h1 ref={titulo} tabIndex={-1}>
             ¿Qué edad tienes?
           </h1>
-          <div className="tarjeta pila">
-            <fieldset className="grupo">
+          <div className="formulario pila">
+            <fieldset className="grupo opciones-edad">
               <legend className="visualmente-oculto">Rango de edad</legend>
               {(
                 [
@@ -278,7 +280,7 @@ export function Registro() {
           <h1 ref={titulo} tabIndex={-1}>
             Antes de entrar
           </h1>
-          <div className="tarjeta pila">
+          <div className="formulario pila">
             <ol>
               <li>Aquí no usamos tu nombre, correo ni teléfono.</li>
               <li>Cuidamos cómo nos hablamos: el sistema revisa cada texto antes de publicarlo.</li>
@@ -289,8 +291,9 @@ export function Registro() {
             <p>
               <Link to="/condiciones" target="_blank" rel="noopener">
                 Leer las condiciones completas
-              </Link>{" "}
-              ·{" "}
+              </Link>
+            </p>
+            <p>
               <Link to="/datos" target="_blank" rel="noopener">
                 Cómo cuidamos tus datos
               </Link>
@@ -321,5 +324,7 @@ export function Registro() {
         </form>
       )}
     </section>
+    <PanelConfianza />
+    </div>
   );
 }

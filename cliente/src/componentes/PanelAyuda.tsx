@@ -79,9 +79,9 @@ export const PanelAyuda = forwardRef<ControlPanelAyuda>(function PanelAyuda(_pro
             <ListaLineas lineas={segundas} />
           </>
         )}
-        <p style={{ marginTop: "1.5rem" }}>Si estás en peligro inmediato, llama al 123.</p>
+        <p className="panel-ayuda__cierre">Si estás en peligro inmediato, llama al 123.</p>
         <form method="dialog" className="acciones">
-          <button className="boton boton--claro">Quiero seguir aquí</button>
+          <button className="boton boton--ayuda-claro">Quiero seguir aquí</button>
         </form>
       </div>
     </dialog>

@@ -1,34 +1,46 @@
-/* Paleta aprobada en la Etapa 3 (D-32), contraste verificado según WCAG 2.1 AA. Sin rojos. */
+/* Dirección visual «Patio» (D-51): el patio interior de una casa colombiana, con plantas y luz de tarde.
+   Regla 60-30-10: 60 % neblina (fondo) · 30 % helecho (cabecera, pie, paneles) · 10 % maracuyá (solo acciones).
+   Contraste verificado WCAG 2.1 AA. Sin rojos. */
 :root {
-  --fondo: #fbf7f0;
-  --superficie: #fffdf9;
-  --texto: #2e2a26;
-  --texto-suave: #5e564d;
-  --salvia: #4f6f5c;
-  --salvia-claro: #e3ebe4;
-  --terracota: #8a4f35;
-  --terracota-claro: #f6e7de;
-  --ayuda: #1f3a5a;
-  --ayuda-claro: #e4ecf4;
-  --borde: #8c8174;
-  --borde-suave: #e6ddd0;
-  --foco: #2f6f8f;
+  /* 60 % */
+  --neblina: #f1f3ee;
+  --papel: #ffffff;
+  /* 30 % */
+  --helecho: #2f5d50;
+  --helecho-hondo: #24483e;
+  /* 10 % */
+  --maracuya: #e8b04b;
+  --maracuya-hondo: #d99d33;
+  /* Texto y apoyo */
+  --tinta: #1f2a27; /* 13,25:1 sobre neblina */
+  --tinta-suave: #4a5853; /* 6,68:1 sobre neblina */
+  --musgo: #dde7e0; /* reacciones y etiquetas, 11,69:1 con tinta */
+  --linea: #c9d3cc; /* separadores decorativos */
+  --borde-campo: #4a5853; /* bordes de campos: ≥ 3:1 */
+  /* Ayuda: siempre distinta del resto */
+  --noche: #1d3557; /* 12,36:1 con blanco */
+  --noche-claro: #e4ecf4;
 
-  --fuente: system-ui, "Segoe UI", Roboto, sans-serif;
-  --t-14: 0.875rem;
-  --t-16: 1rem;
-  --t-18: 1.125rem;
-  --t-22: 1.375rem;
-  --t-28: 1.75rem;
+  --foco: #1d3557;
+
+  --serif: "Literata Variable", Georgia, serif;
+  --sans: "Atkinson Hyperlegible Next", system-ui, "Segoe UI", sans-serif;
+
+  /* Escala 1,25 sobre 18 px */
+  --t-pequeno: 0.8rem;
+  --t-base: 1rem;
+  --t-medio: 1.25rem;
+  --t-grande: 1.5625rem;
+  --t-titulo: 1.953rem;
+  --t-portada: 2.441rem;
 
   --e-1: 0.5rem;
   --e-2: 1rem;
   --e-3: 1.5rem;
   --e-4: 2rem;
   --e-6: 3rem;
+  --e-8: 4rem;
 
-  --radio: 12px;
-  --radio-boton: 999px;
-  --sombra: 0 1px 2px rgb(46 42 38 / 0.06);
-  --ancho-lectura: 68ch;
+  --ancho: 1120px;
+  --ancho-lectura: 66ch;
 }

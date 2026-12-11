@@ -18,6 +18,8 @@
     "db:generar": "drizzle-kit generate"
   },
   "dependencies": {
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
     "@node-rs/argon2": "^2.2.2",
     "better-sqlite3": "^13.2.0",
     "cookie-parser": "^1.4.7",

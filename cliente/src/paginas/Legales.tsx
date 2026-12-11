@@ -1,7 +1,7 @@
 // Borradores de la Etapa 3 §11. Requieren revisión jurídica antes de testers reales (puerta G3).
 export function Condiciones() {
   return (
-    <article className="lectura">
+    <article className="lectura texto-legal">
       <h1>Condiciones de uso</h1>
       <p className="aviso">
         <strong>Borrador.</strong> Este texto está pendiente de revisión jurídica.
@@ -20,7 +20,7 @@ export function Condiciones() {
 
 export function Datos() {
   return (
-    <article className="lectura">
+    <article className="lectura texto-legal">
       <h1>Tus datos</h1>
       <p className="aviso">
         <strong>Borrador.</strong> Este texto está pendiente de revisión jurídica (Ley 1581 de 2012).
