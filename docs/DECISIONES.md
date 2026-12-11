@@ -24,3 +24,11 @@ Cada decisión del dueño del producto se añade aquí (la skill `grill-me` lo h
 | D-18 | 2026-12-10 | ¿Los visitantes sin cuenta leen foros? (S-01) | No. Solo ven portada, condiciones, directorio y panel de ayuda. | Matriz RBAC, RF-08 |
 | D-19 | 2026-12-10 | ¿Eliminación de cuenta en el MVP? (S-04) | POST-MVP para la demo; pasa a MUST antes de cualquier piloto con usuarios reales. | R-11, alcance |
 | D-20 | 2026-12-10 | ¿Se aprueba el SRS v2.0? | Sí. Etapa 1 cerrada; Etapa 2 desbloqueada. | Todos |
+| D-21 | 2026-12-10 | Etapa 2: ¿en qué ecosistema es más productivo el desarrollador? | JavaScript / TypeScript en servidor y cliente. | Stack (Etapa 2) |
+| D-22 | 2026-12-10 | ¿Proveedor del clasificador principal? | Claude (Anthropic), modelo rápido: Claude Haiku 5.5. El respaldo local se mantiene siempre. | RF-13, RF-14, RNF-05, RNF-16 |
+| D-23 | 2026-12-10 | ¿Dónde se ejecuta el MVP? | Local primero (un solo programa Node con base de datos en archivo). Para 5–12 testers se publica en Render gratis, aceptando que se duerma y que los datos se reinicien (se recarga el contenido de ejemplo). Ajusta D-14: la demo puede ser local o en esa URL. | RNF-12, RNF-13, R-06, RF-36 |
+| D-24 | 2026-12-10 | ¿Cómo se construye la interfaz? | React + Vite en TypeScript, servida por el mismo programa Node. | RNF-03, RNF-09 |
+| D-25 | 2026-12-10 | ¿Se aprueban las elecciones técnicas propuestas (P)? | Sí: Express 5, Zod, SQLite con better-sqlite3 y Drizzle, Argon2id, sesión por cookie, CSS propio sin librería de componentes, Vitest + Supertest. | Arquitectura §1 |
+| D-26 | 2026-12-10 | ¿Parámetros sin pantalla de administración? | Sí. Líneas, umbrales y límites se cambian editando `config/*.json` y reiniciando. | RF-22, RN-19 |
+| D-27 | 2026-12-10 | ¿Medición de latencia de Haiku en la Etapa 5? | Sí. Si supera 3 s, el respaldo local mantiene RNF-06. | RNF-05, T-01 |
+| D-28 | 2026-12-10 | ¿Se aprueba la arquitectura de la Etapa 2? | Sí. Etapa 2 cerrada; Etapa 3 desbloqueada. | Todos |
