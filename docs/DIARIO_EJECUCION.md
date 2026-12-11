@@ -332,5 +332,7 @@ El dueño del producto prefirió Gemini (D-54).
 
 **Lector de pantalla:** revisé el árbol de accesibilidad: títulos en orden, regiones con nombre y el panel de ayuda con nombre propio y foco en su título. No hubo cambios de código.
 
-**Pendiente:** una sesión manual con NVDA (no está instalado) antes del piloto.
+**NVDA 2026.3** (instalado con winget desde NV Access): el flujo de ayuda se anuncia completo y correcto. «Saltar al contenido» → «Necesito ayuda ahora, botón» → «Gracias por contarlo, diálogo» con su mensaje → con Escape, el foco vuelve al botón. También lee bien las regiones y las historias del inicio.
+
+**Pendiente con NVDA:** el menú y el editor con el filtro. La prueba se cortó al perder el foco la ventana; NVDA se cerró y su registro se borró para no guardar actividad ajena.
 - Nada se subió a GitHub (D-53).
