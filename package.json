@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "concurrently -n api,web -c green,blue \"tsx watch --env-file-if-exists=.env servidor/index.ts\" \"vite\"",
+    "dev": "concurrently -n api,web -c green,blue \"tsx watch --include config/**/* --env-file-if-exists=.env servidor/index.ts\" \"vite\"",
     "build": "vite build",
     "start": "tsx --env-file-if-exists=.env servidor/index.ts",
     "sembrar": "tsx --env-file-if-exists=.env servidor/db/sembrar.ts",

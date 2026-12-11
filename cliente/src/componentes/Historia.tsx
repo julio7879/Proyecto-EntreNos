@@ -15,7 +15,8 @@ export function fechaRelativa(iso: string, ahora = Date.now()): string {
 }
 
 export function Historia({ historia }: { historia: HistoriaPublica }) {
-  const [abierta, setAbierta] = useState(!historia.sensible);
+  // Quien la escribió la ve abierta; el resto decide si la abre (RF-21).
+  const [abierta, setAbierta] = useState(!historia.sensible || historia.esMia);
   return (
     <article className="historia historia--foro">
       <div className="historia__meta">
@@ -28,6 +29,7 @@ export function Historia({ historia }: { historia: HistoriaPublica }) {
           <time dateTime={historia.creadoEn}>{fechaRelativa(historia.creadoEn)}</time>
         </span>
       </div>
+      {historia.sensible && historia.esMia && <p className="etiqueta etiqueta--cuidado">Publicada con aviso de cuidado</p>}
       {abierta ? (
         <p className="historia__texto">{historia.contenido}</p>
       ) : (

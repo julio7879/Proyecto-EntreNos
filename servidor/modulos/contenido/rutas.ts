@@ -16,6 +16,8 @@ import {
 import { exigirRol, exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { lineasAyuda } from "../crisis/lineas.ts";
+import { detectarDatos } from "../filtro/datos.ts";
+import { evaluarLocal } from "../filtro/reglasLocales.ts";
 
 const POR_PAGINA = 20;
 const VIGENCIA_SUGERENCIA_MS = 10 * 60 * 1000;
@@ -107,16 +109,76 @@ export function rutasContenido(ctx: Contexto) {
     const foro = ctx.bd.select({ id: foros.id }).from(foros).where(eq(foros.id, datos.foroId)).get();
     if (!foro) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos este foro.");
 
+    const publicar = (opciones: { sensible?: boolean; reescrita?: boolean; fuente: "principal" | "respaldo" }) => {
+      const id = randomUUID();
+      const creadoEn = ctx.ahora().toISOString();
+      ctx.bd
+        .insert(publicaciones)
+        .values({
+          id,
+          foroId: foro.id,
+          autorId: yo.id,
+          contenido: datos.texto,
+          fuenteClasificacion: opciones.fuente,
+          sensible: opciones.sensible ?? false,
+          reescrita: opciones.reescrita ?? false,
+          creadoEn,
+        })
+        .run();
+      const historia: HistoriaPublica = {
+        id,
+        alias: yo.alias,
+        contenido: datos.texto,
+        creadoEn,
+        sensible: opciones.sensible ?? false,
+        esEjemplo: false,
+        esMia: true,
+      };
+      const respuesta: RespuestaPublicar = { estado: "publicada", historia };
+      res.status(201).json(respuesta);
+    };
+
+    // RF-14: «Usar sugerencia» solo publica el texto exacto que el filtro propuso a esta persona.
+    if (datos.confirmacion === "usar_sugerencia") {
+      const pendiente = datos.idSugerencia ? sugerencias.get(datos.idSugerencia) : undefined;
+      const valida =
+        pendiente &&
+        pendiente.autorId === yo.id &&
+        pendiente.foroId === foro.id &&
+        pendiente.vence > ctx.ahora().getTime() &&
+        pendiente.texto === datos.texto;
+      if (!valida) {
+        throw new ErrorApi(409, "SUGERENCIA_NO_DISPONIBLE", "Esa sugerencia ya no está disponible. Vuelve a publicar tu texto para revisarlo.");
+      }
+      sugerencias.delete(datos.idSugerencia!);
+      // Aun así, la sugerencia vuelve a pasar por las reglas locales de crisis y de datos.
+      if (detectarDatos(datos.texto).length === 0 && evaluarLocal(datos.texto).crisis.length === 0) {
+        publicar({ reescrita: true, fuente: "principal" });
+        return;
+      }
+    }
+
     // El servidor clasifica siempre: el cliente no puede saltarse el filtro (RT-09).
     const resultado = await ctx.filtro.analizar(datos.texto);
 
-    if (resultado.fuente === "respaldo" && resultado.clasificacion !== "RIESGO_DE_CRISIS") {
+    if (resultado.fuente === "respaldo" && (resultado.clasificacion === "SEGURO" || resultado.clasificacion === "REQUIERE_REESCRITURA")) {
       registrarEvento(ctx, { tipo: "respaldo local usado", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
     }
 
     let respuesta: RespuestaPublicar;
     switch (resultado.clasificacion) {
       case "RIESGO_DE_CRISIS": {
+        // RF-19 / RN-08: tras ver el panel, la persona puede elegir publicarlo con aviso de cuidado.
+        if (datos.confirmacion === "publicar_con_aviso") {
+          const tipos = detectarDatos(datos.texto);
+          if (tipos.length > 0) {
+            respuesta = { estado: "datos_identificables", tipos };
+            res.status(200).json(respuesta);
+            return;
+          }
+          publicar({ sensible: true, fuente: resultado.fuente });
+          return;
+        }
         registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
         respuesta = { estado: "crisis", lineas: lineasAyuda(ctx.parametros) };
         res.status(200).json(respuesta);
@@ -144,25 +206,8 @@ export function rutasContenido(ctx: Contexto) {
         res.status(200).json(respuesta);
         return;
       }
-      case "SEGURO": {
-        const id = randomUUID();
-        const creadoEn = ctx.ahora().toISOString();
-        ctx.bd
-          .insert(publicaciones)
-          .values({ id, foroId: foro.id, autorId: yo.id, contenido: datos.texto, fuenteClasificacion: resultado.fuente, creadoEn })
-          .run();
-        const historia: HistoriaPublica = {
-          id,
-          alias: yo.alias,
-          contenido: datos.texto,
-          creadoEn,
-          sensible: false,
-          esEjemplo: false,
-          esMia: true,
-        };
-        respuesta = { estado: "publicada", historia };
-        res.status(201).json(respuesta);
-      }
+      case "SEGURO":
+        publicar({ fuente: resultado.fuente });
     }
   });
 

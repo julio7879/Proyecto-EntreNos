@@ -9,6 +9,7 @@ import { Inicio } from "./paginas/Inicio.tsx";
 import { Condiciones, Datos } from "./paginas/Legales.tsx";
 import { Portada } from "./paginas/Portada.tsx";
 import { Registro } from "./paginas/Registro.tsx";
+import { SoloParaMi } from "./paginas/SoloParaMi.tsx";
 import { ProveedorSesion } from "./sesion.tsx";
 
 function NoEncontrado() {
@@ -31,6 +32,7 @@ createRoot(document.getElementById("raiz")!).render(
             <Route path="entrar" element={<Entrar />} />
             <Route path="inicio" element={<Inicio />} />
             <Route path="foro/:slug" element={<Foro />} />
+            <Route path="solo-para-mi" element={<SoloParaMi />} />
             <Route path="condiciones" element={<Condiciones />} />
             <Route path="datos" element={<Datos />} />
             <Route path="*" element={<NoEncontrado />} />

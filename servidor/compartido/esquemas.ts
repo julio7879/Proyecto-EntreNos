@@ -81,3 +81,7 @@ export type RespuestaPublicar =
   | { estado: "requiere_decision"; motivo: string; sugerencia: string | null; idSugerencia: string | null }
   | { estado: "datos_identificables"; tipos: string[] }
   | { estado: "crisis"; lineas: LineasAyuda };
+
+// ---------- Solo para mí (RF-20) ----------
+export const EsquemaTextoPrivado = z.object({ contenido: z.string().trim().min(1).max(TEXTO_MAX) });
+export type TextoPrivado = { id: string; contenido: string; creadoEn: string; actualizadoEn: string };

@@ -12,7 +12,7 @@
   "familias": {
     "deseo de morir": [
       "\\b(me )?quiero morir(me)?\\b",
-      "\\bno quiero (seguir )?vivir\\b",
+      "\\bno quiero (seguir )?viv(ir|iendo)\\b",
       "\\b(ojala|quisiera) (no despertar|dormir(me)? y no despertar|morir(me)?|desaparecer|no existir|no haber nacido|estar muert[oa])",
       "\\bdormir(me)? y no despertar",
       "\\bquiero desaparecer( para siempre)?\\b",

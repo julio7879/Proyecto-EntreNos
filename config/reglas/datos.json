@@ -1,0 +1,14 @@
+{
+  "_nota": "Datos identificables (RF-15, RN-18): propios o de terceros, no se publican. Patrones sobre el texto en minúsculas y sin tildes (sin cambiar los números). «tipo» es lo que se le dice a la persona.",
+  "reglas": [
+    { "tipo": "un correo electrónico", "patron": "[a-z0-9._%+-]+@[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}" },
+    { "tipo": "un número de teléfono", "patron": "(\\+?57[\\s.-]?)?\\(?3\\d{2}\\)?[\\s.-]?\\d{3}[\\s.-]?\\d{4}\\b" },
+    { "tipo": "un número de teléfono", "patron": "\\b60\\d[\\s.-]?\\d{3}[\\s.-]?\\d{4}\\b" },
+    { "tipo": "un número de teléfono", "patron": "\\b(tel|telefono|cel|celular|whatsapp|wasap|wpp|numero|llamame al|llamen al)\\b\\D{0,6}\\d[\\d\\s.-]{5,}\\d" },
+    { "tipo": "un número de documento", "patron": "\\b(cc|c\\.c\\.|cedula|documento|identificacion|ti|tarjeta de identidad|pasaporte)\\b\\D{0,12}\\d[\\d.\\s]{4,12}\\d" },
+    { "tipo": "una dirección", "patron": "\\b(calle|cl|cll|carrera|cra|kr|cr|avenida|av|diagonal|dg|transversal|tv)\\.?\\s*\\d+\\s*[a-z]?\\s*(bis)?\\s*(#|no\\.?|numero|n°)\\s*\\d+\\s*[a-z]?\\s*-?\\s*\\d*" },
+    { "tipo": "un usuario de red social", "patron": "(?<![\\w.])@[a-z0-9_.]{3,}" },
+    { "tipo": "un enlace a un perfil", "patron": "\\b(facebook|fb|instagram|tiktok|twitter|x|linkedin)\\.com/[a-z0-9_.-]+" },
+    { "tipo": "un enlace a un perfil", "patron": "\\bwa\\.me/\\d+" }
+  ]
+}

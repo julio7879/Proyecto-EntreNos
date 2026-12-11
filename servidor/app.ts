@@ -12,6 +12,7 @@ import { cargarSesion } from "./middleware/sesion.ts";
 import { rutasContenido } from "./modulos/contenido/rutas.ts";
 import { rutasCrisis } from "./modulos/crisis/rutas.ts";
 import { rutasIdentidad } from "./modulos/identidad/rutas.ts";
+import { rutasPrivados } from "./modulos/privados/rutas.ts";
 
 export function crearApp(ctx: Contexto) {
   const app = express();
@@ -50,6 +51,7 @@ export function crearApp(ctx: Contexto) {
   api.use(rutasCrisis(ctx));
   api.use(rutasIdentidad(ctx));
   api.use(rutasContenido(ctx));
+  api.use(rutasPrivados(ctx));
   api.use((_req, _res) => {
     throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos lo que buscas.");
   });

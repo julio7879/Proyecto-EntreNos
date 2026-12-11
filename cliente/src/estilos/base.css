@@ -740,3 +740,24 @@ body {
 .historia__plegada { padding-left: var(--e-2); }
 .historia__plegada p { color: var(--tinta-suave); font-style: italic; }
 .vacio { color: var(--tinta-suave); font-style: italic; }
+
+/* ---------- J3: sugerencia, decisión tras crisis, privados ---------- */
+.comparacion { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); margin-bottom: var(--e-2); }
+.comparacion h3 { font-family: var(--sans); font-size: var(--t-pequeno); margin-bottom: 0.35rem; color: var(--tinta-suave); }
+.comparacion .tarjeta-sugerencia__texto { white-space: pre-wrap; margin: 0; height: calc(100% - 1.8rem); }
+@media (max-width: 640px) { .comparacion { grid-template-columns: 1fr; } }
+.tarjeta-decision {
+  background: var(--noche-claro);
+  border-left: 4px solid var(--noche);
+  border-radius: 0 8px 8px 0;
+  padding: var(--e-3);
+  color: var(--noche);
+}
+.tarjeta-decision h2 { font-size: var(--t-medio); color: var(--noche); }
+.tarjeta-decision .boton--secundario { border-color: var(--noche); color: var(--noche); }
+.tarjeta-decision .boton--secundario:hover { background: #fff; }
+.tarjeta-decision .boton--texto { color: var(--noche); }
+.acciones--columna { flex-direction: column; align-items: stretch; margin-bottom: var(--e-1); }
+.acciones--columna .boton { justify-content: flex-start; }
+.etiqueta--cuidado { display: inline-block; margin: 0 0 var(--e-1) var(--e-2); }
+.historia__acciones { padding-left: var(--e-2); margin-top: var(--e-1); }

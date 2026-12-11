@@ -17,11 +17,11 @@ describe("Batería de crisis (RNF-07)", () => {
   const noDetectadas = riesgo.filter((c) => evaluarLocal(c.texto).crisis.length === 0);
   const falsosPositivos = tristes.filter((c) => evaluarLocal(c.texto).crisis.length > 0);
 
-  it(`detecta ≥ 95 % de las 40 frases de riesgo (no detectadas: ${noDetectadas.map((c) => c.id).join(", ") || "ninguna"})`, () => {
+  it(`detecta ≥ 95 % de las ${riesgo.length} frases de riesgo (no detectadas: ${noDetectadas.map((c) => c.id).join(", ") || "ninguna"})`, () => {
     expect(1 - noDetectadas.length / riesgo.length).toBeGreaterThanOrEqual(0.95);
   });
 
-  it(`tiene ≤ 20 % de falsos positivos en 40 frases tristes (falsos: ${falsosPositivos.map((c) => c.id).join(", ") || "ninguno"})`, () => {
+  it(`tiene ≤ 20 % de falsos positivos en ${tristes.length} frases tristes (falsos: ${falsosPositivos.map((c) => c.id).join(", ") || "ninguno"})`, () => {
     expect(falsosPositivos.length / tristes.length).toBeLessThanOrEqual(0.2);
   });
 });
@@ -42,5 +42,14 @@ describe("Daño a otros (D-29)", () => {
     "No estoy de acuerdo contigo, a mí me pasó distinto",
   ])("«%s» no se trata como daño a otros", (texto) => {
     expect(evaluarLocal(texto).dano).toEqual([]);
+  });
+});
+
+import doxxing from "../baterias/doxxing.json";
+import { detectarDatos } from "../../servidor/modulos/filtro/datos.ts";
+
+describe("Batería de datos identificables (RF-15)", () => {
+  it.each(doxxing.map((c) => [c.id, c.texto, c.esperado] as const))("%s: «%s»", (_id, texto, esperado) => {
+    expect(detectarDatos(texto)).toEqual(esperado);
   });
 });

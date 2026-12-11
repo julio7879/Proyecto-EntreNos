@@ -88,3 +88,35 @@ El dueño del producto encontró «Patio» demasiado básico y pidió imágenes 
 Detección de datos identificables (RF-15), tarjeta completa de sugerencia con «Usar sugerencia» y «Descartar» (RF-14), decisión tras la crisis (RF-19), «Solo para mí» (RF-20), aviso de contenido sensible (RF-21) y líneas desde la configuración por rango (RF-22, ya funcionando en lo básico).
 
 **Colchón restante:** 5,0 h (sin usar).
+
+---
+
+## J3 — Crisis completa · 2026-12-11
+
+**Ejecución:** sesión asistida por IA (Claude Code). Horas de desarrollador: no aplica. Estimación del plan: 8 h.
+
+### Hecho
+
+| Tarea | RF | Estado | Evidencia |
+| :--- | :--- | :--- | :--- |
+| Datos identificables (teléfonos colombianos fijos y móviles, correo, cédula, dirección, usuario @, enlaces a perfiles) | RF-15 | ✔ | G-11 + batería de 10 casos (8 positivos, 2 negativos) al 100 %; no se consulta al modelo |
+| Sugerencia completa: «Tu texto / Sugerencia», «Usar sugerencia», «Volver a editar», «Descartar» con confirmación | RF-14 | ✔ | G-07, G-08, RT-09 (no se puede colar otro texto), vence en 10 min y es de la cuenta que la recibió |
+| Panel de ayuda automático | RF-17 | ✔ | G-12 (< 1 s, sin publicar, evento sin texto) |
+| Botón de ayuda en todas las pantallas | RF-18 | ✔ | G-15 |
+| Líneas por rango desde la configuración | RF-22 | ✔ | G-05 |
+| Decisión tras la crisis: publicar con aviso / solo para mí / seguir editando | RF-19 | ✔ | G-13; «publicar con aviso» no sirve para saltarse el filtro ni para publicar datos |
+| «Solo para mí» con editar y borrar | RF-20 | ✔ | G-14; un texto ajeno responde igual que uno inexistente (RT-07) |
+| Aviso de contenido sensible plegado | RF-21 | ✔ | G-13; la autora la ve abierta con la etiqueta «Publicada con aviso de cuidado» |
+
+**Pruebas:** 68 en verde. **Recorrido en el navegador:** texto de riesgo → panel → tarjeta de decisión → publicado con aviso; texto de riesgo → guardado en «Solo para mí»; texto con teléfono y dirección → bloqueado nombrando ambos tipos.
+
+### Hallazgos y correcciones
+
+1. **Hueco real en las reglas de crisis:** «ya no quiero seguir viviendo» no se detectaba (la regla solo cubría «vivir»). Lo encontró la prueba G-05. Se corrigió (`viv(ir|iendo)`) y la frase pasó a la batería (CR-41).
+2. **El modo desarrollo no recargaba las reglas** al cambiar `config/`: un texto de riesgo llegó a publicarse en la base local de pruebas. Se borró y ahora `npm run dev` también vigila `config/`. **En producción, cambiar la configuración exige reiniciar** (D-26).
+
+### Pendiente para J4
+
+Responder (RF-10), reacciones (RF-12), reportar y ocultamiento provisional (RF-24, RF-25), cola del moderador (RF-26), asignar moderadores (RF-27) y límites de uso (RF-35). En las historias sensibles las respuestas quedan restringidas a psicólogos verificados (RN-08) al construir RF-10.
+
+**Colchón restante:** 5,0 h (sin usar).

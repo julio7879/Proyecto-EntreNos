@@ -1,5 +1,5 @@
 // Foro (RF-08, RF-09) con publicación filtrada (RF-13).
-// En J3 se completan: «Usar sugerencia» y «Descartar» (RF-14), datos identificables (RF-15)
+// Incluye la sugerencia de reescritura (RF-14), datos identificables (RF-15)
 // y la decisión tras la crisis (RF-19, RF-20).
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router";
@@ -10,8 +10,9 @@ import { useAbrirAyuda } from "../componentes/Plantilla.tsx";
 import { useSesion } from "../sesion.tsx";
 
 type Aviso =
-  | { tipo: "sugerencia"; motivo: string; sugerencia: string | null }
+  | { tipo: "sugerencia"; motivo: string; sugerencia: string | null; idSugerencia: string | null }
   | { tipo: "crisis" }
+  | { tipo: "guardado" }
   | { tipo: "datos"; tipos: string[] }
   | { tipo: "fallo"; mensaje: string }
   | null;
@@ -28,6 +29,7 @@ export function Foro() {
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<Aviso>(null);
   const [anuncio, setAnuncio] = useState("");
+  const [confirmandoDescarte, setConfirmandoDescarte] = useState(false);
 
   const cargar = useCallback(() => {
     api<ForoDetalle>(`/foros/${encodeURIComponent(slug)}`)
@@ -55,21 +57,21 @@ export function Foro() {
   const largo = texto.trim().length;
   const puedePublicar = largo >= TEXTO_MIN && largo <= TEXTO_MAX && !enviando && yo.rol === "usuario";
 
-  async function publicar(e: FormEvent) {
-    e.preventDefault();
-    if (!detalle || !puedePublicar) return;
+  async function publicar(e?: FormEvent, extra: { texto?: string; confirmacion?: "usar_sugerencia" | "publicar_con_aviso"; idSugerencia?: string } = {}) {
+    e?.preventDefault();
+    if (!detalle || (!puedePublicar && !extra.confirmacion)) return;
     setEnviando(true);
     setAviso(null);
     try {
-      const r = await api<RespuestaPublicar>("/publicaciones", { metodo: "POST", cuerpo: { foroId: detalle.foro.id, texto } });
+      const r = await api<RespuestaPublicar>("/publicaciones", { metodo: "POST", cuerpo: { foroId: detalle.foro.id, texto: extra.texto ?? texto, confirmacion: extra.confirmacion, idSugerencia: extra.idSugerencia } });
       switch (r.estado) {
         case "publicada":
           setDetalle({ ...detalle, historias: [r.historia, ...detalle.historias] });
           setTexto("");
-          setAnuncio("Tu historia se publicó.");
+          setAnuncio(extra.confirmacion === "publicar_con_aviso" ? "Tu historia se publicó con un aviso de cuidado." : "Tu historia se publicó.");
           break;
         case "requiere_decision":
-          setAviso({ tipo: "sugerencia", motivo: r.motivo, sugerencia: r.sugerencia });
+          setAviso({ tipo: "sugerencia", motivo: r.motivo, sugerencia: r.sugerencia, idSugerencia: r.idSugerencia });
           setAnuncio("Tu texto no se publicó todavía. Hay una sugerencia para revisarlo.");
           break;
         case "datos_identificables":
@@ -93,8 +95,29 @@ export function Foro() {
 
   const volverAEditar = () => {
     setAviso(null);
+    setConfirmandoDescarte(false);
     editor.current?.focus();
   };
+
+  const descartar = () => {
+    setTexto("");
+    setAviso(null);
+    setConfirmandoDescarte(false);
+    editor.current?.focus();
+  };
+
+  async function guardarParaMi() {
+    setEnviando(true);
+    try {
+      await api("/privados", { metodo: "POST", cuerpo: { contenido: texto } });
+      setTexto("");
+      setAviso({ tipo: "guardado" });
+    } catch (err) {
+      setAviso({ tipo: "fallo", mensaje: err instanceof FalloApi ? err.message : "No pudimos guardarlo ahora. Tu texto sigue aquí." });
+    } finally {
+      setEnviando(false);
+    }
+  }
 
   return (
     <div className="foro">
@@ -131,28 +154,86 @@ export function Foro() {
                 {aviso.sugerencia ? (
                   <>
                     <p>{aviso.motivo}</p>
-                    <p className="tarjeta-sugerencia__texto">{aviso.sugerencia}</p>
+                    <div className="comparacion">
+                      <div>
+                        <h3>Tu texto</h3>
+                        <p className="tarjeta-sugerencia__texto">{texto}</p>
+                      </div>
+                      <div>
+                        <h3>Sugerencia</h3>
+                        <p className="tarjeta-sugerencia__texto">{aviso.sugerencia}</p>
+                      </div>
+                    </div>
                   </>
                 ) : (
                   <p>Este mensaje podría herir a alguien y no encontramos cómo suavizarlo. ¿Quieres escribirlo de otra forma?</p>
                 )}
-                <div className="acciones">
-                  <button type="button" className="boton boton--secundario" onClick={volverAEditar}>
-                    Volver a editar
-                  </button>
-                </div>
+                {confirmandoDescarte ? (
+                  <div className="acciones">
+                    <span>¿Seguro que quieres borrar tu texto?</span>
+                    <button type="button" className="boton boton--secundario" onClick={descartar}>
+                      Sí, borrarlo
+                    </button>
+                    <button type="button" className="boton boton--texto" onClick={() => setConfirmandoDescarte(false)}>
+                      No, conservarlo
+                    </button>
+                  </div>
+                ) : (
+                  <div className="acciones">
+                    {aviso.sugerencia && aviso.idSugerencia && (
+                      <button
+                        type="button"
+                        className="boton"
+                        disabled={enviando}
+                        onClick={() => publicar(undefined, { texto: aviso.sugerencia!, confirmacion: "usar_sugerencia", idSugerencia: aviso.idSugerencia! })}
+                      >
+                        Usar sugerencia
+                      </button>
+                    )}
+                    <button type="button" className="boton boton--secundario" onClick={volverAEditar}>
+                      Volver a editar
+                    </button>
+                    <button type="button" className="boton boton--texto" onClick={() => setConfirmandoDescarte(true)}>
+                      Descartar
+                    </button>
+                  </div>
+                )}
               </div>
             )}
             {aviso?.tipo === "crisis" && (
-              <div className="aviso">
-                <p>Tu texto sigue aquí. Cuando quieras, puedes seguir editándolo.</p>
+              <div className="tarjeta-decision">
+                <h2>¿Qué quieres hacer con lo que escribiste?</h2>
+                <p>Tu texto sigue aquí. Tú decides.</p>
+                <div className="acciones acciones--columna">
+                  <button
+                    type="button"
+                    className="boton boton--secundario"
+                    disabled={enviando}
+                    onClick={() => publicar(undefined, { confirmacion: "publicar_con_aviso" })}
+                  >
+                    Publicarlo con un aviso de cuidado
+                  </button>
+                  <button type="button" className="boton boton--secundario" disabled={enviando} onClick={guardarParaMi}>
+                    Guardarlo solo para mí
+                  </button>
+                  <button type="button" className="boton boton--texto" onClick={volverAEditar}>
+                    Seguir editando
+                  </button>
+                </div>
                 <button type="button" className="boton boton--texto" onClick={abrirAyuda}>
                   Ver otra vez las líneas de ayuda
                 </button>
               </div>
             )}
+            {aviso?.tipo === "guardado" && (
+              <p className="aviso">
+                Guardado. Solo tú puedes verlo en <Link to="/solo-para-mi">Solo para mí</Link>.
+              </p>
+            )}
             {aviso?.tipo === "datos" && (
-              <p className="aviso">Encontramos datos que podrían identificar a alguien. Para cuidar a todas las personas, retíralos antes de publicar.</p>
+              <p className="aviso">
+                Encontramos {aviso.tipos.join(" y ")}. Para cuidar a todas las personas, retíralo antes de publicar.
+              </p>
             )}
             {aviso?.tipo === "fallo" && <p className="aviso">{aviso.mensaje}</p>}
           </div>

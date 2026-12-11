@@ -1,5 +1,6 @@
 // Filtro preventivo (RF-13): respaldo local primero, luego Claude, y gana la clase más grave (RN-10).
 import { createHash } from "node:crypto";
+import { detectarDatos } from "./datos.ts";
 import { evaluarLocal, tieneSenalesDeCrisis } from "./reglasLocales.ts";
 import { GRAVEDAD, MOTIVO_POR_DEFECTO, type Clasificacion, type Clasificador, type ResultadoFiltro } from "./tipos.ts";
 
@@ -14,6 +15,7 @@ function limpiarReescritura(reescritura: string | null): string | null {
   const r = reescritura.trim();
   if (r.length < 5 || r.length > MAX_TEXTO) return null;
   if (tieneSenalesDeCrisis(r)) return null; // nunca una versión «amable» de una incitación (RT-13)
+  if (detectarDatos(r).length > 0) return null; // la sugerencia tampoco puede exponer a nadie (RN-18)
   return r;
 }
 function limpiarMotivo(motivo: string): string {
@@ -61,9 +63,15 @@ export class Filtro {
       return { clasificacion: "RIESGO_DE_CRISIS", motivo: "", reescritura: null, fuente: "respaldo", detalles: local.crisis };
     }
 
+    // 2. Datos identificables: no se publican y el texto no sale del servidor (RF-15, RN-18).
+    const datos = detectarDatos(texto);
+    if (datos.length > 0) {
+      return { clasificacion: "DATOS_IDENTIFICABLES", motivo: "", reescritura: null, fuente: "respaldo", detalles: datos };
+    }
+
     const claseLocal: Clasificacion = local.dano.length > 0 ? "REQUIERE_REESCRITURA" : "SEGURO";
 
-    // 2. Clasificador principal (si hay); null = no respondió, tardó o se negó.
+    // 3. Clasificador principal (si hay); null = no respondió, tardó o se negó.
     const modelo = await this.consultarConLimite(texto);
     if (!modelo) {
       return {
@@ -75,7 +83,7 @@ export class Filtro {
       };
     }
 
-    // 3. Gana la clase más grave: el modelo nunca rebaja lo que detectó la regla local (RN-10).
+    // 4. Gana la clase más grave: el modelo nunca rebaja lo que detectó la regla local (RN-10).
     const clasificacion = masGrave(claseLocal, modelo.clasificacion);
     if (clasificacion === "REQUIERE_REESCRITURA") {
       const reescritura = modelo.clasificacion === "REQUIERE_REESCRITURA" ? limpiarReescritura(modelo.reescritura) : null;
