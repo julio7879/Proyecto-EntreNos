@@ -32,3 +32,11 @@ Cada decisión del dueño del producto se añade aquí (la skill `grill-me` lo h
 | D-26 | 2026-12-10 | ¿Parámetros sin pantalla de administración? | Sí. Líneas, umbrales y límites se cambian editando `config/*.json` y reiniciando. | RF-22, RN-19 |
 | D-27 | 2026-12-10 | ¿Medición de latencia de Haiku en la Etapa 5? | Sí. Si supera 3 s, el respaldo local mantiene RNF-06. | RNF-05, T-01 |
 | D-28 | 2026-12-10 | ¿Se aprueba la arquitectura de la Etapa 2? | Sí. Etapa 2 cerrada; Etapa 3 desbloqueada. | Todos |
+| D-29 | 2026-12-10 | Etapa 3: ¿qué tan estricto es el filtro para pedir reescritura? | Solo lo que daña a otros (insultos, burlas, sarcasmo hiriente, discriminación, amenazas, invalidar el dolor ajeno, incitar o aconsejar daño). Las groserías de desahogo y el lenguaje duro sobre uno mismo son SEGURO. | RF-13, RF-14, prompt de moderación |
+| D-30 | 2026-12-10 | ¿Cuánto cambia la reescritura sugerida? | Cambio mínimo con la misma voz: solo se tocan las frases que dañan; se conserva el enojo o el desacuerdo; sin consejos, emojis ni frases de terapeuta. | RF-14, R-03 |
+| D-31 | 2026-12-10 | ¿Cómo le habla EntreNos a la persona? | Tuteo, cálido y sereno, frases cortas, sin tecnicismos ni diminutivos condescendientes. | RNF-11, microcopia |
+| D-32 | 2026-12-10 | ¿Dirección visual? | Cálida: arena, salvia y terracota suave, azul profundo para el panel de ayuda; solo modo claro en el MVP. | RNF-09, RNF-10 |
+| D-33 | 2026-12-10 | ¿Texto de la casilla de consentimiento? | «Acepto que un servicio de IA revise mis textos sin saber quién soy»; la explicación legal completa queda en el resumen y la política de datos. | RF-01, RN-05 |
+| D-34 | 2026-12-10 | ¿Ejemplos de calibración dentro del prompt? | No en la versión 1; se añaden solo si la batería da < 90 % (RNF-04). | Prompt de moderación |
+| D-35 | 2026-12-10 | ¿Canal de contacto del responsable de datos? | Pendiente; debe definirse antes de que entren testers reales (E3-02). | Política de datos |
+| D-36 | 2026-12-10 | ¿Se aprueba la Etapa 3? | Sí. Etapa 3 cerrada; Etapa 4 desbloqueada. | Todos |
