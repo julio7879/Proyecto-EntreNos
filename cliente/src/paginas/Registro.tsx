@@ -125,7 +125,7 @@ export function Registro() {
 
   const avisoMensaje = (
     <div role="alert" aria-live="assertive">
-      {mensaje && <p className="aviso">{mensaje}</p>}
+      {mensaje && <p className="aviso aviso--advertencia">{mensaje}</p>}
     </div>
   );
 

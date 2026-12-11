@@ -24,7 +24,7 @@ export function Eventos() {
     <div className="inicio">
       <section>
         <h1>Charlas y encuentros</h1>
-        <p className="portada__entrada">Espacios con profesionales para hablar de temas difíciles, con el apoyo de entidades que quieren que se conversen.</p>
+        <p className="entradilla">Espacios con profesionales para hablar de temas difíciles, con el apoyo de entidades que quieren que se conversen.</p>
         {eventos?.length === 0 && <p className="vacio">Por ahora no hay charlas programadas.</p>}
         {eventos &&
           agrupar(eventos).map(({ grupo, eventos: lista }) => (

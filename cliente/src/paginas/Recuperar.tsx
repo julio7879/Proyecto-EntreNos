@@ -63,7 +63,7 @@ export function Recuperar() {
     <div className="dos-columnas">
       <section>
         <h1>Volver a tu cuenta</h1>
-        <p className="portada__entrada">Usa la frase de 5 palabras que te dimos al crear la cuenta.</p>
+        <p className="entradilla">Usa la frase de 5 palabras que te dimos al crear la cuenta.</p>
         <form className="formulario pila" onSubmit={enviar} noValidate>
           <div className="campo">
             <label htmlFor={`${id}-alias`}>Alias</label>
@@ -82,7 +82,7 @@ export function Recuperar() {
             <span className="ayuda-campo">Al menos {CONTRASENA_MIN} caracteres.</span>
           </div>
           <div role="alert" aria-live="assertive">
-            {mensaje && <p className="aviso">{mensaje}</p>}
+            {mensaje && <p className="aviso aviso--advertencia">{mensaje}</p>}
           </div>
           <div className="acciones">
             <button className="boton" disabled={enviando || !alias || !frase || nueva.length < CONTRASENA_MIN}>

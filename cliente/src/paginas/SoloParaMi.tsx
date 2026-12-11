@@ -95,7 +95,7 @@ export function SoloParaMi() {
     <div className="inicio">
       <section className="foro">
         <h1>Solo para mí</h1>
-        <p className="portada__entrada">Un lugar para escribir lo que no quieres compartir. Nadie más puede leerlo, ni siquiera quienes moderan.</p>
+        <p className="entradilla">Un lugar para escribir lo que no quieres compartir. Nadie más puede leerlo, ni siquiera quienes moderan.</p>
         <div className="formulario pila editor">
           <div className="campo">
             <label htmlFor={id}>Escribe algo para ti</label>

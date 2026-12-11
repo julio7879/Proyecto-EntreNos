@@ -1,118 +1,147 @@
-/* Estilos de vistas heredados de la versión anterior, ya con los tokens nuevos (D-57).
-   El shell vive en distribucion.css y los componentes en componentes.css; la etapa 4 reescribe estas vistas. */
+/* Vistas (D-57 a D-61). Una sección por pantalla; los componentes comunes viven en componentes.css
+   y el shell en distribucion.css. Solo tokens del sistema: sin colores sueltos. */
 
-.paso { color: var(--en-text-secondary); font-size: var(--t-pequeno); margin-bottom: var(--e-1); }
+/* ======================= Comunes de página ======================= */
+.entradilla,
+.portada__entrada {
+  max-width: 60ch;
+  font-size: var(--t-lectura);
+  color: var(--en-text-secondary);
+}
+.migas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-4);
+  font-size: var(--t-small);
+  color: var(--en-text-secondary);
+}
+.migas a { display: inline-flex; align-items: center; min-height: var(--control-min); }
+.paso {
+  display: inline-flex;
+  margin-bottom: var(--space-3);
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--en-surface-alt);
+  color: var(--en-brand-800);
+  font-size: var(--t-caption);
+  font-weight: 600;
+}
+.seccion-admin { margin-top: var(--space-12); }
+.texto-legal h2 { margin-top: var(--space-8); }
+.texto-legal .aviso { margin-bottom: var(--space-6); }
 
-/* Diseño de dos columnas: formulario + panel de confianza (30 %) */
-.dos-columnas {
+/* Contenido + panel contextual a la derecha (directorio, charlas, «Solo para mí») */
+.inicio {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: var(--e-4);
+  grid-template-columns: minmax(0, 1fr) var(--panel-contexto);
+  gap: var(--gap-columnas);
   align-items: start;
 }
+.inicio__lateral { position: sticky; top: calc(var(--barra-superior) + var(--space-6)); display: grid; gap: var(--space-4); }
+
+/* Formulario + panel de confianza (registro, entrar, recuperar) */
+.dos-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  max-width: 1040px;
+}
+.dos-columnas > section > h1,
+.dos-columnas > section > form > h1 { margin-bottom: var(--space-3); }
+
+/* Panel de confianza: superficie secundaria, sin oscurecer la pantalla */
 .panel-confianza {
-  background: var(--en-brand-800);
-  color: var(--en-bg);
-  border-radius: 6px;
-  padding: var(--e-4);
-}
-.panel-confianza h2 { color: var(--en-bg); font-size: var(--t-medio); }
-.panel-confianza ul { padding-left: 1.1em; }
-.panel-confianza a { color: var(--en-bg); }
-.panel-confianza :focus-visible { outline-color: var(--en-focus-dark); }
-@media (max-width: 860px) {
-  .dos-columnas { grid-template-columns: 1fr; }
-}
-
-/* Frase de recuperación */
-.frase {
-  font-family: var(--font-body);
-  font-size: var(--t-grande);
-  font-weight: 500;
-  background: var(--en-surface);
-  border: 2px dashed var(--en-brand-800);
-  border-radius: 6px;
-  padding: var(--e-3);
-  text-align: center;
-  word-spacing: 0.35em;
-}
-.sugerencias { display: flex; gap: var(--e-1); flex-wrap: wrap; }
-
-/* ---------- Historia: el elemento memorable ---------- */
-.historia {
-  background: var(--en-surface);
-  border: 1px solid var(--en-border);
-  border-radius: var(--radius-lg);
   padding: var(--space-6);
-  box-shadow: var(--shadow-card);
-  position: relative;
-}
-.historia__meta {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--e-2);
-  flex-wrap: wrap;
-  font-size: var(--t-pequeno);
-  color: var(--en-text-secondary);
-  margin-bottom: var(--e-2);
-}
-.historia__texto {
-  font-family: var(--font-body);
-  font-size: var(--t-lectura);
-  line-height: 1.65;
-  margin-bottom: var(--e-3);
-}
-
-.reacciones { display: flex; gap: var(--e-1); flex-wrap: wrap; }
-.reaccion {
-  display: inline-flex;
-  gap: 0.4rem;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 0.85rem;
-  border-radius: 20px;
-  border: 1.5px solid var(--en-border);
-  background: var(--en-surface);
+  border-radius: var(--radius-xl);
+  background: var(--en-surface-alt);
   color: var(--en-text);
-  font: inherit;
-  font-size: var(--t-pequeno);
 }
-.reaccion[aria-pressed="true"] { background: var(--en-surface-alt); border-color: var(--en-brand-800); }
-.respuesta {
-  margin: var(--e-3) 0 0;
-  padding: var(--e-2) 0 0 var(--e-2);
-  border-top: 1px solid var(--en-border);
-  font-size: var(--t-base);
+.panel-confianza h2 { font-size: var(--t-h3); color: var(--en-brand-900); }
+.panel-confianza ul { list-style: none; padding: 0; display: grid; gap: var(--space-2); }
+.panel-confianza li { position: relative; padding-left: var(--space-6); margin: 0; }
+.panel-confianza li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--en-brand-800);
+  box-shadow: 0 0 0 0 transparent;
+  transform: rotate(45deg);
 }
-.respuesta strong { font-weight: 600; }
+.panel-confianza li::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--en-brand-800);
+  transform: rotate(-45deg);
+}
+.panel-confianza p:last-child { margin-bottom: 0; }
 
-/* ---------- Portada ---------- */
+/* Caja de acceso a la ayuda (D-58: siempre en la familia azul noche) */
+.caja--ayuda { background: var(--en-ayuda-bg); border-color: transparent; color: var(--en-ayuda); box-shadow: none; }
+.caja--ayuda h2 { color: var(--en-ayuda); font-size: var(--t-h3); }
+.caja--ayuda .boton { background: var(--en-ayuda); border-color: var(--en-ayuda); color: #fff; }
+.caja--ayuda .boton:hover { background: var(--en-ayuda-hover); border-color: var(--en-ayuda-hover); }
+.caja--ayuda :focus-visible { outline-color: var(--en-ayuda); }
+
+/* Franja de ayuda en azul noche (portada y foros sensibles) */
+.franja-ayuda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-xl);
+  background: var(--en-ayuda);
+  color: #fff;
+}
+.franja-ayuda h2 { color: #fff; font-size: var(--t-h3); margin-bottom: var(--space-1); }
+.franja-ayuda p { margin: 0; color: #fff; }
+.franja-ayuda :focus-visible { outline-color: var(--en-focus-dark); }
+.caja-ayuda { padding: var(--space-4); border-radius: var(--radius-xl); background: var(--en-ayuda); }
+
+/* ======================= Portada ======================= */
 .portada {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: var(--e-6);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-12);
   align-items: center;
-  padding-bottom: var(--e-6);
+  padding: var(--space-8) 0 var(--space-12);
 }
 .portada h1 {
-  font-size: var(--t-portada);
+  font-size: var(--t-display);
   line-height: 1.1;
+  letter-spacing: -0.025em;
   max-width: 14ch;
 }
-.portada__entrada { font-size: var(--t-medio); color: var(--en-text-secondary); max-width: 34ch; }
-.portada .acciones { margin-top: var(--e-4); }
-@media (max-width: 860px) {
-  .portada { grid-template-columns: 1fr; gap: var(--e-4); }
+.portada .acciones { margin-top: var(--space-8); }
+/* La historia de ejemplo sobre un plano suave de marca: sin ilustraciones (D-57) */
+.portada__visual {
+  padding: var(--space-8);
+  border-radius: var(--radius-xl);
+  background: var(--en-surface-alt);
 }
+.portada__visual .historia { margin: 0; box-shadow: 0 8px 32px rgb(16 62 70 / 0.08); }
 
 .pasos {
   list-style: none;
-  padding: var(--e-6) 0;
   margin: 0;
+  padding: var(--space-12) 0;
   border-top: 1px solid var(--en-border);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--e-4);
+  gap: var(--space-8);
   counter-reset: paso;
 }
 .pasos li { margin: 0; counter-increment: paso; }
@@ -120,201 +149,143 @@
   content: counter(paso);
   display: inline-grid;
   place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 50%;
-  background: var(--en-brand-800);
-  color: var(--en-bg);
-  font-family: var(--font-body);
-  font-weight: 600;
-  margin-bottom: var(--e-2);
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--en-surface-alt);
+  color: var(--en-brand-800);
+  font-family: var(--font-heading);
+  font-weight: 700;
 }
-.pasos h3 { margin-bottom: 0.4rem; }
-.pasos p { color: var(--en-text-secondary); margin: 0; }
-@media (max-width: 760px) {
-  .pasos { grid-template-columns: 1fr; }
-}
+.pasos h3 { margin-bottom: var(--space-2); }
+.pasos p { margin: 0; color: var(--en-text-secondary); }
 
-.franja-ayuda {
-  background: var(--en-ayuda);
-  color: #fff;
-  border-radius: 6px;
-  padding: var(--e-4);
+/* ======================= Registro, entrar y recuperar ======================= */
+.frase {
+  margin: 0;
+  padding: var(--space-6);
+  border: 2px dashed var(--en-brand-500);
+  border-radius: var(--radius-lg);
+  background: var(--en-surface);
+  font-family: var(--font-heading);
+  font-size: var(--t-h2);
+  font-weight: 600;
+  color: var(--en-brand-900);
+  text-align: center;
+  word-spacing: 0.35em;
+  overflow-wrap: anywhere;
+}
+.sugerencias { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* ======================= Historia (Post Card, DS §9.2) ======================= */
+.historias { display: grid; gap: var(--space-4); margin-top: var(--space-8); }
+.historias--novedades { margin-top: var(--space-4); }
+.historia {
+  position: relative;
+  padding: var(--space-6);
+  border: 1px solid var(--en-border);
+  border-radius: var(--radius-lg);
+  background: var(--en-surface);
+  box-shadow: var(--shadow-card);
+}
+.historia__meta {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--e-3);
-  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+  font-size: var(--t-small);
+  color: var(--en-text-secondary);
 }
-.franja-ayuda h2 { color: #fff; font-size: var(--t-medio); margin-bottom: 0.25rem; }
-.franja-ayuda p { margin: 0; }
-
-.franja-ayuda :focus-visible { outline-color: #fff; }
-
-/* ---------- Páginas de texto ---------- */
-.texto-legal h2 { margin-top: var(--e-4); }
-
-blockquote.historia__texto { margin: 0 0 var(--e-3); }
-.caja-ayuda { background: var(--en-ayuda); border-radius: 6px; padding: var(--e-3); }
-
-@media (max-width: 600px) {
-  
-  .historia { padding: var(--e-3) var(--e-2) var(--e-2) var(--e-3); }
-  .formulario, .panel-confianza, .franja-ayuda { padding: var(--e-3); }
-  
-}
-
-/* ---------- Inicio con foros (RF-07) ---------- */
-.inicio {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: var(--e-6);
-  align-items: start;
-}
-.inicio__lateral { position: sticky; top: 6rem; }
-@media (max-width: 960px) {
-  .inicio { grid-template-columns: 1fr; }
-  .inicio__lateral { position: relative; top: 0; }
-}
-.categoria { margin-top: var(--e-6); }
-.categoria h2 { margin-bottom: 0.25rem; }
-.categoria__descripcion { color: var(--en-text-secondary); margin-bottom: var(--e-3); }
-.foros {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: var(--e-2);
-}
-.foros li + li { margin-top: 0; }
-.foro-enlace {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  height: 100%;
-  padding: var(--e-3);
-  border-radius: 8px;
-  background: var(--en-surface);
-  border: 1px solid var(--en-border);
-  border-top: 4px solid var(--en-brand-800);
+.historia__meta strong { color: var(--en-text); }
+.historia__meta > span:last-child { display: inline-flex; align-items: center; gap: var(--space-2); }
+.historia__texto {
+  max-width: var(--ancho-lectura);
+  margin: 0 0 var(--space-4);
+  font-size: var(--t-lectura);
+  line-height: 1.65;
   color: var(--en-text);
-  text-decoration: none;
-  transition: background-color 150ms ease, border-color 150ms ease;
 }
-.foro-enlace:hover { background: var(--en-surface); border-color: var(--en-brand-800); }
-.foro-enlace__titulo { font-family: var(--font-body); font-size: var(--t-medio); font-weight: 600; line-height: 1.25; }
-.foro-enlace__descripcion { color: var(--en-text-secondary); font-size: var(--t-pequeno); }
-.foro-enlace__conteo { margin-top: auto; padding-top: var(--e-1); font-size: var(--t-pequeno); font-weight: 600; color: var(--en-brand-800); }
-
-/* ---------- Foro (RF-08, RF-09) ---------- */
-.foro { max-width: 760px; }
-.migas { font-size: var(--t-pequeno); color: var(--en-text-secondary); margin-bottom: var(--e-2); }
-.foro__cabecera { margin-bottom: var(--e-4); }
-.editor textarea {
-  min-height: 8rem;
-  padding: var(--e-2);
-  border: 1.5px solid var(--en-control-border);
-  border-radius: 8px;
-  background: var(--en-surface);
-  color: var(--en-text);
-  font-family: var(--font-body);
-  font-size: var(--t-medio);
-  line-height: 1.6;
-  resize: vertical;
-}
-.tarjeta-sugerencia {
-  background: var(--en-surface-alt);
-  border-left: 4px solid var(--en-brand-800);
-  border-radius: 0 8px 8px 0;
-  padding: var(--e-3);
-}
-.tarjeta-sugerencia h2 { font-size: var(--t-medio); }
-.tarjeta-sugerencia__texto {
-  font-family: var(--font-body);
-  background: var(--en-surface);
-  border-radius: 6px;
-  padding: var(--e-2);
-}
-.historias { display: grid; gap: var(--e-3); margin-top: var(--e-6); }
+blockquote.historia__texto { margin: 0 0 var(--space-4); }
 .historia--foro .historia__texto { white-space: pre-wrap; margin-bottom: 0; }
-.historia__plegada { }
-.historia__plegada p { color: var(--en-text-secondary); font-style: italic; }
+.historia .etiqueta--cuidado { margin: 0 0 var(--space-3); }
+.marca-ia { margin: var(--space-2) 0 0; font-size: var(--t-caption); color: var(--en-text-secondary); font-style: italic; }
 
-/* ---------- J3: sugerencia, decisión tras crisis, privados ---------- */
-.comparacion { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); margin-bottom: var(--e-2); }
-.comparacion h3 { font-family: var(--font-body); font-size: var(--t-pequeno); margin-bottom: 0.35rem; color: var(--en-text-secondary); }
-.comparacion .tarjeta-sugerencia__texto { white-space: pre-wrap; margin: 0; height: calc(100% - 1.8rem); }
-@media (max-width: 640px) { .comparacion { grid-template-columns: 1fr; } }
-.tarjeta-decision {
-  background: var(--en-ayuda-bg);
-  border-left: 4px solid var(--en-ayuda);
-  border-radius: 0 8px 8px 0;
-  padding: var(--e-3);
-  color: var(--en-ayuda);
+/* Contenido sensible plegado (RN-08): aviso + «Leer» */
+.historia__plegada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--en-cuidado-bg);
 }
-.tarjeta-decision h2 { font-size: var(--t-medio); color: var(--en-ayuda); }
-.tarjeta-decision .boton--secundario { border-color: var(--en-ayuda); color: var(--en-ayuda); }
-.tarjeta-decision .boton--secundario:hover { background: #fff; }
-.tarjeta-decision .boton--texto { color: var(--en-ayuda); }
+.historia__plegada p { margin: 0; color: var(--en-cuidado); font-weight: 500; }
+.historia__oculta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; color: var(--en-text-secondary); font-size: var(--t-small); }
+.historia__nota { margin: var(--space-3) 0 0; }
+.historia__acciones { margin-top: var(--space-2); }
+.historia__pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--en-border);
+}
+.historia__pie .acciones { gap: var(--space-2); }
+.novedad__ir { margin: var(--space-3) 0 0; font-size: var(--t-small); }
+.novedad__ir a { display: inline-flex; align-items: center; min-height: var(--control-min); font-weight: 600; }
 
-.historia__acciones { margin-top: var(--e-1); }
-
-/* ---------- J4: reacciones, respuestas, reportes, moderación, admin ---------- */
-.historia__pie { display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); flex-wrap: wrap; margin-top: var(--e-2); }
-.historia__pie .acciones { gap: var(--e-1); }
-.reaccion { cursor: default; }
-button.reaccion { cursor: pointer; }
-button.reaccion:hover { border-color: var(--en-brand-800); }
-
-.reportar { display: flex; gap: var(--e-1); align-items: center; flex-wrap: wrap; font-size: var(--t-pequeno); }
-.reportar select, .campo-corto {
+/* Gestos de apoyo (Reaction Button): nombres textuales y estado con aria-pressed */
+.reacciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.reaccion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   min-height: 40px;
-  padding: 0 var(--e-1);
-  border: 1.5px solid var(--en-control-border);
-  border-radius: 8px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--en-border);
+  border-radius: var(--radius-pill);
   background: var(--en-surface);
   color: var(--en-text);
-  font: inherit;
+  font-size: var(--t-small);
+  font-weight: 500;
+  cursor: default;
+  transition: background-color var(--transicion), border-color var(--transicion);
 }
-.historia__oculta { color: var(--en-text-secondary); font-style: italic; }
-.historia__nota { margin-top: var(--e-2); }
+button.reaccion { cursor: pointer; border-color: var(--en-control-border); }
+button.reaccion:hover { border-color: var(--en-brand-800); color: var(--en-brand-800); }
+.reaccion[aria-pressed="true"] { background: var(--en-surface-alt); border: 2px solid var(--en-brand-800); color: var(--en-brand-800); font-weight: 600; }
+.reaccion[aria-pressed="true"]::before {
+  content: "";
+  width: 12px;
+  height: 7px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg) translate(1px, -2px);
+}
+.reaccion:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.leyenda-psicologo { font-size: var(--t-pequeno); color: var(--en-text-secondary); font-style: italic; margin: 0.25rem 0 0; }
-.respuestas { margin: var(--e-3) 0 0; padding-left: var(--e-3); border-left: 2px solid var(--en-surface-alt); }
-.respuestas__lista { list-style: none; padding: 0; margin: 0 0 var(--e-2); display: grid; gap: var(--e-3); }
+/* Respuestas */
+.respuesta { margin: var(--space-4) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--en-border); font-size: var(--t-small); color: var(--en-text-secondary); }
+.respuesta strong { color: var(--en-text); }
+.respuestas { margin: var(--space-4) 0 0; padding-left: var(--space-4); border-left: 2px solid var(--en-surface-alt); }
+.respuestas__lista { list-style: none; padding: 0; margin: 0 0 var(--space-4); display: grid; gap: var(--space-4); }
 .respuestas__lista li + li { margin-top: 0; }
-.respuesta-item .historia__meta { padding-left: 0; margin-bottom: 0.35rem; }
-.respuesta-item__texto { font-family: var(--font-body); white-space: pre-wrap; margin: 0; }
-.respuesta-item .reacciones, .respuesta-item .historia__plegada { padding-left: 0; }
-.respuestas .editor textarea { min-height: 5rem; font-size: var(--t-base); }
-.elemento-cola__datos { display: flex; gap: var(--e-2); align-items: center; flex-wrap: wrap; margin-bottom: var(--e-2); font-size: var(--t-pequeno); }
+.respuesta-item .historia__meta { margin-bottom: var(--space-2); }
+.respuesta-item__texto { margin: 0; white-space: pre-wrap; }
+.respuesta-item .historia__pie { margin-top: var(--space-2); padding-top: 0; border-top: 0; }
+.leyenda-psicologo { margin: var(--space-1) 0 0; font-size: var(--t-small); color: var(--en-text-secondary); font-style: italic; }
+.reportar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--t-small); }
+.preferencia-autor { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-3); font-size: var(--t-small); color: var(--en-text-secondary); }
 
-.lista-moderadores { list-style: none; padding: 0; margin: 0; }
-.lista-moderadores li + li { margin-top: 0; }
-
-/* ---------- J5: directorio, solicitudes, auditoría ---------- */
-.campo--filtro { max-width: 360px; margin-bottom: var(--e-3); }
-.campo--filtro select { min-height: 44px; padding: 0 var(--e-1); border: 1.5px solid var(--en-control-border); border-radius: 8px; background: var(--en-surface); font: inherit; color: var(--en-text); }
-.directorio { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--e-3); }
-.directorio li + li { margin-top: 0; }
-.tarjeta-psicologo {
-  background: var(--en-surface);
-  border: 1px solid var(--en-border);
-  border-top: 4px solid var(--en-brand-800);
-  border-radius: 8px;
-  padding: var(--e-3);
-}
-.tarjeta-psicologo__cabecera { display: flex; justify-content: space-between; gap: var(--e-1); align-items: flex-start; }
-.tarjeta-psicologo h2, .tarjeta-psicologo h3 { font-size: var(--t-medio); margin-bottom: var(--e-1); }
-.tarjeta-psicologo .insignia { margin-left: 0; }
-.tarjeta-psicologo dl { margin: var(--e-2) 0; display: grid; gap: 0.15rem; }
-.tarjeta-psicologo dt { font-size: var(--t-pequeno); color: var(--en-text-secondary); margin-top: 0.4rem; }
-.tarjeta-psicologo dd { margin: 0; }
-.seccion-admin { margin-top: var(--e-6); }
-
-/* ---------- J6: inicio en 3 columnas (RF-44), eventos, cuenta ---------- */
-/* Inicio (RF-44, D-61): ≥ 1200 px la barra lateral es la columna izquierda; aquí quedan centro + panel derecho. */
+/* ======================= Inicio (RF-44, D-61) ======================= */
 .inicio3 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--panel-contexto);
@@ -322,89 +293,240 @@ button.reaccion:hover { border-color: var(--en-brand-800); }
   align-items: start;
 }
 .inicio3__centro { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
-.inicio3__izq, .inicio3__der { grid-column: 2; display: grid; gap: var(--space-4); }
+.inicio3__izq,
+.inicio3__der { grid-column: 2; display: grid; gap: var(--space-4); }
 .inicio3__der { position: sticky; top: calc(var(--barra-superior) + var(--space-6)); }
 .inicio3__centro > h2 { margin-top: var(--space-8); }
 .inicio3__foros { margin-top: var(--space-12) !important; }
-.inicio3 .categoria h3 { font-size: var(--t-h3); margin-bottom: var(--space-1); }
-/* 768–1199 px: centro + una columna lateral con charlas, ayuda y psicólogos */
+.calendario li { display: grid; }
+.calendario__cuando { color: var(--en-brand-800); font-weight: 600; }
+
+/* Check-in de ánimo (RF-06) */
+.checkin {
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--en-border);
+  border-radius: var(--radius-lg);
+  background: var(--en-surface);
+  box-shadow: var(--shadow-card);
+}
+.checkin h2 { margin: 0; font-size: var(--t-h3); }
+.checkin__cabecera { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); }
+.checkin__opciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.checkin__opciones .reaccion { min-height: var(--control-min); cursor: pointer; border-color: var(--en-control-border); }
+.checkin__ayuda { margin-bottom: var(--space-4); padding: var(--space-4); border-radius: var(--radius-md); background: var(--en-ayuda-bg); color: var(--en-ayuda); }
+.checkin__ayuda .boton { background: var(--en-ayuda); border-color: var(--en-ayuda); }
+.checkin__ayuda .boton:hover { background: var(--en-ayuda-hover); border-color: var(--en-ayuda-hover); }
+.checkin__sugerencias { margin-top: var(--space-3); font-size: var(--t-body); }
+
+/* Categorías y foros (Category Card / Forum Card): acento de categoría + nombre, nunca solo color */
+.categoria { margin-top: var(--space-8); }
+.categoria h3 { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
+.categoria h3::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--cat, var(--en-brand-500)); }
+.categoria__descripcion { margin-bottom: var(--space-4); color: var(--en-text-secondary); }
+.foros {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+.foros li + li { margin-top: 0; }
+.foro-enlace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-6);
+  position: relative;
+  border: 1px solid var(--en-border);
+  border-radius: var(--radius-lg);
+  background: var(--en-surface);
+  color: var(--en-text);
+  text-decoration: none;
+  transition: border-color var(--transicion), box-shadow var(--transicion);
+}
+.foro-enlace::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--cat, var(--en-brand-500));
+}
+.foro-enlace:hover { border-color: var(--en-brand-500); box-shadow: var(--shadow-card); color: var(--en-text); }
+.foro-enlace__titulo { font-family: var(--font-heading); font-size: var(--t-h4); font-weight: 700; line-height: 1.3; color: var(--en-brand-900); }
+.foro-enlace__descripcion { font-size: var(--t-small); color: var(--en-text-secondary); }
+.foro-enlace__conteo { margin-top: auto; padding-top: var(--space-2); font-size: var(--t-caption); font-weight: 600; color: var(--cat-texto, var(--en-brand-800)); }
+
+/* ======================= Foro y editor ======================= */
+.foro { max-width: var(--feed); }
+.foro__cabecera { margin-bottom: var(--space-6); }
+.foro__cabecera .chip-categoria { margin: 0 0 var(--space-3); }
+.foro__descripcion { margin: 0; color: var(--en-text-secondary); font-size: var(--t-lectura); }
+.franja-ayuda--foro { margin-bottom: var(--space-6); }
+.foro > .formulario { padding: var(--space-6); }
+
+.editor textarea {
+  min-height: 8rem;
+  font-size: var(--t-lectura);
+  line-height: 1.6;
+}
+.respuestas .editor textarea { min-height: 5rem; font-size: var(--t-body); }
+.preferencias { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); }
+.preferencias legend { width: 100%; margin-bottom: var(--space-1); }
+
+/* Sugerencia de reescritura (DS §8.3): «Tu texto» y «Sugerencia», sin publicar nada solo */
+.tarjeta-sugerencia {
+  padding: var(--space-6);
+  border: 1px solid var(--en-warning-bg);
+  border-radius: var(--radius-xl);
+  background: var(--en-warning-bg);
+}
+.tarjeta-sugerencia h2 { font-size: var(--t-h3); color: var(--en-brand-900); }
+.tarjeta-sugerencia > p { color: var(--en-warning); }
+.comparacion { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4); }
+.comparacion h3 { margin-bottom: var(--space-2); font-family: var(--font-body); font-size: var(--t-small); font-weight: 600; color: var(--en-text-secondary); }
+.tarjeta-sugerencia__texto {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--en-border);
+  border-radius: var(--radius-md);
+  background: var(--en-surface);
+  white-space: pre-wrap;
+}
+.comparacion .tarjeta-sugerencia__texto { height: calc(100% - 2rem); }
+
+/* Decisión tras crisis (D-07): familia de ayuda, sin alarma */
+.tarjeta-decision {
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--en-ayuda-bg);
+  color: var(--en-ayuda);
+}
+.tarjeta-decision h2 { font-size: var(--t-h3); color: var(--en-ayuda); }
+.tarjeta-decision .boton { background: var(--en-ayuda); border-color: var(--en-ayuda); }
+.tarjeta-decision .boton:hover { background: var(--en-ayuda-hover); border-color: var(--en-ayuda-hover); }
+.tarjeta-decision .boton--secundario { background: var(--en-surface); color: var(--en-ayuda); }
+.tarjeta-decision .boton--secundario:hover { background: var(--en-surface); color: var(--en-ayuda-hover); }
+.tarjeta-decision .boton--texto { background: transparent; border-color: transparent; color: var(--en-ayuda); }
+.tarjeta-decision :focus-visible { outline-color: var(--en-ayuda); }
+
+/* ======================= Directorio de psicólogos ======================= */
+.campo--filtro { max-width: none; margin: var(--space-6) 0; }
+.campo--filtro input { max-width: 360px; }
+.directorio {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-4);
+}
+.directorio li + li { margin-top: 0; }
+.directorio > .vacio { grid-column: 1 / -1; }
+.tarjeta-psicologo {
+  padding: var(--space-6);
+  border: 1px solid var(--en-border);
+  border-radius: var(--radius-lg);
+  background: var(--en-surface);
+  box-shadow: var(--shadow-card);
+}
+.tarjeta-psicologo__cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); }
+.tarjeta-psicologo h2,
+.tarjeta-psicologo h3 { margin-bottom: var(--space-2); font-size: var(--t-h3); }
+.tarjeta-psicologo .insignia { margin-left: 0; }
+.tarjeta-psicologo dl { display: grid; gap: var(--space-1); margin: var(--space-4) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--en-border); }
+.tarjeta-psicologo dt { margin-top: var(--space-2); font-size: var(--t-caption); font-weight: 600; color: var(--en-text-secondary); }
+.tarjeta-psicologo dt:first-child { margin-top: 0; }
+.tarjeta-psicologo dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ======================= Charlas ======================= */
+.grupo-eventos { margin-top: var(--space-8); }
+.grupo-eventos h2 { font-size: var(--t-h3); }
+.lista-eventos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.lista-eventos li + li { margin-top: 0; }
+.tarjeta-evento__enlace {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--en-border);
+  border-radius: var(--radius-lg);
+  background: var(--en-surface);
+  color: var(--en-text);
+  text-decoration: none;
+  transition: border-color var(--transicion), box-shadow var(--transicion);
+}
+.tarjeta-evento__enlace:hover { border-color: var(--en-brand-500); box-shadow: var(--shadow-card); color: var(--en-text); }
+.tarjeta-evento__fecha { font-size: var(--t-small); font-weight: 600; color: var(--en-brand-800); }
+.tarjeta-evento__titulo { font-family: var(--font-heading); font-size: var(--t-h4); font-weight: 700; color: var(--en-brand-900); }
+.tarjeta-evento__detalle,
+.tarjeta-evento__apoyo { font-size: var(--t-small); color: var(--en-text-secondary); }
+.tarjeta-evento__pie { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--t-small); }
+
+.evento .etiqueta { margin-bottom: var(--space-2); }
+.evento__apoyo { font-weight: 600; color: var(--en-brand-800); }
+.evento__datos { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: var(--space-6) 0; }
+.evento__datos dt { color: var(--en-text-secondary); font-size: var(--t-small); font-weight: 600; }
+.evento__datos dd { margin: 0; overflow-wrap: anywhere; }
+.evento__descripcion { font-size: var(--t-lectura); white-space: pre-wrap; }
+.en-vivo { margin: var(--space-6) 0; padding: var(--space-4) var(--space-6); border-radius: var(--radius-md); background: var(--en-info-bg); color: var(--en-info); }
+.en-vivo p { margin: var(--space-1) 0 0; }
+.evento__apuntarse { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+
+/* ======================= Mi cuenta ======================= */
+.zona-eliminar {
+  padding: var(--space-6);
+  border: 1px solid var(--en-danger);
+  border-radius: var(--radius-lg);
+  background: var(--en-surface);
+}
+.zona-eliminar h2 { font-size: var(--t-h3); color: var(--en-danger); }
+
+/* ======================= Moderación y administración ======================= */
+.elemento-cola__datos { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; margin-bottom: var(--space-3); font-size: var(--t-small); }
+.lista-moderadores { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
+.lista-moderadores li + li { margin-top: 0; }
+
+/* ======================= Puntos de corte ======================= */
 @media (max-width: 1199px) {
   .inicio3 { grid-template-columns: minmax(0, 1fr) 280px; }
   .inicio3__izq { grid-row: 1; }
   .inicio3__der { grid-row: 2; position: static; }
 }
-/* < 768 px: novedades → calendario → mis charlas → ayuda → psicólogos */
+@media (max-width: 1023px) {
+  .inicio { grid-template-columns: 1fr; }
+  .inicio__lateral { position: static; }
+  .dos-columnas { grid-template-columns: 1fr; }
+  .portada { grid-template-columns: 1fr; gap: var(--space-8); padding-top: 0; }
+}
+/* < 768 px: una columna; inicio apilado como pide RF-44 (novedades primero) */
 @media (max-width: 767px) {
   .inicio3 { display: flex; flex-direction: column; gap: var(--space-6); }
-  .inicio3__izq, .inicio3__der { display: contents; }
+  .inicio3__izq,
+  .inicio3__der { display: contents; }
   .inicio3__centro { order: 1; }
   .inicio3__izq > [aria-labelledby="titulo-calendario"] { order: 2; }
   .inicio3__izq > [aria-labelledby="titulo-mis-eventos"] { order: 3; }
-  .inicio3__der > .panel-confianza { order: 4; }
-  .inicio3__der > .caja { order: 5; }
+  .inicio3__der > .caja--ayuda { order: 4; }
+  .inicio3__der > .caja:not(.caja--ayuda) { order: 5; }
+  .portada h1 { font-size: var(--t-h1); }
+  .portada__visual { padding: var(--space-4); }
+  .pasos { grid-template-columns: 1fr; gap: var(--space-6); padding: var(--space-8) 0; }
+  .franja-ayuda { padding: var(--space-6) var(--space-4); }
+  .historia,
+  .checkin,
+  .tarjeta-psicologo,
+  .tarjeta-sugerencia,
+  .tarjeta-decision,
+  .zona-eliminar { padding: var(--space-4); }
+  .comparacion { grid-template-columns: 1fr; }
+  .comparacion .tarjeta-sugerencia__texto { height: auto; }
+  .campo--filtro input { max-width: none; }
+  .acciones > .boton { flex: 1 1 auto; }
+  .evento__datos { grid-template-columns: 1fr; gap: 0 var(--space-4); }
+  .evento__datos dd { margin-bottom: var(--space-2); }
 }
-
-.calendario li { display: grid; }
-.calendario__cuando { color: var(--en-brand-800); font-weight: 600; }
-.novedad__ir { margin: var(--e-1) 0 0; font-size: var(--t-pequeno); }
-.historias--novedades { margin-top: var(--e-2); }
-
-.grupo-eventos { margin-top: var(--e-4); }
-.lista-eventos { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--e-2); }
-.lista-eventos li + li { margin-top: 0; }
-.tarjeta-evento__enlace {
-  display: grid;
-  gap: 0.3rem;
-  padding: var(--e-3);
-  border-radius: 8px;
-  background: var(--en-surface);
-  border: 1px solid var(--en-border);
-  border-left: 4px solid var(--en-brand-500);
-  color: var(--en-text);
-  text-decoration: none;
-}
-.tarjeta-evento__enlace:hover { background: var(--en-surface); }
-.tarjeta-evento__fecha { color: var(--en-brand-800); font-weight: 600; font-size: var(--t-pequeno); text-transform: none; }
-.tarjeta-evento__titulo { font-family: var(--font-body); font-size: var(--t-medio); font-weight: 600; }
-.tarjeta-evento__detalle, .tarjeta-evento__apoyo { font-size: var(--t-pequeno); color: var(--en-text-secondary); }
-.tarjeta-evento__pie { display: flex; gap: var(--e-1); align-items: center; font-size: var(--t-pequeno); }
-
-.evento .etiqueta { margin-bottom: var(--e-1); }
-.evento__apoyo { color: var(--en-brand-800); font-weight: 600; }
-.evento__datos { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem var(--e-2); margin: var(--e-3) 0; }
-.evento__datos dt { color: var(--en-text-secondary); }
-.evento__datos dd { margin: 0; }
-.evento__descripcion { font-family: var(--font-body); font-size: var(--t-medio); white-space: pre-wrap; }
-.en-vivo {
-  background: var(--en-ayuda-bg);
-  color: var(--en-ayuda);
-  border-radius: 8px;
-  padding: var(--e-3);
-  margin: var(--e-3) 0;
-}
-.en-vivo p { margin: 0.25rem 0 0; }
-.evento__apuntarse { display: flex; gap: var(--e-2); align-items: center; flex-wrap: wrap; }
-
-.zona-eliminar { border: 1.5px solid var(--en-danger); border-radius: 8px; padding: var(--e-3); background: var(--en-surface); }
-.zona-eliminar h2 { color: var(--en-danger); font-size: var(--t-medio); }
-
-/* ---------- J7: preferencia (RF-11), check-in (RF-06), aviso fijo (RF-23) ---------- */
-.preferencias { display: flex; flex-wrap: wrap; gap: 0 var(--e-3); }
-.preferencias legend { width: 100%; margin-bottom: 0.25rem; }
-
-.preferencia-autor { display: flex; gap: var(--e-1); align-items: center; flex-wrap: wrap; margin-top: var(--e-2); font-size: var(--t-pequeno); color: var(--en-text-secondary); }
-.preferencia-autor select { min-height: 36px; border: 1.5px solid var(--en-control-border); border-radius: 8px; background: var(--en-surface); font: inherit; color: var(--en-text); padding: 0 0.4rem; }
-.checkin {
-  margin-top: var(--e-3);
-  padding: var(--e-3);
-  border-radius: 8px;
-  background: var(--en-surface);
-  border: 1px solid var(--en-border);
-}
-.checkin h2 { margin: 0; font-size: var(--t-medio); }
-.checkin__cabecera { display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); margin-bottom: var(--e-2); }
-.checkin__opciones { display: flex; flex-wrap: wrap; gap: var(--e-1); }
-.checkin__ayuda { background: var(--en-ayuda-bg); color: var(--en-ayuda); border-radius: 8px; padding: var(--e-2); margin-bottom: var(--e-2); }
-.checkin__sugerencias { font-size: var(--t-base); }
-.franja-ayuda--foro { margin-bottom: var(--e-4); }
-.marca-ia { margin: 0.35rem 0 0; font-size: var(--t-pequeno); color: var(--en-text-secondary); font-style: italic; }

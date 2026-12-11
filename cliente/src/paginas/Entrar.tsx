@@ -59,7 +59,7 @@ export function Entrar() {
           </span>
         </label>
         <div role="alert" aria-live="assertive">
-          {mensaje && <p className="aviso">{mensaje}</p>}
+          {mensaje && <p className="aviso aviso--advertencia">{mensaje}</p>}
         </div>
         <div className="acciones">
           <button className="boton" disabled={enviando || !alias || !contrasena}>

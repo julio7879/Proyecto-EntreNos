@@ -227,14 +227,14 @@ export function EditorConFiltro({ foroId, padreId, etiqueta, textoBoton, filas =
           </div>
         )}
         {aviso?.tipo === "guardado" && (
-          <p className="aviso">
+          <p className="aviso aviso--exito">
             Guardado. Solo tú puedes verlo en <Link to="/solo-para-mi">Solo para mí</Link>.
           </p>
         )}
         {aviso?.tipo === "datos" && (
-          <p className="aviso">Encontramos {aviso.tipos.join(" y ")}. Para cuidar a todas las personas, retíralo antes de publicar.</p>
+          <p className="aviso aviso--advertencia">Encontramos {aviso.tipos.join(" y ")}. Para cuidar a todas las personas, retíralo antes de publicar.</p>
         )}
-        {aviso?.tipo === "fallo" && <p className="aviso">{aviso.mensaje}</p>}
+        {aviso?.tipo === "fallo" && <p className="aviso aviso--advertencia">{aviso.mensaje}</p>}
       </div>
 
       <div className="acciones">

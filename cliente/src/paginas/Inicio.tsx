@@ -128,7 +128,7 @@ export function Inicio() {
         )}
         {yo.estadoPsicologo === "RECHAZADO" && <p className="aviso">Tu solicitud de verificación no fue aprobada. Puedes leer los foros, pero no responder como psicólogo/a.</p>}
         {yo.estadoPsicologo === "VERIFICADO" && (
-          <p className="aviso">Tu cuenta está verificada: puedes responder con tu insignia, también en historias publicadas con aviso de cuidado, y proponer charlas.</p>
+          <p className="aviso aviso--exito">Tu cuenta está verificada: puedes responder con tu insignia, también en historias publicadas con aviso de cuidado, y proponer charlas.</p>
         )}
 
         {yo.rol === "usuario" && categorias && <CheckIn categorias={categorias} />}
@@ -140,9 +140,9 @@ export function Inicio() {
         </div>
 
         <h2 className="inicio3__foros">Explora los foros</h2>
-        {fallo && <p className="aviso">No pudimos cargar los foros ahora. Inténtalo de nuevo en un momento.</p>}
+        {fallo && <p className="aviso aviso--advertencia">No pudimos cargar los foros ahora. Inténtalo de nuevo en un momento.</p>}
         {categorias?.map((c) => (
-          <section key={c.id} className="categoria" aria-labelledby={`cat-${c.slug}`}>
+          <section key={c.id} className={`categoria cat--${c.slug}`} aria-labelledby={`cat-${c.slug}`}>
             <h3 id={`cat-${c.slug}`}>{c.nombre}</h3>
             <p className="categoria__descripcion">{c.descripcion}</p>
             <ul className="foros">
@@ -162,7 +162,7 @@ export function Inicio() {
 
       {/* Columna derecha: ayuda y psicólogos */}
       <aside className="inicio3__der" aria-label="Ayuda y profesionales">
-        <section className="panel-confianza" aria-labelledby="titulo-ayuda-inicio">
+        <section className="caja caja--ayuda" aria-labelledby="titulo-ayuda-inicio">
           <h2 id="titulo-ayuda-inicio">¿Necesitas hablar con alguien?</h2>
           <p>Hay líneas que atienden ahora mismo, sin costo. Nadie sabrá quién eres.</p>
           <button type="button" className="boton" onClick={abrirAyuda}>

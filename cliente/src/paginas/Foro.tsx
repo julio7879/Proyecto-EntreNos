@@ -42,13 +42,14 @@ export function Foro() {
     setDetalle((d) => (d ? { ...d, historias: d.historias.map((h) => (h.id === id ? cambio(h) : h)) } : d));
 
   return (
-    <div className="foro">
+    <div className={`foro cat--${detalle.foro.categoria.slug}`}>
       <nav className="migas" aria-label="Estás en">
         <Link to="/inicio">Inicio</Link> <span aria-hidden="true">/</span> <span>{detalle.foro.categoria.nombre}</span>
       </nav>
       <header className="foro__cabecera">
+        <p className="chip-categoria">{detalle.foro.categoria.nombre}</p>
         <h1>{detalle.foro.titulo}</h1>
-        <p className="portada__entrada">{detalle.foro.descripcion}</p>
+        <p className="foro__descripcion">{detalle.foro.descripcion}</p>
       </header>
 
       {detalle.foro.categoria.slug === "prevencion-suicidio" && (

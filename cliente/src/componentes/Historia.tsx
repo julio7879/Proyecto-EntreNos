@@ -146,7 +146,10 @@ function Autor({ p }: { p: RespuestaPublica }) {
 
 function ContenidoOculto({ estado }: { estado: RespuestaPublica["estado"] }) {
   return (
-    <p className="historia__oculta">{estado === "oculta" ? "Contenido ocultado por moderación." : "En revisión por la comunidad."}</p>
+    <p className="historia__oculta">
+      <span className={estado === "oculta" ? "estado estado--oculto" : "estado estado--pendiente"}>{estado === "oculta" ? "Ocultado" : "En revisión"}</span>
+      {estado === "oculta" ? "Contenido ocultado por moderación." : "En revisión por la comunidad."}
+    </p>
   );
 }
 

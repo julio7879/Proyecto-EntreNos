@@ -22,8 +22,8 @@ export function Directorio() {
     <div className="inicio">
       <section>
         <h1>Psicólogos verificados</h1>
-        <p className="portada__entrada">Profesionales cuya tarjeta revisó el equipo de EntreNos. Si quieres hablar con alguno, tú decides si usar su contacto.</p>
-        <div className="campo campo--filtro">
+        <p className="entradilla">Profesionales cuya tarjeta revisó el equipo de EntreNos. Si quieres hablar con alguno, tú decides si usar su contacto.</p>
+        <div className="campo campo--filtro tarjeta">
           <label htmlFor={id}>Filtrar por ciudad</label>
           <input id={id} type="text" placeholder="Por ejemplo, Cúcuta" value={ciudad} onChange={(e) => setCiudad(e.target.value)} />
         </div>

@@ -60,7 +60,7 @@ export function Cuenta() {
             <input type="checkbox" checked={confirmo} onChange={(e) => setConfirmo(e.target.checked)} />
             <span>Entiendo que mi cuenta y mis textos se eliminarán para siempre.</span>
           </label>
-          <div role="alert">{mensaje && <p className="aviso">{mensaje}</p>}</div>
+          <div role="alert">{mensaje && <p className="mensaje-campo">{mensaje}</p>}</div>
           <button type="button" className="boton boton--eliminar" disabled={!confirmo || !contrasena || enviando} onClick={eliminar}>
             {enviando ? "Eliminando…" : "Eliminar mi cuenta"}
           </button>

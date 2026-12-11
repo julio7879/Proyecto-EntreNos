@@ -40,7 +40,7 @@ export function SolicitudPsicologo() {
   return (
     <section className="lectura">
       <h1>Solicitud de psicólogo/a</h1>
-      <p className="portada__entrada">
+      <p className="entradilla">
         Tus datos profesionales serán públicos en el directorio solo cuando el equipo verifique tu tarjeta. Podrás responder en los foros con tu insignia; nunca enviar mensajes privados.
       </p>
       <form className="formulario pila" onSubmit={enviar} noValidate>
@@ -71,7 +71,7 @@ export function SolicitudPsicologo() {
           </label>
         </fieldset>
         <div role="alert" aria-live="assertive">
-          {mensaje && <p className="aviso">{mensaje}</p>}
+          {mensaje && <p className="aviso aviso--advertencia">{mensaje}</p>}
         </div>
         <div className="acciones">
           <button className="boton" disabled={enviando || !aceptaciones.normas || !aceptaciones.noClinico}>

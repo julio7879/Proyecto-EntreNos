@@ -55,6 +55,7 @@ export function Portada() {
         </div>
       </section>
 
+      <h2 className="visualmente-oculto">Cómo funciona</h2>
       <ol className="pasos">
         <li>
           <h3>Eliges un alias</h3>

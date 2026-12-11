@@ -103,19 +103,4 @@
   --ancho-max: 1280px;
   --ancho-lectura: 70ch;
   --control-min: 44px;
-
-  /* ---------- Alias de transición ----------
-     Las hojas heredadas de «Patio» (vistas.css) aún usan estos nombres; la etapa 3 los retira. */
-  --e-1: var(--space-2);
-  --e-2: var(--space-4);
-  --e-3: var(--space-6);
-  --e-4: var(--space-8);
-  --e-6: var(--space-12);
-  --e-8: var(--space-16);
-  --t-pequeno: var(--t-small);
-  --t-base: var(--t-body);
-  --t-medio: var(--t-h3);
-  --t-grande: var(--t-h2);
-  --t-titulo: var(--t-h1);
-  --t-portada: var(--t-display);
 }

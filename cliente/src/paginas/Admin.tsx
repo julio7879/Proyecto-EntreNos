@@ -257,7 +257,7 @@ export function Admin() {
       <Solicitudes />
       <PropuestasEventos />
       <h2 className="seccion-admin">Moderadores por foro</h2>
-      <p className="portada__entrada">Cada moderador solo actúa en los foros que se le asignan (RN-13).</p>
+      <p className="entradilla">Cada moderador solo actúa en los foros que se le asignan (RN-13).</p>
       <div className="tabla-envoltura">
         <table className="tabla">
           <thead>

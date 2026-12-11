@@ -7,6 +7,8 @@ import { fechaRelativa } from "../componentes/Historia.tsx";
 import { useSesion } from "../sesion.tsx";
 
 const ESTADOS = { visible: "Visible", oculta_provisional: "Oculta provisionalmente", oculta: "Oculta" } as const;
+// Clase de la insignia de estado: texto + color + forma (DS §9, Status Badge).
+const CLASE_ESTADO = { visible: "estado estado--verificado", oculta_provisional: "estado estado--pendiente", oculta: "estado estado--oculto" } as const;
 
 function Elemento({ e, alResolver }: { e: ElementoCola; alResolver: (id: string) => void }) {
   const [visto, setVisto] = useState(false);
@@ -33,7 +35,7 @@ function Elemento({ e, alResolver }: { e: ElementoCola; alResolver: (id: string)
         <time dateTime={e.creadoEn}>{fechaRelativa(e.creadoEn)}</time>
       </div>
       <div className="elemento-cola__datos">
-        <span className="etiqueta">{ESTADOS[e.estado]}</span>
+        <span className={CLASE_ESTADO[e.estado]}>{ESTADOS[e.estado]}</span>
         {e.reportes > 0 && (
           <span>
             {e.reportes} {e.reportes === 1 ? "reporte" : "reportes"}:{" "}
@@ -67,7 +69,7 @@ function Elemento({ e, alResolver }: { e: ElementoCola; alResolver: (id: string)
               Cancelar
             </button>
           </div>
-          {mensaje && <p className="aviso">{mensaje}</p>}
+          {mensaje && <p className="aviso aviso--advertencia">{mensaje}</p>}
         </div>
       ) : (
         <div className="acciones historia__nota">
@@ -98,7 +100,7 @@ export function Moderacion() {
   return (
     <section className="foro">
       <h1>Moderación</h1>
-      <p className="portada__entrada">Lo reportado u oculto en {yo.rol === "admin" ? "todos los foros" : "los foros que moderas"}. Cada decisión pide un motivo y queda registrada.</p>
+      <p className="entradilla">Lo reportado u oculto en {yo.rol === "admin" ? "todos los foros" : "los foros que moderas"}. Cada decisión pide un motivo y queda registrada.</p>
       <div className="historias">
         {cola?.length === 0 && <p className="vacio">No hay nada pendiente. Gracias por cuidar este espacio.</p>}
         {cola?.map((e) => (
