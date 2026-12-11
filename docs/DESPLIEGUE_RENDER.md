@@ -6,7 +6,7 @@
 
 - Una cuenta en GitHub con este repositorio subido (Render publica desde Git).
 - Una cuenta gratis en render.com.
-- La clave de la API de Anthropic (opcional: sin ella funciona el respaldo local).
+- Una clave de Gemini (Google AI Studio) o de Anthropic, opcional: sin ella funciona el respaldo local.
 
 ## Pasos (≈ 15 min)
 
@@ -15,7 +15,8 @@
 3. Completa las variables secretas cuando te las pida:
    - `ADMIN_ALIAS`: el alias de la cuenta de administración.
    - `ADMIN_CONTRASENA`: una contraseña larga y única. No la reutilices.
-   - `ANTHROPIC_API_KEY`: tu clave. Puedes dejarla vacía.
+   - `GEMINI_API_KEY`: la clave de Google AI Studio. **La gratuita solo sirve para la demo y pruebas con textos de ejemplo** (D-54); para personas reales usa una clave de un proyecto con facturación activa, o déjala vacía.
+   - `ANTHROPIC_API_KEY`: alternativa a Gemini. Puede quedar vacía.
 4. **Apply.** La primera construcción tarda unos 5 minutos. Al terminar, Render muestra una dirección `https://entrenos-xxxx.onrender.com`.
 
 ## Prueba de humo (10 min, después de cada publicación)

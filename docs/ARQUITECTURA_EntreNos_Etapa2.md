@@ -336,3 +336,18 @@ La siembra añade 3 eventos de ejemplo (uno esta semana, dos más adelante) marc
 | `GET /api/novedades` | Con sesión | — | 20 historias visibles más recientes de todos los foros, con foro y `sensible` | RF-45 |
 
 **Validación:** título de 5 a 120 caracteres; descripción de 20 a 1500; `iniciaEn` futuro; textos literales (RNF-03). Las descripciones pasan por la regla local de datos identificables, para que un ponente no publique un teléfono personal por error; el contacto profesional va en el directorio.
+
+---
+
+## Adenda B — Gemini como clasificador principal (D-54, D-55)
+
+| Aspecto | Valor |
+| :--- | :--- |
+| SDK | `@google/genai` 3.9 (`models.generateContent`) |
+| Modelo | `gemini-3.5-flash-lite` por defecto; `GEMINI_MODELO` para cambiarlo |
+| Salida | `responseMimeType: application/json` + `responseJsonSchema` (las 3 clases); se valida otra vez con Zod |
+| Tiempo | `AbortSignal.timeout(3000)` + la segunda barrera de 3 s del filtro |
+| Mismo prompt | Etapa 3 §8.2, texto delimitado; la regla local sigue sin poder rebajarse (RN-10) |
+| Fallos | Bloqueo de seguridad (HTTP 400), tiempo agotado, cuota o JSON no válido → `null` → decide el respaldo local |
+| Menores | El adaptador declara `exigeMayoresDeEdad`; para cuentas 14–17 el filtro no lo consulta |
+| Selección | `PROVEEDOR_IA=gemini\|claude\|ninguno`; si no se indica, el que tenga clave (Gemini primero) |

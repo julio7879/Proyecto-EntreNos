@@ -40,11 +40,24 @@ export function crearClasificadorClaude(cliente = new Anthropic({ timeout: ESPER
   };
 }
 
-/** Solo se crea el clasificador si hay credenciales; si no, el filtro funciona con el respaldo local. */
-export function clasificadorDesdeEntorno(): Clasificador | null {
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
-    console.warn("[filtro] Sin ANTHROPIC_API_KEY: se usará solo el respaldo local.");
+/** Elige el proveedor (D-54): PROVEEDOR_IA=gemini|claude|ninguno; si no se indica, el que tenga clave. */
+export async function clasificadorDesdeEntorno(): Promise<Clasificador | null> {
+  const pedido = (process.env.PROVEEDOR_IA ?? "").toLowerCase();
+  const hayGemini = Boolean(process.env.GEMINI_API_KEY);
+  const hayClaude = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+  if (pedido === "ninguno") {
+    console.warn("[filtro] PROVEEDOR_IA=ninguno: se usará solo el respaldo local.");
     return null;
   }
-  return crearClasificadorClaude();
+  if ((pedido === "gemini" || (!pedido && hayGemini)) && hayGemini) {
+    const { crearClasificadorGemini, MODELO_GEMINI } = await import("./clasificadorGemini.ts");
+    console.warn(`[filtro] Clasificador principal: Gemini (${MODELO_GEMINI}). Capa gratuita solo para demo y pruebas (D-54); las cuentas 14–17 usan el respaldo local (D-55).`);
+    return crearClasificadorGemini(process.env.GEMINI_API_KEY!);
+  }
+  if ((pedido === "claude" || !pedido) && hayClaude) {
+    console.warn(`[filtro] Clasificador principal: Claude (${MODELO}).`);
+    return crearClasificadorClaude();
+  }
+  console.warn("[filtro] Sin clave de IA: se usará solo el respaldo local.");
+  return null;
 }

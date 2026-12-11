@@ -285,7 +285,7 @@ export function rutasContenido(ctx: Contexto) {
     }
 
     // El servidor clasifica siempre: el cliente no puede saltarse el filtro (RT-09).
-    const resultado = await ctx.filtro.analizar(datos.texto);
+    const resultado = await ctx.filtro.analizar(datos.texto, { menor: yo.rangoEdad === "14_17" });
 
     if (resultado.fuente === "respaldo" && (resultado.clasificacion === "SEGURO" || resultado.clasificacion === "REQUIERE_REESCRITURA")) {
       registrarEvento(ctx, { tipo: "respaldo local usado", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });

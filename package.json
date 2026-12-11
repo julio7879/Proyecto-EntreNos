@@ -17,12 +17,14 @@
     "typecheck": "tsc --noEmit",
     "db:generar": "drizzle-kit generate",
     "baterias:claude": "tsx --env-file-if-exists=.env scripts/baterias-claude.ts",
-    "rendimiento": "tsx scripts/rendimiento.ts"
+    "rendimiento": "tsx scripts/rendimiento.ts",
+    "baterias:ia": "tsx --env-file-if-exists=.env scripts/baterias-claude.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
     "@fontsource-variable/literata": "^5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@google/genai": "^3.9.0",
     "@node-rs/argon2": "^2.2.2",
     "better-sqlite3": "^13.2.0",
     "cookie-parser": "^1.4.7",

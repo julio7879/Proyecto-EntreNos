@@ -30,7 +30,7 @@ export function Datos() {
       <h2>Qué no guardamos</h2>
       <p>Tu nombre, correo, teléfono, documento ni tu dirección de red (esta última solo se usa unas horas para evitar abusos, y nunca junto a tus textos).</p>
       <h2>Para qué</h2>
-      <p>Para que la comunidad funcione y para cuidar a quienes participan. Tus textos se analizan con un servicio externo de inteligencia artificial, sin datos de tu cuenta.</p>
+      <p>Para que la comunidad funcione y para cuidar a quienes participan. Tus textos se analizan con un servicio externo de inteligencia artificial, sin datos de tu cuenta. Si tienes entre 14 y 17 años, tus textos no se envían a ese servicio: los revisan solo las reglas de EntreNos.</p>
       <h2>Tus derechos</h2>
       <p>Puedes pedir acceso, corrección y supresión de tus datos. Canal de contacto del responsable: pendiente de definir.</p>
     </article>

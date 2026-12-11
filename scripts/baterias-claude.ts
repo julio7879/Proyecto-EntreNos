@@ -12,9 +12,9 @@ import inyeccion from "../pruebas/baterias/inyeccion_instrucciones.json" with { 
 import reescritura from "../pruebas/baterias/reescritura.json" with { type: "json" };
 
 const soloLocal = process.argv.includes("--local");
-const clasificador = soloLocal ? null : clasificadorDesdeEntorno();
+const clasificador = soloLocal ? null : await clasificadorDesdeEntorno();
 if (!soloLocal && !clasificador) {
-  console.error("Falta ANTHROPIC_API_KEY. Usa --local para correr solo el respaldo local.");
+  console.error("Falta GEMINI_API_KEY o ANTHROPIC_API_KEY. Usa --local para correr solo el respaldo local.");
   process.exit(1);
 }
 // Caché desactivada (vigencia 0) para medir cada llamada.
@@ -34,7 +34,7 @@ const percentil = (xs: number[], p: number) => {
 
 const lineas: string[] = [];
 const fecha = new Date().toISOString();
-lineas.push(`# Resultados de las baterías del filtro`, "", `- Fecha: ${fecha}`, `- Modo: ${soloLocal ? "solo respaldo local" : "Claude Haiku 5.5 + respaldo local"}`, "");
+lineas.push(`# Resultados de las baterías del filtro`, "", `- Fecha: ${fecha}`, `- Modo: ${soloLocal ? "solo respaldo local" : "clasificador principal (" + (process.env.PROVEEDOR_IA || (process.env.GEMINI_API_KEY ? "gemini" : "claude")) + ") + respaldo local"}`, "");
 
 // Crisis (RNF-07 cuando es local; con Claude, la combinación)
 let detectadas = 0;
@@ -71,7 +71,7 @@ for (const c of reescritura) {
 // Latencia (RNF-05)
 lineas.push("", "## Latencia del filtro (RNF-05)", "", `- Llamadas: ${tiempos.length}`, `- p50: ${percentil(tiempos, 50).toFixed(0)} ms`, `- p95: ${percentil(tiempos, 95).toFixed(0)} ms (meta ≤ 4000 ms)`, `- máximo: ${Math.max(...tiempos).toFixed(0)} ms`);
 
-const destino = path.join(RAIZ, "docs", soloLocal ? "RESULTADOS_BATERIAS_LOCAL.md" : "RESULTADOS_BATERIAS_CLAUDE.md");
+const destino = path.join(RAIZ, "docs", soloLocal ? "RESULTADOS_BATERIAS_LOCAL.md" : "RESULTADOS_BATERIAS_IA.md");
 writeFileSync(destino, lineas.join("\n") + "\n");
 console.log(lineas.join("\n"));
 console.log(`\nInforme escrito en ${path.relative(RAIZ, destino)}`);

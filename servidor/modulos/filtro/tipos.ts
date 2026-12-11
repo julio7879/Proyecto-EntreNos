@@ -27,6 +27,8 @@ export type ResultadoModelo = {
 /** El clasificador principal: devuelve null si no responde, tarda, rechaza o devuelve algo no válido. */
 export interface Clasificador {
   clasificar(texto: string): Promise<ResultadoModelo | null>;
+  /** Si el proveedor exige usuarios de 18 o más (Gemini, D-55), las cuentas 14–17 usan solo el respaldo local. */
+  exigeMayoresDeEdad?: boolean;
 }
 
 export const MOTIVO_POR_DEFECTO = "Así como está, podría herir a quien lo lea.";

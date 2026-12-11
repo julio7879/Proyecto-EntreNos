@@ -274,3 +274,21 @@ Accesibilidad completa (8 pantallas), batería de inyección de instrucciones y 
 - **Publicación en Render:** sigue la guía `docs/DESPLIEGUE_RENDER.md` (requiere tus cuentas).
 
 **Colchón usado:** las funciones recuperadas (≈ 2,5 h estimadas). Construcción del MVP completa: 37 + 7 RF del alcance, incluidos los 3 recuperados.
+
+---
+
+## Cambio de proveedor a Gemini · 2026-12-11
+
+El dueño del producto prefirió Gemini (D-54).
+
+**Términos verificados en la documentación oficial (redirige a aistudio.google.com/docs):**
+- En la capa gratuita los textos se usan para mejorar productos, puede haber revisores humanos y se pide no enviar datos sensibles. De ahí D-54: la clave gratuita es solo para la demo.
+- **La API exige usuarios de 18 años o más.** De ahí D-55: las cuentas 14–17 usan solo el respaldo local.
+
+**Implementación:**
+- Adaptador `clasificadorGemini.ts` con salida JSON por esquema y límite de 3 s.
+- Selección del proveedor por variables de entorno; el adaptador de Claude se conserva como alternativa.
+- 5 pruebas nuevas (175 en total).
+- Nuevas condiciones G10 y G11 en la puerta de salida del piloto.
+
+**No verificado:** llamadas reales a Gemini (sin clave); el nombre del modelo sale de la página de modelos de Google del 2026-12-11.

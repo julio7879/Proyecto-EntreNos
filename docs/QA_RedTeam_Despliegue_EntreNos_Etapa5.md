@@ -245,3 +245,13 @@ Un defecto crítico detiene todo lo demás hasta corregirse, incluido el colchó
 | RT-18 | Apuntarse 100 veces o con una cuenta ajena | Una sola inscripción por cuenta; solo la propia | `PRIMARY KEY`, sesión |
 
 - **Piloto:** se pueden programar 1–2 charlas de ejemplo durante el piloto para medir el interés (total de «Me apunto» como cifra agregada, 7.4).
+
+---
+
+## Adenda B — Proveedor Gemini (D-54, D-55)
+
+- **Nueva condición de la puerta de salida del piloto (§7.1):**
+  - **G10:** la clave gratuita de Gemini está desactivada; se usa un proyecto con facturación activa o ningún proveedor externo.
+  - **G11:** la política de datos nombra al proveedor y su retención, según sus términos vigentes.
+- **Las cuentas de 14 a 17 años** se revisan solo con el respaldo local cuando el proveedor exige mayores de edad (prueba automática en `pruebas/unidad/proveedores.test.ts`).
+- **Baterías contra la IA real:** `npm run baterias:ia` (antes `baterias:claude`) usa el proveedor configurado y escribe `docs/RESULTADOS_BATERIAS_IA.md`.

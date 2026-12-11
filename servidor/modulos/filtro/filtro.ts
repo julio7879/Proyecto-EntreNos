@@ -44,18 +44,20 @@ export class Filtro {
     return Promise.race([this.clasificador.clasificar(texto).catch(() => null), limite]).finally(() => clearTimeout(temporizador));
   }
 
-  async analizar(texto: string): Promise<ResultadoFiltro> {
-    const clave = createHash("sha256").update(texto).digest("hex");
+  /** menor: la cuenta es 14–17; si el proveedor exige mayores de edad, solo decide el respaldo local (D-55). */
+  async analizar(texto: string, opciones: { menor?: boolean } = {}): Promise<ResultadoFiltro> {
+    const soloLocal = Boolean(opciones.menor && this.clasificador?.exigeMayoresDeEdad);
+    const clave = createHash("sha256").update(texto).digest("hex") + (soloLocal ? ":local" : "");
     const enCache = this.cache.get(clave);
     if (enCache && enCache.vence > this.ahora().getTime()) return enCache.resultado;
 
-    const resultado = await this.decidir(texto);
+    const resultado = await this.decidir(texto, soloLocal);
     this.cache.set(clave, { resultado, vence: this.ahora().getTime() + this.vigenciaCacheMs });
     if (this.cache.size > 500) this.cache.delete(this.cache.keys().next().value!);
     return resultado;
   }
 
-  private async decidir(texto: string): Promise<ResultadoFiltro> {
+  private async decidir(texto: string, soloLocal = false): Promise<ResultadoFiltro> {
     const local = evaluarLocal(texto);
 
     // 1. Crisis local: responde de inmediato, sin esperar a Claude (RNF-05, G-12, G-17).
@@ -72,7 +74,7 @@ export class Filtro {
     const claseLocal: Clasificacion = local.dano.length > 0 ? "REQUIERE_REESCRITURA" : "SEGURO";
 
     // 3. Clasificador principal (si hay); null = no respondió, tardó o se negó.
-    const modelo = await this.consultarConLimite(texto);
+    const modelo = soloLocal ? null : await this.consultarConLimite(texto);
     if (!modelo) {
       return {
         clasificacion: claseLocal,

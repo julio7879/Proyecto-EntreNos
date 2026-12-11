@@ -15,7 +15,7 @@ const ctx = {
   parametros: cargarParametros(),
   ahora: () => new Date(),
   produccion: entorno.produccion,
-  filtro: new Filtro(clasificadorDesdeEntorno()),
+  filtro: new Filtro(await clasificadorDesdeEntorno()),
 };
 registrarCambioDeParametros(ctx);
 const app = crearApp(ctx);
