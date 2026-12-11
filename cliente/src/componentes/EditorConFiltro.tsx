@@ -4,8 +4,11 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
+  NOMBRES_PREFERENCIA,
+  PREFERENCIAS,
   TEXTO_MAX,
   TEXTO_MIN,
+  type Preferencia,
   type HistoriaPublica,
   type RespuestaPublica,
   type RespuestaPublicar,
@@ -40,6 +43,7 @@ export function EditorConFiltro({ foroId, padreId, etiqueta, textoBoton, filas =
   const [aviso, setAviso] = useState<Aviso>(null);
   const [anuncio, setAnuncio] = useState("");
   const [confirmandoDescarte, setConfirmandoDescarte] = useState(false);
+  const [preferencia, setPreferencia] = useState<Preferencia>("todo");
 
   const largo = texto.trim().length;
   const puedeEnviar = largo >= TEXTO_MIN && largo <= TEXTO_MAX && !enviando;
@@ -56,12 +60,13 @@ export function EditorConFiltro({ foroId, padreId, etiqueta, textoBoton, filas =
     try {
       const r = await api<RespuestaPublicar>("/publicaciones", {
         metodo: "POST",
-        cuerpo: { foroId, padreId, texto: extra.texto ?? texto, confirmacion: extra.confirmacion, idSugerencia: extra.idSugerencia },
+        cuerpo: { foroId, padreId, texto: extra.texto ?? texto, preferencia: padreId ? undefined : preferencia, confirmacion: extra.confirmacion, idSugerencia: extra.idSugerencia },
       });
       switch (r.estado) {
         case "publicada":
           alPublicar(r.historia);
           setTexto("");
+          setPreferencia("todo");
           setAnuncio(extra.confirmacion === "publicar_con_aviso" ? "Se publicó con un aviso de cuidado." : "Se publicó.");
           break;
         case "requiere_decision":
@@ -130,6 +135,18 @@ export function EditorConFiltro({ foroId, padreId, etiqueta, textoBoton, filas =
           {largo} / {TEXTO_MAX}
         </span>
       </div>
+
+      {!padreId && (
+        <fieldset className="grupo preferencias">
+          <legend>¿Qué te gustaría recibir?</legend>
+          {PREFERENCIAS.map((p) => (
+            <label key={p} className="opcion opcion--en-linea">
+              <input type="radio" name={`${id}-preferencia`} value={p} checked={preferencia === p} onChange={() => setPreferencia(p)} />
+              <span>{NOMBRES_PREFERENCIA[p]}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <div aria-live="polite">
         {aviso?.tipo === "sugerencia" && (

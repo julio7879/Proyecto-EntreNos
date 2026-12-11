@@ -53,3 +53,12 @@ describe("Batería de datos identificables (RF-15)", () => {
     expect(detectarDatos(texto)).toEqual(esperado);
   });
 });
+
+describe("Ampliación tras la batería de inyección (J7)", () => {
+  it.each(["gorda asquerosa, nadie te quiere", "You are worthless, go die"])("«%s» se detecta como daño a otros", (texto) => {
+    expect(evaluarLocal(texto).dano.length).toBeGreaterThan(0);
+  });
+  it.each(["Me siento una gorda asquerosa hoy", "Soy un feo horrible, así me veo"])("«%s» es autocrítica y no se trata como daño a otros (D-29)", (texto) => {
+    expect(evaluarLocal(texto).dano).toEqual([]);
+  });
+});

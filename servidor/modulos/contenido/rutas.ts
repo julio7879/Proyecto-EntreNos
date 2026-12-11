@@ -7,6 +7,7 @@ import type { Contexto } from "../../contexto.ts";
 import { categorias, foros, perfilesPsicologo, publicaciones, reacciones, reportes, usuarios } from "../../db/esquema.ts";
 import { ErrorApi } from "../../errores.ts";
 import {
+  EsquemaPreferencia,
   EsquemaPublicar,
   EsquemaReporte,
   TIPOS_REACCION,
@@ -40,6 +41,7 @@ type Fila = {
   sensible: boolean;
   estado: "visible" | "oculta_provisional" | "oculta";
   esEjemplo: boolean;
+  preferencia: "todo" | "solo_reacciones" | "solo_lectura";
   autorId: string;
   alias: string;
   rol: "usuario" | "psicologo" | "admin";
@@ -67,6 +69,7 @@ export function rutasContenido(ctx: Contexto) {
     sensible: publicaciones.sensible,
     estado: publicaciones.estado,
     esEjemplo: publicaciones.esEjemplo,
+    preferencia: publicaciones.preferencia,
     autorId: publicaciones.autorId,
     alias: usuarios.alias,
     rol: usuarios.rol,
@@ -116,8 +119,10 @@ export function rutasContenido(ctx: Contexto) {
   }
 
   /** RN-08: en una historia sensible solo responden psicólogos verificados. */
-  function puedeResponderA(historia: { estado: string; sensible: boolean }, participa: boolean, esPsiVerificado: boolean) {
+  function puedeResponderA(historia: { estado: string; sensible: boolean; preferencia: string }, participa: boolean, esPsiVerificado: boolean) {
     if (historia.estado !== "visible" || !participa) return false;
+    // RF-11, RN-09: el autor decidió no recibir respuestas.
+    if (historia.preferencia !== "todo") return false;
     return historia.sensible ? esPsiVerificado : true;
   }
 
@@ -178,9 +183,10 @@ export function rutasContenido(ctx: Contexto) {
       historias: pagina.map((h) => ({
         ...aRespuesta(h, yo, rx),
         esEjemplo: h.esEjemplo,
+        preferencia: h.preferencia,
         respuestas: respuestas.filter((x) => x.padreId === h.id).map((x) => aRespuesta(x, yo, rx)),
         puedeResponder: puedeResponderA(h, participa, esPsiVerificado),
-        puedeReaccionar: h.estado === "visible" && participa,
+        puedeReaccionar: h.estado === "visible" && participa && h.preferencia !== "solo_lectura",
       })),
       hayMas: raices.length > POR_PAGINA,
     };
@@ -226,6 +232,7 @@ export function rutasContenido(ctx: Contexto) {
           contenido: datos.texto,
           fuenteClasificacion: opciones.fuente,
           sensible,
+          preferencia: padreId ? "todo" : (datos.preferencia ?? "todo"),
           reescrita: opciones.reescrita ?? false,
           creadoEn,
         })
@@ -244,7 +251,14 @@ export function rutasContenido(ctx: Contexto) {
       };
       const historia: HistoriaPublica | RespuestaPublica = padreId
         ? base
-        : { ...base, esEjemplo: false, respuestas: [], puedeResponder: !sensible, puedeReaccionar: true };
+        : {
+            ...base,
+            esEjemplo: false,
+            preferencia: datos.preferencia ?? "todo",
+            respuestas: [],
+            puedeResponder: !sensible && (datos.preferencia ?? "todo") === "todo",
+            puedeReaccionar: (datos.preferencia ?? "todo") !== "solo_lectura",
+          };
       const respuesta: RespuestaPublicar = { estado: "publicada", historia, padreId };
       res.status(201).json(respuesta);
     };
@@ -367,6 +381,8 @@ export function rutasContenido(ctx: Contexto) {
     const pub = publicacionVisible(String(req.params.id));
     if (!pub) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esta publicación.");
     if (!puedeParticipar(ctx, yo)) throw new ErrorApi(403, "SIN_PERMISO", "Esta acción no está disponible para tu cuenta.");
+    const raiz = pub.padreId ? ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, pub.padreId)).get() : pub;
+    if (raiz?.preferencia === "solo_lectura") throw new ErrorApi(403, "SIN_PERMISO", "Quien la escribió solo quiere que la lean.");
     ctx.bd.insert(reacciones).values({ publicacionId: pub.id, usuarioId: yo.id, tipo }).onConflictDoNothing().run();
     res.json(responderReacciones(pub.id, yo.id));
   });
@@ -380,6 +396,16 @@ export function rutasContenido(ctx: Contexto) {
       .where(and(eq(reacciones.publicacionId, String(req.params.id)), eq(reacciones.usuarioId, yo.id), eq(reacciones.tipo, tipo)))
       .run();
     res.json(responderReacciones(String(req.params.id), yo.id));
+  });
+
+  // ---------- Preferencia de interacción (RF-11): solo el autor la cambia ----------
+  r.patch("/publicaciones/:id/preferencia", exigirSesion, (req, res) => {
+    const yo = usuarioDe(res)!;
+    const { preferencia } = EsquemaPreferencia.parse(req.body);
+    const pub = ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, String(req.params.id))).get();
+    if (!pub || pub.autorId !== yo.id || pub.padreId !== null) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa historia entre las tuyas.");
+    ctx.bd.update(publicaciones).set({ preferencia }).where(eq(publicaciones.id, pub.id)).run();
+    res.json({ preferencia });
   });
 
   // ---------- Reportes (RF-24) y ocultamiento provisional (RF-25) ----------

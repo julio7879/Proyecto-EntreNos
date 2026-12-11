@@ -230,3 +230,34 @@ describe("Límites de uso (RF-35, RN-16)", () => {
     expect((await troll.post(`/api/publicaciones/${ids[10]}/reportes`).send({ motivo: "spam" })).status).toBe(429);
   });
 });
+
+describe("Preferencia de interacción del autor (RF-11, RN-09, recuperado en J7)", () => {
+  it("G-22: con «solo quiero que me lean» nadie responde ni reacciona, pero sí puede reportar", async () => {
+    const e = crearEntorno();
+    const autora = await agenteConCuenta(e);
+    const foroId = e.idForo("nunca-he-contado");
+    const pub = await autora.post("/api/publicaciones").send({ foroId, texto: "Esto nunca se lo he dicho a nadie", preferencia: "solo_lectura" });
+    expect(pub.body.historia.preferencia).toBe("solo_lectura");
+    const id = pub.body.historia.id;
+    const lectora = await agenteConCuenta(e, "LagoTranquilo88");
+    const foro = await lectora.get("/api/foros/nunca-he-contado");
+    expect(foro.body.historias[0]).toMatchObject({ preferencia: "solo_lectura", puedeResponder: false, puedeReaccionar: false });
+    expect((await lectora.post("/api/publicaciones").send({ foroId, padreId: id, texto: "Gracias por contarlo" })).status).toBe(403);
+    expect((await lectora.put(`/api/publicaciones/${id}/reacciones/te_apoyo`)).status).toBe(403);
+    expect((await lectora.post(`/api/publicaciones/${id}/reportes`).send({ motivo: "otro" })).status).toBe(201);
+  });
+
+  it("«solo gestos de apoyo» permite reaccionar pero no responder, y el autor puede cambiarla después", async () => {
+    const e = crearEntorno();
+    const autora = await agenteConCuenta(e);
+    const foroId = e.idForo("soledad");
+    const id = (await autora.post("/api/publicaciones").send({ foroId, texto: "Hoy me sentí muy sola", preferencia: "solo_reacciones" })).body.historia.id;
+    const lectora = await agenteConCuenta(e, "LagoTranquilo88");
+    expect((await lectora.put(`/api/publicaciones/${id}/reacciones/te_apoyo`)).status).toBe(200);
+    expect((await lectora.post("/api/publicaciones").send({ foroId, padreId: id, texto: "Te acompaño" })).status).toBe(403);
+    // Solo la autora cambia la preferencia
+    expect((await lectora.patch(`/api/publicaciones/${id}/preferencia`).send({ preferencia: "todo" })).status).toBe(404);
+    expect((await autora.patch(`/api/publicaciones/${id}/preferencia`).send({ preferencia: "todo" })).status).toBe(200);
+    expect((await lectora.post("/api/publicaciones").send({ foroId, padreId: id, texto: "Te acompaño" })).status).toBe(201);
+  });
+});

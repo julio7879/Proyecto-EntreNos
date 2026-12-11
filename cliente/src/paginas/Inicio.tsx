@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router";
 import type { CategoriaConForos, EventoPublico, Novedad, PsicologoPublico } from "../../../servidor/compartido/esquemas.ts";
 import { api } from "../api.ts";
+import { CheckIn } from "../componentes/CheckIn.tsx";
 import { grupoDe, horaEvento } from "../componentes/Eventos.tsx";
 import { fechaRelativa } from "../componentes/Historia.tsx";
 import { Helecho } from "../componentes/Ilustraciones.tsx";
@@ -133,6 +134,8 @@ export function Inicio() {
         {yo.estadoPsicologo === "VERIFICADO" && (
           <p className="aviso">Tu cuenta está verificada: puedes responder con tu insignia, también en historias publicadas con aviso de cuidado, y proponer charlas.</p>
         )}
+
+        {yo.rol === "usuario" && categorias && <CheckIn categorias={categorias} />}
 
         <h2>Novedades de la comunidad</h2>
         <div className="historias historias--novedades">

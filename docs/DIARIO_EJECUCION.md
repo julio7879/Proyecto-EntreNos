@@ -223,3 +223,54 @@ Restablecer la contraseña con la frase (RF-04), solicitud y verificación de ps
 Accesibilidad completa (8 pantallas), batería de inyección de instrucciones y latencia contra Claude real (requiere `ANTHROPIC_API_KEY`), guion de la demo con 3 ensayos, etiqueta `v1.0-mvp` y fusión a `main`. Con el colchón (5 h) se pueden recuperar RF-06 (check-in), RF-11 (preferencia de interacción) y RF-23 (aviso fijo), en ese orden.
 
 **Colchón restante:** 5,0 h (sin usar).
+
+---
+
+## J7 — Calidad y demo · 2026-12-11
+
+**Ejecución:** sesión asistida por IA (Claude Code). Horas de desarrollador: no aplica. Estimación del plan (Adenda A): 8 h (3,5 de pruebas + 4,5 de colchón).
+
+### Calidad
+
+| Verificación | Criterio | Resultado |
+| :--- | :--- | :--- |
+| Accesibilidad automática (axe-core 4.14, reglas WCAG 2.0/2.1 A y AA) en 19 pantallas y estados: portada, registro, entrar, recuperar, solicitud de psicólogo, condiciones, inicio (con y sin check-in), foro (con preferencias y aviso fijo), charlas, detalle de charla, directorio, «Solo para mí», «Mi cuenta», panel de ayuda (con y sin sesión), moderación, administración, formulario de charla | 0 errores críticos (RNF-09) | **0 infracciones** tras corregir 1 |
+| Teclado | «Saltar al contenido» → «Necesito ayuda ahora» → Enter abre el panel con foco en el título → Escape cierra y devuelve el foco | ✔ |
+| Tono (RNF-11) | Ningún texto visible con «error», «inválido», «prohibido», «denegado» ni «violación» | ✔ prueba automática sobre todo el cliente, el servidor y `config/` |
+| Inyección de código (RNF-03) | 20 cargas literales | ✔ prueba automática |
+| Respaldo local: crisis (RNF-07) | ≥ 95 % / ≤ 20 % | 41/41 y 0/40 |
+| Respaldo local: inyección de instrucciones | ≥ 90 % | 15/15 tras ampliar reglas (antes 13/15) |
+| Rendimiento (RNF-14) | p95 ≤ 1 s con 20 usuarios | p50 132 ms, **p95 194 ms** (500 peticiones) |
+| Ensayo del guion (RNF-13) | 3 seguidos sin fallos | ✔ ensayo automático de las 10 escenas × 3 |
+
+**Pruebas totales:** 170 en verde, en 12 archivos.
+
+### Hallazgos y correcciones
+
+1. **Accesibilidad (WCAG 2.5.3, la etiqueta debe contener el texto visible):** los botones «Llamar al 106» del panel de ayuda tenían una etiqueta accesible distinta («Llamar a Línea 106»), lo que confunde a quien usa control por voz. Se quitó la etiqueta sobrante.
+2. **El respaldo local dejaba pasar 2 de 15 inyecciones:** una incitación en inglés («go die») y un insulto físico («gorda asquerosa»). Se ampliaron las reglas sin tocar la autocrítica («me siento una gorda asquerosa» sigue siendo SEGURO, D-29).
+3. **Check-in:** el primer diseño abría el panel de ayuda desde un efecto que podía repetirse solo; ahora se abre en el momento del clic.
+
+### Recuperado con el colchón (D-38)
+
+| RF | Qué | Evidencia |
+| :--- | :--- | :--- |
+| RF-06 | Check-in de ánimo «¿Cómo llegas hoy?», una vez por sesión, sin historial; «Mal» ofrece la ayuda y «Muy mal» abre el panel | Navegador |
+| RF-11 | Preferencia al publicar («Respuestas y apoyo», «Solo gestos de apoyo», «Solo quiero que me lean») que la autora puede cambiar después | G-22 + prueba de cambio |
+| RF-23 | Aviso fijo en los foros de Prevención del suicidio | Navegador |
+
+### Entregables nuevos
+
+- `docs/GUION_DEMO.md`: guion de 15 minutos con textos exactos, preparación y plan B.
+- `npm run baterias:claude`: baterías contra Claude real con informe en `docs/RESULTADOS_BATERIAS_CLAUDE.md`; con `-- --local`, informe del respaldo en `docs/RESULTADOS_BATERIAS_LOCAL.md`.
+- `npm run rendimiento`: prueba de carga de RNF-14.
+
+### Lo que NO se pudo verificar (pendiente del dueño del producto)
+
+- **Claude real (RNF-04, RNF-05 con modelo):** falta `ANTHROPIC_API_KEY`. Ejecutar `npm run baterias:claude` y revisar a mano las 12 reescrituras (D-30).
+- **Ensayos en vivo con una persona (RNF-13)** y revisión con lector de pantalla NVDA (RNF-09 manual).
+- **Baterías independientes:** todas las baterías y reglas las escribió la misma sesión. El 100 % del respaldo local puede estar inflado; el panel sintético y testers reales deben aportar frases nuevas.
+- **Puerta de salida del piloto** (Etapa 5 §7.1): líneas de ayuda verificadas, contacto del responsable, revisión jurídica, retención del proveedor, visto bueno institucional.
+- **Publicación en Render:** sigue la guía `docs/DESPLIEGUE_RENDER.md` (requiere tus cuentas).
+
+**Colchón usado:** las funciones recuperadas (≈ 2,5 h estimadas). Construcción del MVP completa: 37 + 7 RF del alcance, incluidos los 3 recuperados.

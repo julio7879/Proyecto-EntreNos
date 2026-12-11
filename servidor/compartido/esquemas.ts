@@ -58,6 +58,7 @@ export const EsquemaPublicar = z.object({
   foroId: z.string().min(1),
   padreId: z.string().min(1).optional(),
   texto: z.string().trim().min(TEXTO_MIN).max(TEXTO_MAX),
+  preferencia: z.enum(["todo", "solo_reacciones", "solo_lectura"]).optional(),
   confirmacion: z.enum(["usar_sugerencia", "publicar_con_aviso"]).optional(),
   idSugerencia: z.string().optional(),
 });
@@ -100,8 +101,18 @@ export type RespuestaPublica = {
   reacciones: ReaccionesPublicas;
 };
 
+export const PREFERENCIAS = ["todo", "solo_reacciones", "solo_lectura"] as const;
+export type Preferencia = (typeof PREFERENCIAS)[number];
+export const NOMBRES_PREFERENCIA: Record<Preferencia, string> = {
+  todo: "Respuestas y apoyo",
+  solo_reacciones: "Solo gestos de apoyo",
+  solo_lectura: "Solo quiero que me lean",
+};
+export const EsquemaPreferencia = z.object({ preferencia: z.enum(PREFERENCIAS) });
+
 export type HistoriaPublica = RespuestaPublica & {
   esEjemplo: boolean;
+  preferencia: Preferencia;
   respuestas: RespuestaPublica[];
   puedeResponder: boolean;
   puedeReaccionar: boolean;

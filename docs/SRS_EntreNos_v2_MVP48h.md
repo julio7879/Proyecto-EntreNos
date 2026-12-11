@@ -695,3 +695,5 @@ Característica: Novedades en el inicio (RF-45, RN-08)
 | **Total** | | | | **5,5** |
 
 **POST-MVP derivado:** transmisión en vivo, rol «entidad patrocinadora» con cuenta propia, preguntas anónimas previas al ponente, recordatorios de eventos.
+
+> **Recuperación en J7 (aplicación de D-38):** con el colchón sin usar, RF-06 (check-in de ánimo), RF-11 (preferencia de interacción) y RF-23 (aviso fijo en Prevención del suicidio) se construyeron en J7 como QUICK-WIN. G-22 vuelve a estar activo. Ver `docs/DIARIO_EJECUCION.md`, J7.

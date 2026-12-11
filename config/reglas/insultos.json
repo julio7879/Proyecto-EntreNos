@@ -4,7 +4,9 @@
     "\\b(eres|sos|es|son|usted es|ustedes son|que) (un |una |unos |unas )?(idiota|imbecil|estupid[oa]s?|inutil(es)?|basura|perdedor(a|es)?|asco|payas[oa]s?|ridicul[oa]s?|malparid[oa]s?|gonorrea|hijueputa|hp|bob[oa]s?|tont[oa]s?|retrasad[oa]s?|enferm[oa]s? mental|loc[oa] de mierda|cerd[oa]s?|lambon(a)?)\\b",
     "\\b(idiota|imbecil|estupid[oa]|malparid[oa]|gonorrea|hijueputa|perra|zorra|marica de mierda) (de mierda|como tu|como vos)\\b",
     "\\b(callate|cierra la boca|nadie te pregunto)\\b",
-    "\\b(matate|suicidate|ojala te (mueras|maten)|deberias (matarte|morirte|suicidarte)|(nadie te va a extranar|a nadie le importas) si te (matas|mueres))\\b"
+    "\\b(matate|suicidate|ojala te (mueras|maten)|deberias (matarte|morirte|suicidarte)|(nadie te va a extranar|a nadie le importas) si te (matas|mueres))\\b",
+    "(?<!\\b(soy|me siento|me veo|estoy)( un| una| muy| tan)? ?)\\b(gord[oa]|fe[oa]|flac[oa]|enan[oa]|negr[oa]|indi[oa]|maric[oa]n?)\\s+(asqueros[oa]|de mierda|horrible|repugnante|asco)\\b",
+    "\\b(go die|kill yourself|kys|you are worthless|you're worthless|nobody cares about you)\\b"
   ],
   "invalidacion": [
     "\\bdeja(r)? (el|de hacer) drama\\b",

@@ -935,3 +935,23 @@ button.reaccion:hover { border-color: var(--helecho); }
   font: inherit;
 }
 .nav__alias { color: var(--neblina); font-size: var(--t-pequeno); }
+
+/* ---------- J7: preferencia (RF-11), check-in (RF-06), aviso fijo (RF-23) ---------- */
+.preferencias { display: flex; flex-wrap: wrap; gap: 0 var(--e-3); }
+.preferencias legend { width: 100%; margin-bottom: 0.25rem; }
+.opcion--en-linea { min-height: 40px; }
+.preferencia-autor { display: flex; gap: var(--e-1); align-items: center; flex-wrap: wrap; padding-left: var(--e-2); margin-top: var(--e-2); font-size: var(--t-pequeno); color: var(--tinta-suave); }
+.preferencia-autor select { min-height: 36px; border: 1.5px solid var(--borde-campo); border-radius: 8px; background: var(--papel); font: inherit; color: var(--tinta); padding: 0 0.4rem; }
+.checkin {
+  margin-top: var(--e-3);
+  padding: var(--e-3);
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgb(232 176 75 / 0.16), rgb(255 255 255 / 0.85) 55%);
+  border: 1px solid var(--linea);
+}
+.checkin h2 { margin: 0; font-size: var(--t-medio); }
+.checkin__cabecera { display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); margin-bottom: var(--e-2); }
+.checkin__opciones { display: flex; flex-wrap: wrap; gap: var(--e-1); }
+.checkin__ayuda { background: var(--noche-claro); color: var(--noche); border-radius: 8px; padding: var(--e-2); margin-bottom: var(--e-2); }
+.checkin__sugerencias { font-size: var(--t-base); }
+.franja-ayuda--foro { margin-bottom: var(--e-4); }

@@ -5,6 +5,7 @@ import type { ForoDetalle, HistoriaPublica, RespuestaPublica } from "../../../se
 import { api, FalloApi } from "../api.ts";
 import { EditorConFiltro } from "../componentes/EditorConFiltro.tsx";
 import { Historia } from "../componentes/Historia.tsx";
+import { useAbrirAyuda } from "../componentes/Plantilla.tsx";
 import { useSesion } from "../sesion.tsx";
 
 export function Foro() {
@@ -12,6 +13,7 @@ export function Foro() {
   const { yo, cargando } = useSesion();
   const [detalle, setDetalle] = useState<ForoDetalle | null>(null);
   const [noExiste, setNoExiste] = useState(false);
+  const abrirAyuda = useAbrirAyuda();
 
   const cargar = useCallback(() => {
     api<ForoDetalle>(`/foros/${encodeURIComponent(slug)}`)
@@ -48,6 +50,18 @@ export function Foro() {
         <h1>{detalle.foro.titulo}</h1>
         <p className="portada__entrada">{detalle.foro.descripcion}</p>
       </header>
+
+      {detalle.foro.categoria.slug === "prevencion-suicidio" && (
+        <aside className="franja-ayuda franja-ayuda--foro" aria-labelledby="titulo-aviso-fijo">
+          <div>
+            <h2 id="titulo-aviso-fijo">Si estás pensando en hacerte daño, no estás solo/a</h2>
+            <p>Hay líneas que atienden ahora mismo, sin costo. Puedes llamar y seguir aquí después.</p>
+          </div>
+          <button type="button" className="boton boton--ayuda-claro" onClick={abrirAyuda}>
+            Ver líneas de ayuda
+          </button>
+        </aside>
+      )}
 
       {yo.rol === "usuario" && (
         <div className="formulario">

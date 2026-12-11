@@ -11,7 +11,7 @@ export function ListaLineas({ lineas }: { lineas: LineaAyudaPublica[] }) {
             <span className="linea__detalle">Horario: {l.horario}</span>
             {!l.verificada && <span className="linea__pendiente">Pendiente de verificar</span>}
           </span>
-          <a className="boton" href={`tel:${l.marcacion}`} aria-label={`Llamar a ${l.nombre}`}>
+          <a className="boton" href={`tel:${l.marcacion}`}>
             Llamar al {l.numero}
           </a>
         </li>

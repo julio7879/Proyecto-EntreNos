@@ -26,6 +26,7 @@
     "servidor",
     "cliente/src",
     "pruebas",
-    "*.ts"
+    "*.ts",
+    "scripts"
   ]
 }

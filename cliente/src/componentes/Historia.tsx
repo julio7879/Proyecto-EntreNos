@@ -4,6 +4,9 @@
 import { useId, useState } from "react";
 import {
   MOTIVOS_REPORTE,
+  NOMBRES_PREFERENCIA,
+  PREFERENCIAS,
+  type Preferencia,
   NOMBRES_MOTIVO,
   NOMBRES_REACCION,
   TIPOS_REACCION,
@@ -107,6 +110,30 @@ function Reportar({ publicacionId }: { publicacionId: string }) {
   );
 }
 
+function CambiarPreferencia({ id, actual, alCambiar }: { id: string; actual: Preferencia; alCambiar: (p: Preferencia) => void }) {
+  const idCampo = useId();
+  return (
+    <div className="preferencia-autor">
+      <label htmlFor={idCampo}>Qué recibe tu historia</label>
+      <select
+        id={idCampo}
+        value={actual}
+        onChange={async (e) => {
+          const p = e.target.value as Preferencia;
+          const r = await api<{ preferencia: Preferencia }>(`/publicaciones/${id}/preferencia`, { metodo: "PATCH", cuerpo: { preferencia: p } }).catch(() => null);
+          if (r) alCambiar(r.preferencia);
+        }}
+      >
+        {PREFERENCIAS.map((p) => (
+          <option key={p} value={p}>
+            {NOMBRES_PREFERENCIA[p]}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function Autor({ p }: { p: RespuestaPublica }) {
   return (
     <span>
@@ -171,7 +198,13 @@ type Props = {
   alCambiarReacciones: (id: string, rx: ReaccionesPublicas) => void;
 };
 
-export function Historia({ historia, foroId, alResponder, alCambiarReacciones }: Props) {
+export function Historia({ historia: inicial, foroId, alResponder, alCambiarReacciones }: Props) {
+  const [preferencia, setPreferencia] = useState(inicial.preferencia);
+  const historia: HistoriaPublica = {
+    ...inicial,
+    preferencia,
+    puedeResponder: inicial.esMia ? !inicial.sensible && preferencia === "todo" && inicial.estado === "visible" : inicial.puedeResponder,
+  };
   // Quien la escribió la ve abierta; el resto decide si la abre (RF-21).
   const [abierta, setAbierta] = useState(!historia.sensible || historia.esMia);
   const [respondiendo, setRespondiendo] = useState(false);
@@ -220,7 +253,14 @@ export function Historia({ historia, foroId, alResponder, alCambiarReacciones }:
         </div>
       )}
 
-      {visible && abierta && historia.sensible && !historia.puedeResponder && (
+      {visible && abierta && !historia.esMia && historia.preferencia === "solo_lectura" && (
+        <p className="ayuda-campo historia__nota">Quien la escribió solo quiere que la lean. Gracias por leer con cuidado.</p>
+      )}
+      {visible && abierta && !historia.esMia && historia.preferencia === "solo_reacciones" && (
+        <p className="ayuda-campo historia__nota">Quien la escribió prefiere recibir solo gestos de apoyo.</p>
+      )}
+      {visible && historia.esMia && <CambiarPreferencia id={historia.id} actual={preferencia} alCambiar={setPreferencia} />}
+      {visible && abierta && historia.sensible && historia.preferencia === "todo" && !historia.puedeResponder && (
         <p className="ayuda-campo historia__nota">Para cuidar a quien la escribió, esta historia solo recibe gestos de apoyo y respuestas de psicólogos verificados.</p>
       )}
 

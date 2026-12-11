@@ -24,6 +24,12 @@ Requisitos: Node.js 22 LTS.
 | `npm run typecheck` | Comprobación de tipos |
 | `npm run build` y `npm start` | Compila la interfaz y la sirve desde el mismo proceso (modo producción) |
 | `npm run sembrar` | Siembra la base (se puede repetir sin duplicar) |
+| `npm run baterias:claude` | Baterías del filtro contra Claude real y latencia (consume tokens); `-- --local` solo con el respaldo local |
+| `npm run rendimiento` | 20 usuarios simultáneos; p95 de las lecturas (RNF-14) |
+
+## Demo
+
+Guion de 15 minutos con textos exactos y preparación: [`docs/GUION_DEMO.md`](docs/GUION_DEMO.md).
 
 ## Publicar para testers
 
