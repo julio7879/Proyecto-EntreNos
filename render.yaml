@@ -18,6 +18,8 @@ services:
         sync: false
       - key: ADMIN_CONTRASENA
         sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: ANTHROPIC_API_KEY

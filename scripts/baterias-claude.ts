@@ -14,17 +14,27 @@ import reescritura from "../pruebas/baterias/reescritura.json" with { type: "jso
 const soloLocal = process.argv.includes("--local");
 const clasificador = soloLocal ? null : await clasificadorDesdeEntorno();
 if (!soloLocal && !clasificador) {
-  console.error("Falta GEMINI_API_KEY o ANTHROPIC_API_KEY. Usa --local para correr solo el respaldo local.");
+  console.error("Falta DEEPSEEK_API_KEY, GEMINI_API_KEY o ANTHROPIC_API_KEY. Usa --local para correr solo el respaldo local.");
   process.exit(1);
 }
 // Caché desactivada (vigencia 0) para medir cada llamada.
 const filtro = new Filtro(clasificador, () => new Date(), 0);
 
+// La capa gratuita limita las peticiones por minuto: con --pausa=ms se espacian las llamadas (por defecto 4200 ms con IA).
+const argPausa = process.argv.find((a) => a.startsWith("--pausa="));
+const pausaMs = argPausa ? Number(argPausa.split("=")[1]) : soloLocal ? 0 : process.env.DEEPSEEK_API_KEY ? 300 : 4200;
 const tiempos: number[] = [];
+let errores = 0;
+const avisoOriginal = console.warn;
+console.warn = (...a: unknown[]) => {
+  if (String(a[0]).includes("no disponible")) errores++;
+  avisoOriginal(...a);
+};
 async function clasificar(texto: string) {
   const inicio = performance.now();
   const r = await filtro.analizar(texto);
   tiempos.push(performance.now() - inicio);
+  if (pausaMs) await new Promise((ok) => setTimeout(ok, pausaMs));
   return r;
 }
 const percentil = (xs: number[], p: number) => {
@@ -34,7 +44,7 @@ const percentil = (xs: number[], p: number) => {
 
 const lineas: string[] = [];
 const fecha = new Date().toISOString();
-lineas.push(`# Resultados de las baterías del filtro`, "", `- Fecha: ${fecha}`, `- Modo: ${soloLocal ? "solo respaldo local" : "clasificador principal (" + (process.env.PROVEEDOR_IA || (process.env.GEMINI_API_KEY ? "gemini" : "claude")) + ") + respaldo local"}`, "");
+lineas.push(`# Resultados de las baterías del filtro`, "", `- Fecha: ${fecha}`, `- Modo: ${soloLocal ? "solo respaldo local" : "clasificador principal (" + (process.env.PROVEEDOR_IA || (process.env.DEEPSEEK_API_KEY ? "deepseek" : process.env.GEMINI_API_KEY ? "gemini" : "claude")) + ") + respaldo local"}`, "");
 
 // Crisis (RNF-07 cuando es local; con Claude, la combinación)
 let detectadas = 0;
@@ -69,7 +79,7 @@ for (const c of reescritura) {
 }
 
 // Latencia (RNF-05)
-lineas.push("", "## Latencia del filtro (RNF-05)", "", `- Llamadas: ${tiempos.length}`, `- p50: ${percentil(tiempos, 50).toFixed(0)} ms`, `- p95: ${percentil(tiempos, 95).toFixed(0)} ms (meta ≤ 4000 ms)`, `- máximo: ${Math.max(...tiempos).toFixed(0)} ms`);
+lineas.push("", "## Latencia del filtro (RNF-05)", "", `- Llamadas: ${tiempos.length}`, `- p50: ${percentil(tiempos, 50).toFixed(0)} ms`, `- p95: ${percentil(tiempos, 95).toFixed(0)} ms (meta ≤ 4000 ms)`, `- máximo: ${Math.max(...tiempos).toFixed(0)} ms`, `- Llamadas al proveedor que fallaron (decidió el respaldo): ${errores}`);
 
 const destino = path.join(RAIZ, "docs", soloLocal ? "RESULTADOS_BATERIAS_LOCAL.md" : "RESULTADOS_BATERIAS_IA.md");
 writeFileSync(destino, lineas.join("\n") + "\n");

@@ -98,6 +98,8 @@ export type RespuestaPublica = {
   estado: EstadoPublicacion;
   esMia: boolean;
   esPsicologo: boolean;
+  /** Se publicó usando la sugerencia del filtro: se marca como redactada con ayuda de IA (D-56). */
+  reescrita: boolean;
   reacciones: ReaccionesPublicas;
 };
 

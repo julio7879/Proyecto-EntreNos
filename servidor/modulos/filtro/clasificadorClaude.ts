@@ -40,16 +40,22 @@ export function crearClasificadorClaude(cliente = new Anthropic({ timeout: ESPER
   };
 }
 
-/** Elige el proveedor (D-54): PROVEEDOR_IA=gemini|claude|ninguno; si no se indica, el que tenga clave. */
+/** Elige el proveedor (D-54, D-56): PROVEEDOR_IA=deepseek|gemini|claude|ninguno; si no se indica, el primero que tenga clave en ese orden. */
 export async function clasificadorDesdeEntorno(): Promise<Clasificador | null> {
   const pedido = (process.env.PROVEEDOR_IA ?? "").toLowerCase();
+  const hayDeepSeek = Boolean(process.env.DEEPSEEK_API_KEY);
   const hayGemini = Boolean(process.env.GEMINI_API_KEY);
   const hayClaude = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
   if (pedido === "ninguno") {
     console.warn("[filtro] PROVEEDOR_IA=ninguno: se usará solo el respaldo local.");
     return null;
   }
-  if ((pedido === "gemini" || (!pedido && hayGemini)) && hayGemini) {
+  if ((pedido === "deepseek" || !pedido) && hayDeepSeek) {
+    const { crearClasificadorDeepSeek, MODELO_DEEPSEEK } = await import("./clasificadorDeepSeek.ts");
+    console.warn(`[filtro] Clasificador principal: DeepSeek (${MODELO_DEEPSEEK}). Solo demo y pruebas con textos de ejemplo (D-56); las cuentas 14–17 usan el respaldo local.`);
+    return crearClasificadorDeepSeek(process.env.DEEPSEEK_API_KEY!);
+  }
+  if ((pedido === "gemini" || !pedido) && hayGemini) {
     const { crearClasificadorGemini, MODELO_GEMINI } = await import("./clasificadorGemini.ts");
     console.warn(`[filtro] Clasificador principal: Gemini (${MODELO_GEMINI}). Capa gratuita solo para demo y pruebas (D-54); las cuentas 14–17 usan el respaldo local (D-55).`);
     return crearClasificadorGemini(process.env.GEMINI_API_KEY!);

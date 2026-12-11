@@ -955,3 +955,4 @@ button.reaccion:hover { border-color: var(--helecho); }
 .checkin__ayuda { background: var(--noche-claro); color: var(--noche); border-radius: 8px; padding: var(--e-2); margin-bottom: var(--e-2); }
 .checkin__sugerencias { font-size: var(--t-base); }
 .franja-ayuda--foro { margin-bottom: var(--e-4); }
+.marca-ia { padding-left: var(--e-2); margin: 0.35rem 0 0; font-size: var(--t-pequeno); color: var(--tinta-suave); font-style: italic; }

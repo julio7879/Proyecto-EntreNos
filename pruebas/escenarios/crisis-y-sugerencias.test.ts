@@ -20,6 +20,7 @@ describe("Sugerencia de reescritura (RF-14, RN-06)", () => {
     const filas = e.ctx.bd.select().from(publicaciones).all();
     expect(filas).toHaveLength(1);
     expect(filas[0]).toMatchObject({ contenido: "No creo que eso ayude, y me gustaría explicar por qué.", reescrita: true });
+    expect(r2.body.historia.reescrita).toBe(true); // se muestra «Redactado con ayuda de IA» (D-56)
   });
 
   it("G-08: mientras no se decida, nada se publica y el texto original no se toca", async () => {

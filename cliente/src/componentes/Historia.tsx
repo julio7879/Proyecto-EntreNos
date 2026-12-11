@@ -171,6 +171,7 @@ function Respuesta({
       ) : abierta ? (
         <>
           <p className="respuesta-item__texto">{r.contenido}</p>
+          {r.reescrita && <p className="marca-ia">Redactado con ayuda de IA</p>}
           {r.esPsicologo && <p className="leyenda-psicologo">Orientación general, no es una consulta clínica.</p>}
         </>
       ) : (
@@ -224,7 +225,10 @@ export function Historia({ historia: inicial, foroId, alResponder, alCambiarReac
       {!visible ? (
         <ContenidoOculto estado={historia.estado} />
       ) : abierta ? (
-        <p className="historia__texto">{historia.contenido}</p>
+        <>
+          <p className="historia__texto">{historia.contenido}</p>
+          {historia.reescrita && <p className="marca-ia">Redactado con ayuda de IA</p>}
+        </>
       ) : (
         <div className="historia__plegada">
           <p>Esta historia habla de un momento muy difícil.</p>

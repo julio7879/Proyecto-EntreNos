@@ -60,7 +60,8 @@ export function crearClasificadorGemini(apiKey: string): Clasificador {
         return interpretarRespuestaGemini(respuesta.text);
       } catch (e) {
         // Tiempo agotado, bloqueo por seguridad (HTTP 400), cuota o credenciales: decide el respaldo local.
-        console.warn("[filtro] Gemini no disponible:", e instanceof Error ? e.name : "desconocido");
+        const estado = (e as { status?: number }).status;
+        console.warn("[filtro] Gemini no disponible:", e instanceof Error ? e.name : "desconocido", estado ?? "");
         return null;
       }
     },

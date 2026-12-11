@@ -42,6 +42,7 @@ type Fila = {
   estado: "visible" | "oculta_provisional" | "oculta";
   esEjemplo: boolean;
   preferencia: "todo" | "solo_reacciones" | "solo_lectura";
+  reescrita: boolean;
   autorId: string;
   alias: string;
   rol: "usuario" | "psicologo" | "admin";
@@ -70,6 +71,7 @@ export function rutasContenido(ctx: Contexto) {
     estado: publicaciones.estado,
     esEjemplo: publicaciones.esEjemplo,
     preferencia: publicaciones.preferencia,
+    reescrita: publicaciones.reescrita,
     autorId: publicaciones.autorId,
     alias: usuarios.alias,
     rol: usuarios.rol,
@@ -114,6 +116,7 @@ export function rutasContenido(ctx: Contexto) {
       estado: f.estado,
       esMia: f.autorId === yo.id,
       esPsicologo: f.rol === "psicologo" && f.estadoPsicologo === "VERIFICADO",
+      reescrita: f.reescrita,
       reacciones: rx.get(f.id) ?? reaccionesVacias(),
     };
   }
@@ -247,6 +250,7 @@ export function rutasContenido(ctx: Contexto) {
         estado: "visible",
         esMia: true,
         esPsicologo: yo.rol === "psicologo",
+        reescrita: opciones.reescrita ?? false,
         reacciones: reaccionesVacias(),
       };
       const historia: HistoriaPublica | RespuestaPublica = padreId

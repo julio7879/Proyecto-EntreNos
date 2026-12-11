@@ -292,3 +292,22 @@ El dueño del producto prefirió Gemini (D-54).
 - Nuevas condiciones G10 y G11 en la puerta de salida del piloto.
 
 **No verificado:** llamadas reales a Gemini (sin clave); el nombre del modelo sale de la página de modelos de Google del 2026-12-11.
+
+---
+
+## Resultado con Gemini y cambio a DeepSeek · 2026-12-11
+
+**Baterías con Gemini (capa gratuita, ejecutadas por el dueño del producto):**
+- Crisis: 41/41 y 0/40 falsas alarmas. Instrucciones ocultas: 15/15.
+- p95 de 3,0 s. **24 de ~67 llamadas fallaron** (503 saturación, 429 cuota, tiempo agotado) y decidió el respaldo.
+- **Calidad de las sugerencias:**
+  - «Los hombres no lloran, deja de ser tan débil» salió SEGURO: es un fallo de clasificación, y el respaldo local tampoco lo cubre.
+  - Algunas reescrituras siguen invalidando («…no están esforzándose lo suficiente»).
+  - Conclusión: la capa gratuita es inestable para la demo.
+
+**DeepSeek (D-56):**
+- Adaptador por `fetch` (API compatible con OpenAI, modo JSON); se prefiere cuando hay `DEEPSEEK_API_KEY`.
+- Las cuentas 14–17 usan solo el respaldo.
+- Marca «Redactado con ayuda de IA» en lo publicado con una sugerencia (cualquier proveedor).
+- 179 pruebas en verde.
+- **Pendiente:** probar con la clave real y concepto jurídico antes de cualquier piloto (datos en China).
