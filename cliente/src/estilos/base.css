@@ -761,3 +761,55 @@ body {
 .acciones--columna .boton { justify-content: flex-start; }
 .etiqueta--cuidado { display: inline-block; margin: 0 0 var(--e-1) var(--e-2); }
 .historia__acciones { padding-left: var(--e-2); margin-top: var(--e-1); }
+
+/* ---------- J4: reacciones, respuestas, reportes, moderación, admin ---------- */
+.historia__pie { display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); flex-wrap: wrap; margin-top: var(--e-2); }
+.historia__pie .acciones { gap: var(--e-1); }
+.reaccion { cursor: default; }
+button.reaccion { cursor: pointer; }
+button.reaccion:hover { border-color: var(--helecho); }
+.boton--discreto { color: var(--tinta-suave); font-size: var(--t-pequeno); }
+.reportar { display: flex; gap: var(--e-1); align-items: center; flex-wrap: wrap; font-size: var(--t-pequeno); }
+.reportar select, .campo-corto {
+  min-height: 40px;
+  padding: 0 var(--e-1);
+  border: 1.5px solid var(--borde-campo);
+  border-radius: 8px;
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+}
+.historia__oculta { padding-left: var(--e-2); color: var(--tinta-suave); font-style: italic; }
+.historia__nota { padding-left: var(--e-2); margin-top: var(--e-2); }
+.insignia {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 6px;
+  background: var(--helecho);
+  color: var(--neblina);
+  font-size: var(--t-pequeno);
+  font-weight: 600;
+}
+.leyenda-psicologo { font-size: var(--t-pequeno); color: var(--tinta-suave); font-style: italic; margin: 0.25rem 0 0; }
+.respuestas { margin: var(--e-3) 0 0 var(--e-2); padding-left: var(--e-3); border-left: 2px solid var(--musgo); }
+.respuestas__lista { list-style: none; padding: 0; margin: 0 0 var(--e-2); display: grid; gap: var(--e-3); }
+.respuestas__lista li + li { margin-top: 0; }
+.respuesta-item .historia__meta { padding-left: 0; margin-bottom: 0.35rem; }
+.respuesta-item__texto { font-family: var(--serif); white-space: pre-wrap; margin: 0; }
+.respuesta-item .reacciones, .respuesta-item .historia__plegada { padding-left: 0; }
+.respuestas .editor textarea { min-height: 5rem; font-size: var(--t-base); }
+.elemento-cola__datos { display: flex; gap: var(--e-2); align-items: center; flex-wrap: wrap; padding-left: var(--e-2); margin-bottom: var(--e-2); font-size: var(--t-pequeno); }
+.tabla-envoltura { overflow-x: auto; background: rgb(255 255 255 / 0.86); border-radius: 8px; border: 1px solid var(--linea); }
+.tabla { width: 100%; border-collapse: collapse; font-size: var(--t-pequeno); }
+.tabla th, .tabla td { text-align: left; padding: 0.75rem var(--e-2); border-bottom: 1px solid var(--linea); vertical-align: top; }
+.tabla thead th { font-family: var(--sans); background: var(--musgo); }
+.lista-moderadores { list-style: none; padding: 0; margin: 0; }
+.lista-moderadores li + li { margin-top: 0; }
+
+/* En pantallas estrechas el menú se parte en varias líneas: la cabecera deja de ser fija
+   para no tapar el contenido. */
+@media (max-width: 760px) {
+  .cabecera { position: relative; }
+  .nav { gap: var(--e-1) var(--e-3); }
+}

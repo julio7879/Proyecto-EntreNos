@@ -24,6 +24,14 @@ const EsquemaParametros = z.object({
     inactividadMinutos: z.number().int().positive(),
     recordarDias: z.number().int().positive(),
   }),
+  moderacion: z.object({ umbralReportes: z.number().int().min(1) }),
+  limites: z.object({
+    publicacionesPorHora: z.number().int().positive(),
+    analisisPorHora: z.number().int().positive(),
+    registrosPorHoraPorOrigen: z.number().int().positive(),
+    reportesPorDia: z.number().int().positive(),
+    intentosFallidosPorCuartoDeHora: z.number().int().positive(),
+  }),
   lineasAyuda: z.array(EsquemaLinea).min(1),
 });
 export type Parametros = z.infer<typeof EsquemaParametros>;

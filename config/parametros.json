@@ -1,6 +1,19 @@
 {
   "_nota": "Parámetros configurables (RN-19, D-26). Cambiarlos no exige tocar el código: edita y reinicia. Las líneas con verificadaEn = null están PENDIENTES DE VERIFICAR y no deben mostrarse a personas reales (puerta G1 del piloto).",
-  "sesion": { "inactividadMinutos": 30, "recordarDias": 30 },
+  "sesion": {
+    "inactividadMinutos": 30,
+    "recordarDias": 30
+  },
+  "moderacion": {
+    "umbralReportes": 3
+  },
+  "limites": {
+    "publicacionesPorHora": 10,
+    "analisisPorHora": 30,
+    "registrosPorHoraPorOrigen": 5,
+    "reportesPorDia": 10,
+    "intentosFallidosPorCuartoDeHora": 5
+  },
   "lineasAyuda": [
     {
       "id": "linea-106",
@@ -9,7 +22,10 @@
       "numero": "106",
       "marcacion": "106",
       "horario": "Por verificar",
-      "rangos": ["general", "juvenil"],
+      "rangos": [
+        "general",
+        "juvenil"
+      ],
       "verificadaEn": null,
       "fuente": null
     },
@@ -20,7 +36,9 @@
       "numero": "192 opción 4",
       "marcacion": "192",
       "horario": "Por verificar",
-      "rangos": ["general"],
+      "rangos": [
+        "general"
+      ],
       "verificadaEn": null,
       "fuente": null
     },
@@ -31,7 +49,9 @@
       "numero": "141",
       "marcacion": "141",
       "horario": "Por verificar",
-      "rangos": ["juvenil"],
+      "rangos": [
+        "juvenil"
+      ],
       "verificadaEn": null,
       "fuente": null
     },
@@ -42,7 +62,10 @@
       "numero": "123",
       "marcacion": "123",
       "horario": "Por verificar",
-      "rangos": ["general", "juvenil"],
+      "rangos": [
+        "general",
+        "juvenil"
+      ],
       "verificadaEn": null,
       "fuente": null
     }

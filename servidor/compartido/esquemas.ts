@@ -31,7 +31,9 @@ export type Yo = {
   alias: string;
   rol: "usuario" | "psicologo" | "admin";
   rangoEdad: "14_17" | "18_mas" | null;
-};
+  /** Ids de los foros que modera (RN-13). */
+  forosModerados: string[];
+}
 
 export type LineaAyudaPublica = {
   id: string;
@@ -52,22 +54,55 @@ export const TEXTO_MAX = 2000;
 
 export const EsquemaPublicar = z.object({
   foroId: z.string().min(1),
+  padreId: z.string().min(1).optional(),
   texto: z.string().trim().min(TEXTO_MIN).max(TEXTO_MAX),
   confirmacion: z.enum(["usar_sugerencia", "publicar_con_aviso"]).optional(),
   idSugerencia: z.string().optional(),
 });
 
+export const TIPOS_REACCION = ["me_identifico", "te_apoyo", "gracias"] as const;
+export type TipoReaccion = (typeof TIPOS_REACCION)[number];
+export const NOMBRES_REACCION: Record<TipoReaccion, string> = {
+  me_identifico: "Me identifico",
+  te_apoyo: "Te apoyo",
+  gracias: "Gracias por compartir",
+};
+
+export const MOTIVOS_REPORTE = ["falta_de_respeto", "datos_de_otra_persona", "spam", "riesgo", "otro"] as const;
+export type MotivoReporte = (typeof MOTIVOS_REPORTE)[number];
+export const NOMBRES_MOTIVO: Record<MotivoReporte, string> = {
+  falta_de_respeto: "Falta de respeto",
+  datos_de_otra_persona: "Datos de otra persona",
+  spam: "Spam",
+  riesgo: "Riesgo para alguien",
+  otro: "Otro",
+};
+export const EsquemaReporte = z.object({ motivo: z.enum(MOTIVOS_REPORTE) });
+
 export type ForoResumen = { id: string; slug: string; titulo: string; descripcion: string; historias: number };
 export type CategoriaConForos = { id: string; slug: string; nombre: string; descripcion: string; foros: ForoResumen[] };
 
-export type HistoriaPublica = {
+export type EstadoPublicacion = "visible" | "oculta_provisional" | "oculta";
+export type ReaccionesPublicas = Record<TipoReaccion, { total: number; mia: boolean }>;
+
+export type RespuestaPublica = {
   id: string;
   alias: string;
+  /** Vacío si el contenido no está visible. */
   contenido: string;
   creadoEn: string;
   sensible: boolean;
-  esEjemplo: boolean;
+  estado: EstadoPublicacion;
   esMia: boolean;
+  esPsicologo: boolean;
+  reacciones: ReaccionesPublicas;
+};
+
+export type HistoriaPublica = RespuestaPublica & {
+  esEjemplo: boolean;
+  respuestas: RespuestaPublica[];
+  puedeResponder: boolean;
+  puedeReaccionar: boolean;
 };
 
 export type ForoDetalle = {
@@ -77,7 +112,7 @@ export type ForoDetalle = {
 };
 
 export type RespuestaPublicar =
-  | { estado: "publicada"; historia: HistoriaPublica }
+  | { estado: "publicada"; historia: HistoriaPublica | RespuestaPublica; padreId: string | null }
   | { estado: "requiere_decision"; motivo: string; sugerencia: string | null; idSugerencia: string | null }
   | { estado: "datos_identificables"; tipos: string[] }
   | { estado: "crisis"; lineas: LineasAyuda };
@@ -85,3 +120,22 @@ export type RespuestaPublicar =
 // ---------- Solo para mí (RF-20) ----------
 export const EsquemaTextoPrivado = z.object({ contenido: z.string().trim().min(1).max(TEXTO_MAX) });
 export type TextoPrivado = { id: string; contenido: string; creadoEn: string; actualizadoEn: string };
+
+// ---------- Moderación (RF-26, RF-27) ----------
+export const EsquemaMotivoModeracion = z.object({ motivo: z.string().trim().min(10).max(255) });
+
+export type ElementoCola = {
+  id: string;
+  foro: { id: string; titulo: string };
+  alias: string;
+  contenido: string;
+  esRespuesta: boolean;
+  sensible: boolean;
+  estado: EstadoPublicacion;
+  creadoEn: string;
+  reportes: number;
+  motivos: Partial<Record<MotivoReporte, number>>;
+  puedoModerar: boolean;
+};
+
+export type ForoConModeradores = { id: string; slug: string; titulo: string; categoria: string; moderadores: string[] };

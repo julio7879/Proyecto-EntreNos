@@ -2,6 +2,7 @@
 import type { Bd } from "./db/conexion.ts";
 import type { Parametros } from "./config.ts";
 import type { Filtro } from "./modulos/filtro/filtro.ts";
+import type { Limitador } from "./middleware/limites.ts";
 
 export interface Contexto {
   bd: Bd;
@@ -9,4 +10,6 @@ export interface Contexto {
   ahora: () => Date;
   produccion: boolean;
   filtro: Filtro;
+  /** Lo crea crearApp si no viene dado. */
+  limitador?: Limitador;
 }

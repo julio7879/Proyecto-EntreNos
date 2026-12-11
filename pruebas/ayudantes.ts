@@ -79,3 +79,16 @@ export async function agenteConCuenta(entorno: ReturnType<typeof crearEntorno>, 
   await a.post("/api/registro").send(registroValido(alias)).expect(201);
   return a;
 }
+
+/** Crea una cuenta de administrador directamente en la base y devuelve un agente con su sesión. */
+export async function agenteAdmin(entorno: ReturnType<typeof crearEntorno>, alias = "AdminPrueba") {
+  const { hash } = await import("@node-rs/argon2");
+  const { usuarios } = await import("../servidor/db/esquema.ts");
+  entorno.ctx.bd
+    .insert(usuarios)
+    .values({ id: randomUUID(), alias, aliasClave: alias.toLowerCase(), hashContrasena: await hash("clave-admin-123"), rol: "admin" })
+    .run();
+  const a = entorno.agente();
+  await a.post("/api/sesion").send({ alias, contrasena: "clave-admin-123" }).expect(200);
+  return a;
+}

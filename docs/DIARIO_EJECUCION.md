@@ -120,3 +120,37 @@ Detección de datos identificables (RF-15), tarjeta completa de sugerencia con �
 Responder (RF-10), reacciones (RF-12), reportar y ocultamiento provisional (RF-24, RF-25), cola del moderador (RF-26), asignar moderadores (RF-27) y límites de uso (RF-35). En las historias sensibles las respuestas quedan restringidas a psicólogos verificados (RN-08) al construir RF-10.
 
 **Colchón restante:** 5,0 h (sin usar).
+
+---
+
+## J4 — Comunidad y moderación · 2026-12-11
+
+**Ejecución:** sesión asistida por IA (Claude Code). Horas de desarrollador: no aplica. Estimación del plan: 8 h.
+
+### Hecho
+
+| Tarea | RF | Estado | Evidencia |
+| :--- | :--- | :--- | :--- |
+| Responder (mismo filtro; sin respuestas anidadas; en historias sensibles solo psicólogos verificados) | RF-10 | ✔ | Pruebas de respuestas y de RN-08 |
+| Reacciones de apoyo: una de cada tipo por persona, se retiran con un segundo toque | RF-12 | ✔ | Prueba de reacciones |
+| Reportar con motivo (falta de respeto, datos de otra persona, spam, riesgo, otro) | RF-24 | ✔ | G-20 (5 reportes de una cuenta = 1) |
+| Ocultamiento provisional al recibir reportes de 3 cuentas distintas (umbral configurable) | RF-25 | ✔ | Prueba de umbral + evento de auditoría |
+| Cola del moderador plegada; ocultar y restaurar con motivo obligatorio de 10 caracteres o más | RF-26 | ✔ | G-18, G-19 y RN-13 (no modera lo propio) |
+| El admin asigna y revoca moderadores por foro | RF-27 | ✔ | Prueba + auditoría «moderador asignado» |
+| Límites de uso: 10 publicaciones y 30 análisis por hora, 5 cuentas por hora y conexión, 10 reportes al día, 5 intentos fallidos de entrar cada 15 min | RF-35 | ✔ | G-24, RT-12 |
+
+**Adelantado de J5:** insignia «Psicólogo/a verificado/a» y leyenda «Orientación general, no es una consulta clínica» en las respuestas (parte de RF-32). Falta el registro y la verificación de psicólogos.
+
+**Pruebas:** 85 en verde. **Recorrido en el navegador** con tres cuentas locales: el admin asigna a RobleLejano42 como moderador de «Días grises»; otra cuenta da «Te apoyo», responde y reporta; el moderador ve el reporte en su cola, plegado y sin poder actuar sobre su propia historia; el admin lo restaura con motivo y la cola queda vacía.
+
+### Hallazgos y correcciones
+
+1. **G-24 fallaba por el diseño de la prueba:** al adelantar el reloj 61 minutos la sesión vencía por inactividad (RF-05, correcto). La prueba ahora vuelve a entrar.
+2. **Cabecera fija en pantallas estrechas:** cuando el menú se parte en varias líneas, la cabecera tapaba media pantalla. Por debajo de 760 px deja de ser fija.
+3. **Refactor:** el editor con filtro (sugerencia, datos, crisis, «Solo para mí») es un componente único para historias y respuestas.
+
+### Pendiente para J5
+
+Restablecer la contraseña con la frase (RF-04), solicitud y verificación de psicólogos (RF-29, RF-30), directorio (RF-31), auditoría completa y su consulta (RF-33, RF-34), contenido de ejemplo (RF-36) y publicación en Render (T4).
+
+**Colchón restante:** 5,0 h (sin usar).

@@ -8,6 +8,8 @@ import { usuarios } from "../../db/esquema.ts";
 import { ErrorApi } from "../../errores.ts";
 import { EsquemaRegistro, EsquemaSesion, type Yo } from "../../compartido/esquemas.ts";
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
+import { HORA, mensajeIntentos, mensajeRegistros } from "../../middleware/limites.ts";
+import { forosModeradosDe } from "../comunidad/permisos.ts";
 import { lineasAyuda } from "../crisis/lineas.ts";
 import { claveAlias, problemaDeAlias, sugerirAlias } from "./alias.ts";
 import { generarFrase, normalizarFrase } from "./frase.ts";
@@ -18,6 +20,10 @@ const HUELLA_RELLENO = hash("relleno-para-igualar-tiempos");
 
 export function rutasIdentidad(ctx: Contexto) {
   const r = Router();
+  const limitador = ctx.limitador!;
+  const { limites } = ctx.parametros;
+  const CUARTO_DE_HORA = 15 * 60 * 1000;
+  const origen = (ip: string | undefined) => `origen:${ip ?? "desconocido"}`;
 
   const aliasOcupado = (alias: string) =>
     ctx.bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(alias))).get() !== undefined;
@@ -43,6 +49,8 @@ export function rutasIdentidad(ctx: Contexto) {
 
   r.post("/registro", async (req, res) => {
     const datos = EsquemaRegistro.parse(req.body);
+    const claveRegistro = `registro:${origen(req.ip)}`;
+    limitador.comprobar(claveRegistro, limites.registrosPorHoraPorOrigen, HORA, mensajeRegistros);
 
     if (datos.rangoEdad === "menos_de_14") {
       // RN-03: no se crea cuenta ni se guarda nada; se ofrecen las líneas juveniles.
@@ -97,19 +105,24 @@ export function rutasIdentidad(ctx: Contexto) {
       throw e;
     }
 
+    limitador.registrar(claveRegistro);
     ponerCookie(res, crearSesion(ctx, id, false));
     res.status(201).json({ alias: datos.alias.trim(), fraseRecuperacion: frase });
   });
 
   r.post("/sesion", async (req, res) => {
     const datos = EsquemaSesion.parse(req.body);
+    // Fuerza bruta: 5 intentos fallidos por alias y conexión cada 15 min (RT-12).
+    const claveIntentos = `sesion:${claveAlias(datos.alias)}:${origen(req.ip)}`;
+    limitador.comprobar(claveIntentos, limites.intentosFallidosPorCuartoDeHora, CUARTO_DE_HORA, mensajeIntentos);
     const u = ctx.bd.select().from(usuarios).where(eq(usuarios.aliasClave, claveAlias(datos.alias))).get();
     const valida = await verify(u?.hashContrasena ?? (await HUELLA_RELLENO), datos.contrasena);
     if (!u || !valida) {
+      limitador.registrar(claveIntentos);
       throw new ErrorApi(401, "CREDENCIALES", "El alias o la contraseña no coinciden.");
     }
     ponerCookie(res, crearSesion(ctx, u.id, datos.recordar));
-    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad };
+    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad, forosModerados: forosModeradosDe(ctx, u.id) };
     res.json({ yo });
   });
 
@@ -121,7 +134,7 @@ export function rutasIdentidad(ctx: Contexto) {
 
   r.get("/yo", exigirSesion, (_req, res) => {
     const u = usuarioDe(res)!;
-    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad };
+    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad, forosModerados: forosModeradosDe(ctx, u.id) };
     res.json(yo);
   });
 
