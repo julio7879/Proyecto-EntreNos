@@ -660,3 +660,83 @@ body {
 @media (max-width: 600px) {
   .panel-confianza { border-radius: 120px 120px 8px 8px; padding-top: 3.5rem; }
 }
+
+/* ---------- Inicio con foros (RF-07) ---------- */
+.inicio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--e-6);
+  align-items: start;
+}
+.inicio__lateral { position: sticky; top: 6rem; }
+@media (max-width: 960px) {
+  .inicio { grid-template-columns: 1fr; }
+  .inicio__lateral { position: relative; top: 0; }
+}
+.categoria { margin-top: var(--e-6); }
+.categoria h2 { margin-bottom: 0.25rem; }
+.categoria__descripcion { color: var(--tinta-suave); margin-bottom: var(--e-3); }
+.foros {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--e-2);
+}
+.foros li + li { margin-top: 0; }
+.foro-enlace {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  height: 100%;
+  padding: var(--e-3);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--linea);
+  border-top: 4px solid var(--helecho);
+  color: var(--tinta);
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.foro-enlace:hover { background: var(--papel); border-color: var(--helecho); }
+.foro-enlace__titulo { font-family: var(--serif); font-size: var(--t-medio); font-weight: 600; line-height: 1.25; }
+.foro-enlace__descripcion { color: var(--tinta-suave); font-size: var(--t-pequeno); }
+.foro-enlace__conteo { margin-top: auto; padding-top: var(--e-1); font-size: var(--t-pequeno); font-weight: 600; color: var(--helecho); }
+
+/* ---------- Foro (RF-08, RF-09) ---------- */
+.foro { max-width: 760px; }
+.migas { font-size: var(--t-pequeno); color: var(--tinta-suave); margin-bottom: var(--e-2); }
+.foro__cabecera { margin-bottom: var(--e-4); }
+.editor textarea {
+  min-height: 8rem;
+  padding: var(--e-2);
+  border: 1.5px solid var(--borde-campo);
+  border-radius: 8px;
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--serif);
+  font-size: var(--t-medio);
+  line-height: 1.6;
+  resize: vertical;
+}
+.tarjeta-sugerencia {
+  background: var(--musgo);
+  border-left: 4px solid var(--helecho);
+  border-radius: 0 8px 8px 0;
+  padding: var(--e-3);
+}
+.tarjeta-sugerencia h2 { font-size: var(--t-medio); }
+.tarjeta-sugerencia__texto {
+  font-family: var(--serif);
+  background: var(--papel);
+  border-radius: 6px;
+  padding: var(--e-2);
+}
+.historias { display: grid; gap: var(--e-3); margin-top: var(--e-6); }
+.historia--foro .historia__texto { white-space: pre-wrap; margin-bottom: 0; }
+.historia__plegada { padding-left: var(--e-2); }
+.historia__plegada p { color: var(--tinta-suave); font-style: italic; }
+.vacio { color: var(--tinta-suave); font-style: italic; }

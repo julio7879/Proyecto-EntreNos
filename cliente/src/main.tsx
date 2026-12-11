@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import "./estilos/base.css";
 import { Plantilla } from "./componentes/Plantilla.tsx";
 import { Entrar } from "./paginas/Entrar.tsx";
+import { Foro } from "./paginas/Foro.tsx";
 import { Inicio } from "./paginas/Inicio.tsx";
 import { Condiciones, Datos } from "./paginas/Legales.tsx";
 import { Portada } from "./paginas/Portada.tsx";
@@ -29,6 +30,7 @@ createRoot(document.getElementById("raiz")!).render(
             <Route path="registro" element={<Registro />} />
             <Route path="entrar" element={<Entrar />} />
             <Route path="inicio" element={<Inicio />} />
+            <Route path="foro/:slug" element={<Foro />} />
             <Route path="condiciones" element={<Condiciones />} />
             <Route path="datos" element={<Datos />} />
             <Route path="*" element={<NoEncontrado />} />

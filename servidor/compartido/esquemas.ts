@@ -45,3 +45,39 @@ export type LineaAyudaPublica = {
 };
 
 export type LineasAyuda = { generales: LineaAyudaPublica[]; juveniles: LineaAyudaPublica[] };
+
+// ---------- Contenido (RF-07, RF-08, RF-09) ----------
+export const TEXTO_MIN = 5;
+export const TEXTO_MAX = 2000;
+
+export const EsquemaPublicar = z.object({
+  foroId: z.string().min(1),
+  texto: z.string().trim().min(TEXTO_MIN).max(TEXTO_MAX),
+  confirmacion: z.enum(["usar_sugerencia", "publicar_con_aviso"]).optional(),
+  idSugerencia: z.string().optional(),
+});
+
+export type ForoResumen = { id: string; slug: string; titulo: string; descripcion: string; historias: number };
+export type CategoriaConForos = { id: string; slug: string; nombre: string; descripcion: string; foros: ForoResumen[] };
+
+export type HistoriaPublica = {
+  id: string;
+  alias: string;
+  contenido: string;
+  creadoEn: string;
+  sensible: boolean;
+  esEjemplo: boolean;
+  esMia: boolean;
+};
+
+export type ForoDetalle = {
+  foro: { id: string; slug: string; titulo: string; descripcion: string; categoria: { slug: string; nombre: string } };
+  historias: HistoriaPublica[];
+  hayMas: boolean;
+};
+
+export type RespuestaPublicar =
+  | { estado: "publicada"; historia: HistoriaPublica }
+  | { estado: "requiere_decision"; motivo: string; sugerencia: string | null; idSugerencia: string | null }
+  | { estado: "datos_identificables"; tipos: string[] }
+  | { estado: "crisis"; lineas: LineasAyuda };

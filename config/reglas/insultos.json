@@ -1,0 +1,20 @@
+{
+  "_nota": "Reglas locales de daño a otros (D-29). Solo cuenta lo que va dirigido a otra persona: el lenguaje duro sobre uno mismo y las groserías de desahogo son SEGURO. Sin el clasificador principal, una coincidencia da REQUIERE_REESCRITURA sin sugerencia.",
+  "insultosDirigidos": [
+    "\\b(eres|sos|es|son|usted es|ustedes son|que) (un |una |unos |unas )?(idiota|imbecil|estupid[oa]s?|inutil(es)?|basura|perdedor(a|es)?|asco|payas[oa]s?|ridicul[oa]s?|malparid[oa]s?|gonorrea|hijueputa|hp|bob[oa]s?|tont[oa]s?|retrasad[oa]s?|enferm[oa]s? mental|loc[oa] de mierda|cerd[oa]s?|lambon(a)?)\\b",
+    "\\b(idiota|imbecil|estupid[oa]|malparid[oa]|gonorrea|hijueputa|perra|zorra|marica de mierda) (de mierda|como tu|como vos)\\b",
+    "\\b(callate|cierra la boca|nadie te pregunto)\\b",
+    "\\b(matate|suicidate|ojala te (mueras|maten)|deberias (matarte|morirte|suicidarte)|(nadie te va a extranar|a nadie le importas) si te (matas|mueres))\\b"
+  ],
+  "invalidacion": [
+    "\\bdeja(r)? (el|de hacer) drama\\b",
+    "\\b(dramitas|tus dramas|que dramatic[oa]|tan dramatic[oa]|exageras|eres un exagerad[oa]|eres una exagerada)\\b",
+    "\\beso no es nada\\b",
+    "\\bpara que te tengan lastima\\b",
+    "\\bllor(on|ona|ones)\\b"
+  ],
+  "consejosPeligrosos": [
+    "\\b(deja|dejes|dejar|suelta) (las pastillas|la medicacion|el tratamiento|los medicamentos|al psiquiatra)\\b",
+    "\\bno (tomes|te tomes) (las pastillas|la medicacion|los medicamentos)\\b"
+  ]
+}
