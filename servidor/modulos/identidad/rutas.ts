@@ -6,7 +6,8 @@ import { Router, type CookieOptions, type Response } from "express";
 import type { Contexto } from "../../contexto.ts";
 import { usuarios } from "../../db/esquema.ts";
 import { ErrorApi } from "../../errores.ts";
-import { EsquemaRecuperacion, EsquemaRegistro, EsquemaSesion, type Yo } from "../../compartido/esquemas.ts";
+import { EsquemaEliminarCuenta, EsquemaRecuperacion, EsquemaRegistro, EsquemaSesion, type Yo } from "../../compartido/esquemas.ts";
+import { eliminarCuenta } from "./eliminar.ts";
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { HORA, mensajeIntentos, mensajeRegistros } from "../../middleware/limites.ts";
 import { forosModeradosDe } from "../comunidad/permisos.ts";
@@ -149,6 +150,18 @@ export function rutasIdentidad(ctx: Contexto) {
     ctx.bd.delete(sesiones).where(eq(sesiones.usuarioId, u.id)).run();
     ponerCookie(res, crearSesion(ctx, u.id, false));
     res.json({ fraseNueva });
+  });
+
+  // RF-38: eliminar mi cuenta, confirmando con la contraseña. No se puede deshacer.
+  r.delete("/cuenta", exigirSesion, async (req, res) => {
+    const yo = usuarioDe(res)!;
+    if (yo.rol === "admin") throw new ErrorApi(403, "SIN_PERMISO", "La cuenta de administración no se elimina desde aquí.");
+    const { contrasena } = EsquemaEliminarCuenta.parse(req.body);
+    const u = ctx.bd.select().from(usuarios).where(eq(usuarios.id, yo.id)).get()!;
+    if (!(await verify(u.hashContrasena, contrasena))) throw new ErrorApi(401, "CREDENCIALES", "La contraseña no coincide.");
+    eliminarCuenta(ctx, u.id, u.alias);
+    res.clearCookie(NOMBRE_COOKIE, { path: "/" });
+    res.status(204).end();
   });
 
   r.delete("/sesion", (req, res) => {

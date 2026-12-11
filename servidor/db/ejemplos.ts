@@ -9,7 +9,7 @@ import { z } from "zod";
 import { RAIZ } from "../config.ts";
 import { claveAlias } from "../modulos/identidad/alias.ts";
 import type { Bd } from "./conexion.ts";
-import { foros, moderadoresForo, perfilesPsicologo, publicaciones, reacciones, usuarios } from "./esquema.ts";
+import { categorias, eventos, foros, moderadoresForo, perfilesPsicologo, publicaciones, reacciones, usuarios } from "./esquema.ts";
 
 const Esquema = z.object({
   autores: z.array(z.string()),
@@ -30,15 +30,58 @@ const Esquema = z.object({
   ),
   respuestas: z.array(z.object({ foro: z.string(), autor: z.string(), texto: z.string() })),
   reacciones: z.array(z.object({ foro: z.string(), autores: z.array(z.string()), tipo: z.enum(["me_identifico", "te_apoyo", "gracias"]) })),
+  eventos: z.array(
+    z.object({
+      titulo: z.string(),
+      descripcion: z.string(),
+      categoria: z.string(),
+      diasDesdeHoy: z.number().int(),
+      hora: z.number().int().min(0).max(23),
+      duracionMin: z.number().int(),
+      patrocinador: z.string().includes("ficticio"),
+      ponente: z.string(),
+    }),
+  ),
 });
 
 export function cargarEjemplos() {
   return Esquema.parse(JSON.parse(readFileSync(path.join(RAIZ, "config", "ejemplos.json"), "utf8")));
 }
 
+/** Charlas de ejemplo (Adenda A), en días relativos a hoy; ponentes: los perfiles de ejemplo. */
+function sembrarEventosEjemplo(bd: Bd, ahora: Date) {
+  if (bd.select({ id: eventos.id }).from(eventos).where(eq(eventos.esEjemplo, true)).get()) return false;
+  const datos = cargarEjemplos();
+  for (const ev of datos.eventos) {
+    const inicio = new Date(ahora);
+    inicio.setDate(inicio.getDate() + ev.diasDesdeHoy);
+    inicio.setHours(ev.hora, 0, 0, 0);
+    // Si la hora de hoy ya pasó, se corre una hora hacia adelante desde ahora.
+    if (inicio.getTime() <= ahora.getTime()) inicio.setTime(ahora.getTime() + 2 * 3600_000);
+    const ponente = bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(ev.ponente))).get();
+    const categoria = bd.select({ id: categorias.id }).from(categorias).where(eq(categorias.slug, ev.categoria)).get();
+    bd.insert(eventos)
+      .values({
+        id: randomUUID(),
+        titulo: ev.titulo,
+        descripcion: ev.descripcion,
+        categoriaId: categoria?.id ?? null,
+        iniciaEn: inicio.toISOString(),
+        duracionMin: ev.duracionMin,
+        patrocinador: ev.patrocinador,
+        ponentePsicologoId: ponente?.id ?? null,
+        propuestoPor: "siembra",
+        estado: "PUBLICADO",
+        esEjemplo: true,
+      })
+      .run();
+  }
+  return true;
+}
+
 export async function sembrarEjemplos(bd: Bd, ahora = new Date()) {
   const yaHay = bd.select({ id: publicaciones.id }).from(publicaciones).where(eq(publicaciones.esEjemplo, true)).get();
-  if (yaHay) return false;
+  if (yaHay) return sembrarEventosEjemplo(bd, ahora);
   const datos = cargarEjemplos();
   const claveInutil = await hash(randomBytes(32).toString("hex"));
   const idPorAlias = new Map<string, string>();
@@ -129,6 +172,7 @@ export async function sembrarEjemplos(bd: Bd, ahora = new Date()) {
       }
     }
   });
+  sembrarEventosEjemplo(bd, ahora);
   return true;
 }
 

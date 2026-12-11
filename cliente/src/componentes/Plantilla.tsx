@@ -33,11 +33,12 @@ export function Plantilla() {
             {yo ? (
               <>
                 <Link to="/inicio">Inicio</Link>
+                <Link to="/eventos">Charlas</Link>
                 {yo.rol === "usuario" && <Link to="/solo-para-mi">Solo para mí</Link>}
                 <Link to="/psicologos">Psicólogos</Link>
                 {(yo.rol === "admin" || yo.forosModerados.length > 0) && <Link to="/moderacion">Moderación</Link>}
                 {yo.rol === "admin" && <Link to="/admin">Administración</Link>}
-                <span className="nav__alias">Entraste como {yo.alias}</span>
+                <Link to="/cuenta" className="nav__alias">Mi cuenta ({yo.alias})</Link>
                 <button
                   type="button"
                   className="boton boton--texto"

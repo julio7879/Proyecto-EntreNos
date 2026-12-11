@@ -187,3 +187,46 @@ export type EventoAuditoriaPublico = {
   motivo: string | null;
   creadoEn: string;
 };
+
+// ---------- Eventos patrocinados (Adenda A: RF-39 a RF-43, RN-20) ----------
+export const EsquemaEvento = z.object({
+  titulo: z.string().trim().min(5).max(120),
+  descripcion: z.string().trim().min(20).max(1500),
+  categoriaId: z.string().min(1).optional(),
+  iniciaEn: z.string().datetime(),
+  duracionMin: z.number().int().min(15).max(480),
+  patrocinador: z.string().trim().min(2).max(120),
+  ponenteNombre: z.string().trim().min(3).max(120).optional(),
+});
+
+export type EventoPublico = {
+  id: string;
+  titulo: string;
+  descripcion: string;
+  categoria: string | null;
+  iniciaEn: string;
+  duracionMin: number;
+  patrocinador: string;
+  ponente: string | null;
+  ponenteEsPsicologo: boolean;
+  esEjemplo: boolean;
+  apuntados: number;
+  meApunte: boolean;
+};
+
+export type EventoPendiente = Omit<EventoPublico, "apuntados" | "meApunte"> & { propuestoPor: string };
+
+// ---------- Novedades (RF-45) ----------
+export type Novedad = {
+  id: string;
+  alias: string;
+  contenido: string;
+  creadoEn: string;
+  sensible: boolean;
+  esEjemplo: boolean;
+  esMia: boolean;
+  foro: { slug: string; titulo: string };
+};
+
+// ---------- Eliminar mi cuenta (RF-38) ----------
+export const EsquemaEliminarCuenta = z.object({ contrasena: z.string().min(1).max(CONTRASENA_MAX), confirmo: z.literal(true) });

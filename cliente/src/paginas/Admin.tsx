@@ -1,8 +1,9 @@
 // Administración: solicitudes de psicólogos (RF-30), moderadores por foro (RF-27) y auditoría (RF-34).
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router";
-import type { EventoAuditoriaPublico, ForoConModeradores, SolicitudPsicologo } from "../../../servidor/compartido/esquemas.ts";
+import type { EventoAuditoriaPublico, EventoPendiente, ForoConModeradores, SolicitudPsicologo } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
+import { fechaEvento } from "../componentes/Eventos.tsx";
 import { fechaRelativa } from "../componentes/Historia.tsx";
 import { useSesion } from "../sesion.tsx";
 
@@ -65,6 +66,64 @@ function Solicitudes() {
                 Aprobar
               </button>
               <button type="button" className="boton boton--secundario" disabled={(motivos[s.usuarioId] ?? "").trim().length < 5} onClick={() => decidir(s.usuarioId, "rechazar")}>
+                Rechazar
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PropuestasEventos() {
+  const [lista, setLista] = useState<EventoPendiente[] | null>(null);
+  const [motivos, setMotivos] = useState<Record<string, string>>({});
+  const [mensaje, setMensaje] = useState("");
+  const cargar = () => api<EventoPendiente[]>("/admin/eventos/pendientes").then(setLista).catch(() => setLista([]));
+  useEffect(() => {
+    void cargar();
+  }, []);
+
+  async function decidir(id: string, accion: "aprobar" | "rechazar") {
+    try {
+      await api(`/admin/eventos/${id}/${accion}`, { metodo: "POST", cuerpo: { motivo: motivos[id] ?? "" } });
+      await cargar();
+      setMensaje(accion === "aprobar" ? "Charla publicada." : "Propuesta rechazada.");
+    } catch (e) {
+      setMensaje(e instanceof FalloApi ? e.message : "No pudimos completar esto ahora.");
+    }
+  }
+
+  return (
+    <section className="seccion-admin" aria-labelledby="titulo-propuestas">
+      <h2 id="titulo-propuestas">Propuestas de charlas</h2>
+      <p className="ayuda-campo">Las charlas que proponen los psicólogos verificados se publican solo con tu aprobación (RF-40). Publica las tuyas desde «Charlas».</p>
+      {mensaje && <p className="aviso" role="status">{mensaje}</p>}
+      {lista?.length === 0 && <p className="vacio">No hay propuestas pendientes.</p>}
+      <ul className="directorio">
+        {lista?.map((e) => (
+          <li key={e.id} className="tarjeta-psicologo">
+            <h3>{e.titulo}</h3>
+            <dl>
+              <dt>Propuesta por</dt>
+              <dd>{e.propuestoPor}</dd>
+              <dt>Cuándo</dt>
+              <dd>{fechaEvento(e.iniciaEn)}</dd>
+              <dt>Con el apoyo de</dt>
+              <dd>{e.patrocinador}</dd>
+              <dt>Descripción</dt>
+              <dd>{e.descripcion}</dd>
+            </dl>
+            <div className="campo">
+              <label htmlFor={`motivo-ev-${e.id}`}>Motivo (mínimo 5 caracteres)</label>
+              <input id={`motivo-ev-${e.id}`} type="text" value={motivos[e.id] ?? ""} onChange={(ev) => setMotivos({ ...motivos, [e.id]: ev.target.value })} />
+            </div>
+            <div className="acciones">
+              <button type="button" className="boton" disabled={(motivos[e.id] ?? "").trim().length < 5} onClick={() => decidir(e.id, "aprobar")}>
+                Aprobar
+              </button>
+              <button type="button" className="boton boton--secundario" disabled={(motivos[e.id] ?? "").trim().length < 5} onClick={() => decidir(e.id, "rechazar")}>
                 Rechazar
               </button>
             </div>
@@ -149,7 +208,7 @@ function FilaForo({ foro, alCambiar }: { foro: ForoConModeradores; alCambiar: ()
     <tr>
       <th scope="row">
         {foro.titulo}
-        <span className="ayuda-campo"> · {foro.categoria}</span>
+        <span className="mini-lista__detalle">{foro.categoria}</span>
       </th>
       <td>
         {foro.moderadores.length === 0 && <span className="ayuda-campo">Sin moderadores</span>}
@@ -196,6 +255,7 @@ export function Admin() {
     <section>
       <h1>Administración</h1>
       <Solicitudes />
+      <PropuestasEventos />
       <h2 className="seccion-admin">Moderadores por foro</h2>
       <p className="portada__entrada">Cada moderador solo actúa en los foros que se le asignan (RN-13).</p>
       <div className="tabla-envoltura">

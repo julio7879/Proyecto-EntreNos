@@ -188,3 +188,38 @@ Restablecer la contraseña con la frase (RF-04), solicitud y verificación de ps
 - **J6:** eventos patrocinados (RF-39 a RF-43), inicio en 3 columnas y novedades (RF-44, RF-45) y eliminar mi cuenta (RF-38).
 
 **Colchón restante:** 5,0 h (sin usar).
+
+---
+
+## J6 — Eventos, inicio y cuenta · 2026-12-11
+
+**Ejecución:** sesión asistida por IA (Claude Code). Horas de desarrollador: no aplica. Estimación del plan (Adenda A): 8 h.
+
+### Hecho
+
+| Tarea | RF | Estado | Evidencia |
+| :--- | :--- | :--- | :--- |
+| El admin publica charlas (patrocinador, ponente, fecha, duración, categoría) | RF-39 | ✔ | G-26 + auditoría «evento publicado» |
+| Un psicólogo verificado propone; queda oculta hasta la aprobación del admin con motivo | RF-40 | ✔ | G-27, RT-15 |
+| Calendario agrupado (Hoy, Mañana, Próximos 7 días, Más adelante); las terminadas salen | RF-41 | ✔ | Prueba de fechas |
+| Detalle con «Con el apoyo de…» y el aviso de transmisión en vivo futura | RF-42 | ✔ | G-26 |
+| «Me apunto» anónimo: solo el total, «Mis charlas»; nadie ve quién se apuntó | RF-43 | ✔ | G-28, RT-16, RT-18 |
+| Inicio en 3 columnas, apilado en móvil (novedades, calendario, ayuda, accesos) | RF-44 | ✔ | Revisión a 1280 px y 375 px |
+| Novedades de todos los foros, con el plegado de las sensibles | RF-45 | ✔ | G-29 |
+| Eliminar mi cuenta con contraseña y confirmación explícita; borra historias (con sus respuestas), respuestas, privados, reacciones, reportes e inscripciones; en la auditoría queda solo el alias | RF-38 | ✔ | G-25 |
+| 3 charlas de ejemplo con patrocinadores ficticios y los perfiles de ejemplo como ponentes | RF-36 | ✔ | `config/ejemplos.json` |
+
+**Pruebas:** 103 en verde. **Recorrido en el navegador:** inicio en 3 columnas con calendario y novedades; detalle de charla con «Me apunto» (el total pasa a 1 y el botón dice «Te apuntaste»); orden de apilado correcto en móvil sin desplazamiento horizontal.
+
+### Decisiones y desviaciones
+
+- **Ubicación de los foros:** en la Adenda A los foros iban en la columna derecha. Se pusieron en el centro, debajo de las novedades, porque 14 foros con su descripción no caben en una columna estrecha. La columna derecha queda para la ayuda y los psicólogos.
+- **La cuenta de administración no se elimina desde «Mi cuenta»**, para no dejar la plataforma sin administración.
+- **Siguiendo la skill de diseño**, se evitó el patrón «A · B · C» en los datos secundarios; se usan líneas separadas o paréntesis.
+- **RT-17:** un título con `<script>` se guarda y se muestra literal; una descripción con un teléfono se rechaza.
+
+### Pendiente para J7
+
+Accesibilidad completa (8 pantallas), batería de inyección de instrucciones y latencia contra Claude real (requiere `ANTHROPIC_API_KEY`), guion de la demo con 3 ensayos, etiqueta `v1.0-mvp` y fusión a `main`. Con el colchón (5 h) se pueden recuperar RF-06 (check-in), RF-11 (preferencia de interacción) y RF-23 (aviso fijo), en ese orden.
+
+**Colchón restante:** 5,0 h (sin usar).

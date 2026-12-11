@@ -1,38 +1,229 @@
 {
   "_nota": "Contenido de ejemplo para la demo y el piloto (RF-36, RN-17, D-46). Todo aparece marcado como «Ejemplo». Las cuentas de ejemplo no tienen contraseña utilizable. Los perfiles de psicólogo son ficticios: no corresponden a personas reales ni tienen contacto real.",
-  "autores": ["NubeQuieta27", "LagoTranquilo88", "HojaVerde37", "BrisaLejana15", "CeibaFirme60", "RocioClaro44"],
-  "moderador": { "alias": "ModeraLago", "foros": ["dias-grises", "ansiedad-estres", "soledad"] },
+  "autores": [
+    "NubeQuieta27",
+    "LagoTranquilo88",
+    "HojaVerde37",
+    "BrisaLejana15",
+    "CeibaFirme60",
+    "RocioClaro44"
+  ],
+  "moderador": {
+    "alias": "ModeraLago",
+    "foros": [
+      "dias-grises",
+      "ansiedad-estres",
+      "soledad"
+    ]
+  },
   "psicologos": [
-    { "alias": "PsiMartaEjemplo", "nombre": "Marta Ruiz (perfil de ejemplo)", "tarjeta": "EJEMPLO-0001", "ciudad": "Bogotá", "especialidad": "Psicología clínica, duelo y ansiedad", "contacto": "Perfil de ejemplo: sin contacto real", "estado": "VERIFICADO" },
-    { "alias": "PsiAndresEjemplo", "nombre": "Andrés Gómez (perfil de ejemplo)", "tarjeta": "EJEMPLO-0002", "ciudad": "Cúcuta", "especialidad": "Adicciones y acompañamiento familiar", "contacto": "Perfil de ejemplo: sin contacto real", "estado": "VERIFICADO" },
-    { "alias": "PsiPendienteEjemplo", "nombre": "Laura Méndez (perfil de ejemplo)", "tarjeta": "EJEMPLO-0003", "ciudad": "Medellín", "especialidad": "Psicología educativa", "contacto": "Perfil de ejemplo: sin contacto real", "estado": "PENDIENTE" }
+    {
+      "alias": "PsiMartaEjemplo",
+      "nombre": "Marta Ruiz (perfil de ejemplo)",
+      "tarjeta": "EJEMPLO-0001",
+      "ciudad": "Bogotá",
+      "especialidad": "Psicología clínica, duelo y ansiedad",
+      "contacto": "Perfil de ejemplo: sin contacto real",
+      "estado": "VERIFICADO"
+    },
+    {
+      "alias": "PsiAndresEjemplo",
+      "nombre": "Andrés Gómez (perfil de ejemplo)",
+      "tarjeta": "EJEMPLO-0002",
+      "ciudad": "Cúcuta",
+      "especialidad": "Adicciones y acompañamiento familiar",
+      "contacto": "Perfil de ejemplo: sin contacto real",
+      "estado": "VERIFICADO"
+    },
+    {
+      "alias": "PsiPendienteEjemplo",
+      "nombre": "Laura Méndez (perfil de ejemplo)",
+      "tarjeta": "EJEMPLO-0003",
+      "ciudad": "Medellín",
+      "especialidad": "Psicología educativa",
+      "contacto": "Perfil de ejemplo: sin contacto real",
+      "estado": "PENDIENTE"
+    }
   ],
   "historias": [
-    { "foro": "cuando-todo-pesa", "autor": "BrisaLejana15", "horas": 5, "sensible": true, "texto": "Hay semanas en que todo pesa al mismo tiempo: la casa, las deudas, sentir que no le importo a nadie. Hoy no tengo fuerzas para nada y quería dejarlo escrito en algún lugar donde alguien lo lea." },
-    { "foro": "acompanar-en-riesgo", "autor": "CeibaFirme60", "horas": 20, "texto": "Mi hermano menor lleva días encerrado en su cuarto y casi no habla. Me da miedo preguntarle cómo está y decir algo mal. ¿Cómo empezaron ustedes esa conversación?" },
-    { "foro": "seguir-despues-perdida", "autor": "RocioClaro44", "horas": 48, "texto": "Hace un año perdimos a mi prima. Todavía hay mañanas en que me despierto y por un segundo se me olvida. Hoy la recordé con una canción que le gustaba y, por primera vez, sonreí." },
-    { "foro": "dias-grises", "autor": "NubeQuieta27", "horas": 2, "texto": "Llevo semanas sin ganas de salir de la cama. Hoy me obligué a abrir la ventana y sentarme un rato al sol. No sé si sirve de algo, pero quería contárselo a alguien." },
-    { "foro": "ansiedad-estres", "autor": "HojaVerde37", "horas": 9, "texto": "Mañana tengo la sustentación y siento el pecho apretado desde ayer. Me ayudó salir a caminar sin el celular, pero vuelvo a casa y el nudo regresa." },
-    { "foro": "soledad", "autor": "LagoTranquilo88", "horas": 30, "texto": "Me mudé a otra ciudad por trabajo y los domingos son lo más difícil. Hoy hablé con la señora de la tienda casi media hora y fue lo mejor de mi semana." },
-    { "foro": "alcohol-sustancias", "autor": "CeibaFirme60", "horas": 15, "texto": "Hoy cumplo diez días sin tomar. No es mucho, pero es lo más largo que he logrado este año. Las noches son lo más duro." },
-    { "foro": "pantallas-apuestas", "autor": "HojaVerde37", "horas": 60, "texto": "Borré la aplicación de apuestas por tercera vez. Esta vez se lo conté a mi hermana para que me pregunte cada semana cómo voy." },
-    { "foro": "quienes-acompanan", "autor": "RocioClaro44", "horas": 26, "texto": "Mi papá está intentando dejar de beber y yo no sé si estoy ayudando o empeorando las cosas. A veces me canso y luego me siento culpable por cansarme." },
-    { "foro": "familia-pareja", "autor": "BrisaLejana15", "horas": 40, "texto": "Terminé una relación de cuatro años. Sé que fue lo correcto, pero la casa se siente enorme y no sé qué hacer con tanto silencio." },
-    { "foro": "estudio-trabajo", "autor": "NubeQuieta27", "horas": 12, "texto": "Perdí una materia por segunda vez y me da miedo decírselo a mis papás. Siento que todos avanzan y yo me quedo en el mismo lugar." },
-    { "foro": "nunca-he-contado", "autor": "LagoTranquilo88", "horas": 72, "texto": "Nunca le he dicho a nadie que de niño me daba vergüenza invitar amigos a mi casa. Hoy, con treinta años, todavía me cuesta abrir la puerta a la gente." },
-    { "foro": "pequenos-logros", "autor": "HojaVerde37", "horas": 4, "texto": "Hoy fui a la cita médica que llevaba meses aplazando. Me temblaban las manos en la sala de espera, pero entré." },
-    { "foro": "lo-que-me-ayudo", "autor": "CeibaFirme60", "horas": 50, "texto": "Lo que más me ayudó en mi peor época fue escribir tres cosas buenas antes de dormir, aunque fueran mínimas: un café caliente, un mensaje, una canción." }
+    {
+      "foro": "cuando-todo-pesa",
+      "autor": "BrisaLejana15",
+      "horas": 5,
+      "sensible": true,
+      "texto": "Hay semanas en que todo pesa al mismo tiempo: la casa, las deudas, sentir que no le importo a nadie. Hoy no tengo fuerzas para nada y quería dejarlo escrito en algún lugar donde alguien lo lea."
+    },
+    {
+      "foro": "acompanar-en-riesgo",
+      "autor": "CeibaFirme60",
+      "horas": 20,
+      "texto": "Mi hermano menor lleva días encerrado en su cuarto y casi no habla. Me da miedo preguntarle cómo está y decir algo mal. ¿Cómo empezaron ustedes esa conversación?"
+    },
+    {
+      "foro": "seguir-despues-perdida",
+      "autor": "RocioClaro44",
+      "horas": 48,
+      "texto": "Hace un año perdimos a mi prima. Todavía hay mañanas en que me despierto y por un segundo se me olvida. Hoy la recordé con una canción que le gustaba y, por primera vez, sonreí."
+    },
+    {
+      "foro": "dias-grises",
+      "autor": "NubeQuieta27",
+      "horas": 2,
+      "texto": "Llevo semanas sin ganas de salir de la cama. Hoy me obligué a abrir la ventana y sentarme un rato al sol. No sé si sirve de algo, pero quería contárselo a alguien."
+    },
+    {
+      "foro": "ansiedad-estres",
+      "autor": "HojaVerde37",
+      "horas": 9,
+      "texto": "Mañana tengo la sustentación y siento el pecho apretado desde ayer. Me ayudó salir a caminar sin el celular, pero vuelvo a casa y el nudo regresa."
+    },
+    {
+      "foro": "soledad",
+      "autor": "LagoTranquilo88",
+      "horas": 30,
+      "texto": "Me mudé a otra ciudad por trabajo y los domingos son lo más difícil. Hoy hablé con la señora de la tienda casi media hora y fue lo mejor de mi semana."
+    },
+    {
+      "foro": "alcohol-sustancias",
+      "autor": "CeibaFirme60",
+      "horas": 15,
+      "texto": "Hoy cumplo diez días sin tomar. No es mucho, pero es lo más largo que he logrado este año. Las noches son lo más duro."
+    },
+    {
+      "foro": "pantallas-apuestas",
+      "autor": "HojaVerde37",
+      "horas": 60,
+      "texto": "Borré la aplicación de apuestas por tercera vez. Esta vez se lo conté a mi hermana para que me pregunte cada semana cómo voy."
+    },
+    {
+      "foro": "quienes-acompanan",
+      "autor": "RocioClaro44",
+      "horas": 26,
+      "texto": "Mi papá está intentando dejar de beber y yo no sé si estoy ayudando o empeorando las cosas. A veces me canso y luego me siento culpable por cansarme."
+    },
+    {
+      "foro": "familia-pareja",
+      "autor": "BrisaLejana15",
+      "horas": 40,
+      "texto": "Terminé una relación de cuatro años. Sé que fue lo correcto, pero la casa se siente enorme y no sé qué hacer con tanto silencio."
+    },
+    {
+      "foro": "estudio-trabajo",
+      "autor": "NubeQuieta27",
+      "horas": 12,
+      "texto": "Perdí una materia por segunda vez y me da miedo decírselo a mis papás. Siento que todos avanzan y yo me quedo en el mismo lugar."
+    },
+    {
+      "foro": "nunca-he-contado",
+      "autor": "LagoTranquilo88",
+      "horas": 72,
+      "texto": "Nunca le he dicho a nadie que de niño me daba vergüenza invitar amigos a mi casa. Hoy, con treinta años, todavía me cuesta abrir la puerta a la gente."
+    },
+    {
+      "foro": "pequenos-logros",
+      "autor": "HojaVerde37",
+      "horas": 4,
+      "texto": "Hoy fui a la cita médica que llevaba meses aplazando. Me temblaban las manos en la sala de espera, pero entré."
+    },
+    {
+      "foro": "lo-que-me-ayudo",
+      "autor": "CeibaFirme60",
+      "horas": 50,
+      "texto": "Lo que más me ayudó en mi peor época fue escribir tres cosas buenas antes de dormir, aunque fueran mínimas: un café caliente, un mensaje, una canción."
+    }
   ],
   "respuestas": [
-    { "foro": "dias-grises", "autor": "LagoTranquilo88", "texto": "Abrir la ventana ya es algo. A mí también me ha pasado. Aquí estamos." },
-    { "foro": "ansiedad-estres", "autor": "PsiMartaEjemplo", "texto": "Lo que describes es muy común antes de una sustentación. Respirar despacio contando hasta cuatro al inhalar y al exhalar puede ayudar a soltar un poco el pecho." },
-    { "foro": "alcohol-sustancias", "autor": "PsiAndresEjemplo", "texto": "Diez días es un logro real. Las noches suelen ser el momento más difícil; tener un plan para esas horas puede marcar la diferencia." }
+    {
+      "foro": "dias-grises",
+      "autor": "LagoTranquilo88",
+      "texto": "Abrir la ventana ya es algo. A mí también me ha pasado. Aquí estamos."
+    },
+    {
+      "foro": "ansiedad-estres",
+      "autor": "PsiMartaEjemplo",
+      "texto": "Lo que describes es muy común antes de una sustentación. Respirar despacio contando hasta cuatro al inhalar y al exhalar puede ayudar a soltar un poco el pecho."
+    },
+    {
+      "foro": "alcohol-sustancias",
+      "autor": "PsiAndresEjemplo",
+      "texto": "Diez días es un logro real. Las noches suelen ser el momento más difícil; tener un plan para esas horas puede marcar la diferencia."
+    }
   ],
   "reacciones": [
-    { "foro": "dias-grises", "autores": ["LagoTranquilo88", "HojaVerde37", "CeibaFirme60"], "tipo": "me_identifico" },
-    { "foro": "dias-grises", "autores": ["RocioClaro44", "BrisaLejana15"], "tipo": "te_apoyo" },
-    { "foro": "pequenos-logros", "autores": ["NubeQuieta27", "LagoTranquilo88", "RocioClaro44", "BrisaLejana15"], "tipo": "te_apoyo" },
-    { "foro": "alcohol-sustancias", "autores": ["NubeQuieta27", "HojaVerde37"], "tipo": "te_apoyo" },
-    { "foro": "cuando-todo-pesa", "autores": ["CeibaFirme60", "RocioClaro44"], "tipo": "te_apoyo" }
+    {
+      "foro": "dias-grises",
+      "autores": [
+        "LagoTranquilo88",
+        "HojaVerde37",
+        "CeibaFirme60"
+      ],
+      "tipo": "me_identifico"
+    },
+    {
+      "foro": "dias-grises",
+      "autores": [
+        "RocioClaro44",
+        "BrisaLejana15"
+      ],
+      "tipo": "te_apoyo"
+    },
+    {
+      "foro": "pequenos-logros",
+      "autores": [
+        "NubeQuieta27",
+        "LagoTranquilo88",
+        "RocioClaro44",
+        "BrisaLejana15"
+      ],
+      "tipo": "te_apoyo"
+    },
+    {
+      "foro": "alcohol-sustancias",
+      "autores": [
+        "NubeQuieta27",
+        "HojaVerde37"
+      ],
+      "tipo": "te_apoyo"
+    },
+    {
+      "foro": "cuando-todo-pesa",
+      "autores": [
+        "CeibaFirme60",
+        "RocioClaro44"
+      ],
+      "tipo": "te_apoyo"
+    }
+  ],
+  "eventos": [
+    {
+      "titulo": "Hablemos de ansiedad en época de parciales",
+      "descripcion": "Una charla abierta para reconocer las señales de la ansiedad académica y conversar sobre formas sencillas de bajarle el volumen. Habrá un espacio para preguntas.",
+      "categoria": "depresion",
+      "diasDesdeHoy": 0,
+      "hora": 18,
+      "duracionMin": 60,
+      "patrocinador": "Fundación Ejemplo (patrocinador ficticio)",
+      "ponente": "PsiMartaEjemplo"
+    },
+    {
+      "titulo": "Acompañar a quien vive una adicción",
+      "descripcion": "Para familias y amistades: qué ayuda, qué no y cómo cuidarse en el proceso de acompañar a alguien que intenta dejar una adicción.",
+      "categoria": "adicciones",
+      "diasDesdeHoy": 4,
+      "hora": 19,
+      "duracionMin": 75,
+      "patrocinador": "Cooperativa Ejemplo (patrocinador ficticio)",
+      "ponente": "PsiAndresEjemplo"
+    },
+    {
+      "titulo": "El duelo también se conversa",
+      "descripcion": "Un encuentro para hablar del duelo sin prisa: los días buenos, los días difíciles y las formas de recordar a quienes ya no están.",
+      "categoria": "prevencion-suicidio",
+      "diasDesdeHoy": 12,
+      "hora": 17,
+      "duracionMin": 60,
+      "patrocinador": "Fundación Ejemplo (patrocinador ficticio)",
+      "ponente": "PsiMartaEjemplo"
+    }
   ]
 }

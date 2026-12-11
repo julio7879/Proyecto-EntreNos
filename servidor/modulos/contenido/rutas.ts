@@ -11,6 +11,7 @@ import {
   EsquemaReporte,
   TIPOS_REACCION,
   type CategoriaConForos,
+  type Novedad,
   type ForoDetalle,
   type HistoriaPublica,
   type ReaccionesPublicas,
@@ -321,6 +322,36 @@ export function rutasContenido(ctx: Contexto) {
       case "SEGURO":
         publicar({ fuente: resultado.fuente });
     }
+  });
+
+  // ---------- Novedades (RF-45): 20 historias visibles más recientes de todos los foros ----------
+  r.get("/novedades", exigirSesion, (_req, res) => {
+    const yo = usuarioDe(res)!;
+    const filas = ctx.bd
+      .select({
+        id: publicaciones.id,
+        alias: usuarios.alias,
+        contenido: publicaciones.contenido,
+        creadoEn: publicaciones.creadoEn,
+        sensible: publicaciones.sensible,
+        esEjemplo: publicaciones.esEjemplo,
+        autorId: publicaciones.autorId,
+        foroSlug: foros.slug,
+        foroTitulo: foros.titulo,
+      })
+      .from(publicaciones)
+      .innerJoin(usuarios, eq(usuarios.id, publicaciones.autorId))
+      .innerJoin(foros, eq(foros.id, publicaciones.foroId))
+      .where(and(isNull(publicaciones.padreId), eq(publicaciones.estado, "visible")))
+      .orderBy(desc(publicaciones.creadoEn))
+      .limit(20)
+      .all();
+    const novedades: Novedad[] = filas.map(({ autorId, foroSlug, foroTitulo, ...n }) => ({
+      ...n,
+      esMia: autorId === yo.id,
+      foro: { slug: foroSlug, titulo: foroTitulo },
+    }));
+    res.json(novedades);
   });
 
   // ---------- Reacciones (RF-12) ----------
