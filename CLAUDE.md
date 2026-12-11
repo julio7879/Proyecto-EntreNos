@@ -15,7 +15,7 @@ Red social de apoyo emocional basada en texto: anonimato real, solo texto, filtr
 - **Etapa 1 cerrada:** `docs/SRS_EntreNos_v2_MVP48h.md` (SRS v2.0, D-20) es la fuente de verdad de los requisitos; cualquier cambio exige una nueva decisión en `docs/DECISIONES.md`.
 - **Etapa 2 cerrada:** `docs/ARQUITECTURA_EntreNos_Etapa2.md` (D-28). Stack: TypeScript, Node 22 + Express 5, SQLite (Drizzle), React + Vite, Claude Haiku 5.5 (`claude-haiku-5-5`) con respaldo local. Ejecución local primero y Render gratis para testers.
 - `docs/SRS_y_Paquete_Tecnico_MVP.md` (v1.0) es **solo contexto histórico**.
-- Cada jornada (J1–J7) empieza con aprobación explícita del dueño del producto y termina con diario y commit en `develop`. Diseño visual: dirección «Patio» (D-51, D-52).
+- Cada jornada (J1–J7) empieza con aprobación explícita del dueño del producto y termina con diario y commit en `develop`. Diseño visual: Design System v1.0 (D-57 a D-61; Adenda C del documento UX).
 
 ## Etapas
 1. SRS v2.0 ✔ · 2. Arquitectura, stack, modelo de datos y API ✔ · 3. UX/UI y diseño de prompts de moderación ✔ · 4. Plan de ejecución de 48 h ✔ · 5. QA, red-teaming y despliegue ✔.

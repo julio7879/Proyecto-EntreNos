@@ -311,3 +311,22 @@ El dueño del producto prefirió Gemini (D-54).
 - Marca «Redactado con ayuda de IA» en lo publicado con una sugerencia (cualquier proveedor).
 - 179 pruebas en verde.
 - **Pendiente:** probar con la clave real y concepto jurídico antes de cualquier piloto (datos en China).
+
+---
+
+## Rediseño visual con el Design System v1.0 · 2026-12-11
+
+**Decisiones:** D-57 a D-61 (se elimina «Patio», la ayuda sigue en azul noche, barra lateral + «Menú», rojo puntual, la barra lateral es la columna izquierda del inicio). Detalle en la Adenda C del documento UX.
+
+**Hecho, en 4 commits en `develop`:**
+- Etapa 1: inventario del frontend y decisiones.
+- Etapa 2: Manrope e Inter alojadas, tokens `--en-*`, variantes de texto por categoría (los acentos del documento no llegaban a 4,5:1) y prueba de contrastes (57 casos). Se borran `Ilustraciones.tsx`, el vidrio y las animaciones.
+- Etapa 3: shell con barra lateral, «Menú», iconos propios y componentes base.
+- Etapa 4: vistas reescritas; avisos clasificados según D-60; color por categoría; insignias de estado.
+
+**Verificación:** 236 pruebas en verde, `typecheck` y `build` sin errores. axe-core da 0 infracciones a 1280 y 375 px en 15 pantallas y en los estados de sugerencia y crisis. La prueba de teclado de la ayuda pasa.
+
+**Pendiente:**
+- Revisar moderación y administración en el navegador con la cuenta de admin.
+- Probar con NVDA.
+- Nada se subió a GitHub (D-53).

@@ -71,7 +71,7 @@
 
 ---
 
-## 3. Sistema visual (D-32, **reemplazado por la dirección «Patio», D-51: ver Adenda B**)
+## 3. Sistema visual (D-32, reemplazado por «Patio», D-51, y luego por el Design System v1.0, **D-57: ver Adenda C**)
 
 ### 3.1 Paleta (contraste verificado según WCAG 2.1)
 
@@ -323,7 +323,7 @@ Se toma de la referencia solo la distribución. Quedan fuera chat, amigos, fotos
 
 ---
 
-## Adenda B — Dirección visual «Patio» (D-51)
+## Adenda B — Dirección visual «Patio» (D-51) · **reemplazada por la Adenda C (D-57)**
 
 **Origen:** revisión con la skill `frontend-design` de Anthropic (github.com/anthropics/skills, Apache 2.0). La skill cataloga «fondo crema + acento terracota» como uno de los estilos más típicos de interfaces generadas por IA; era justo la paleta de D-32. Esta adenda **reemplaza la sección 3** (paleta, tipografía y forma). La voz, los textos, los flujos y la accesibilidad de la Etapa 3 siguen vigentes.
 
@@ -376,3 +376,68 @@ Tras la primera versión, el dueño del producto la encontró demasiado básica.
 - **Movimiento:** solo el vaivén lento de los helechos (12–22 s), desactivado con `prefers-reduced-motion`.
 
 Todo es decorativo (`aria-hidden`). El texto queda siempre sobre superficies sólidas o de vidrio al 86 %, de modo que conserva los contrastes de B.2.
+
+---
+
+## Adenda C — Sistema visual con el Design System v1.0 (D-57 a D-61)
+
+**Origen:** el dueño del producto no quedó conforme con «Patio» y entregó el documento DS-ENTRENOS-001 v1.0 (Design System formal, escrito para el SRS v1.0). Esta adenda **reemplaza la sección 3 y la Adenda B**. La voz, los textos, los flujos (§5), los componentes de accesibilidad (§6) y la lista de §7 siguen vigentes. Para lo funcional mandan el SRS v2.0 y `docs/DECISIONES.md`.
+
+### C.1 Qué se tomó del Design System y qué no
+
+| Del documento | Decisión |
+| :--- | :--- |
+| Paleta turquesa, Manrope + Inter, radios, espaciado de 4 px, tarjetas blancas con borde suave, foco de 3 px | Se adopta (D-57) |
+| Arco, helechos, vidrio, luz de tarde, animaciones continuas de «Patio» | Se eliminan (D-57) |
+| Color de crisis `#8C344D` para el panel | No: la ayuda conserva el azul noche `#1D3557`; el vino solo en la etiqueta «aviso de cuidado» (D-58) |
+| Barra lateral en escritorio y navegación inferior en móvil | Barra lateral desde 1200 px; por debajo, «Menú» en la barra superior; sin barra inferior (D-59) |
+| Rojo `#A83E46` para errores y peligro | Solo en «Eliminar mi cuenta» y en mensajes de campo; filtro, fallos y crisis en ámbar o información (D-60) |
+| Sidebar + feed + panel en el inicio | La barra lateral hace de columna izquierda de RF-44 (D-61) |
+| Cuestionario de 6 preguntas, métricas sintéticas, audio, «Crear foro», foto y avatar de psicólogos, búsqueda en la cabecera, botón «?» | No se implementan (D-08, D-09, D-11, D-12; sin API de búsqueda; RF-18 exige texto visible) |
+| Estados en inglés del wireframe de administración | Etiquetas en español con texto, forma y color |
+
+### C.2 Tokens (`cliente/src/estilos/tokens.css`)
+
+| Grupo | Tokens principales | Contraste calculado |
+| :--- | :--- | :--- |
+| Marca | `--en-brand-900` #103E46 (títulos) · `--en-brand-800` #0D5558 (acción, enlaces) · `--en-brand-700` #0A6868 (hover) · `--en-brand-500` #427E79 (iconos) · `--en-accent` #00FFC5 (punto de la marca, foco sobre oscuro) | Blanco/800: 8,55:1 · blanco/700: 6,58:1 · 900/acento: 8,95:1 |
+| Neutros | `--en-bg` #F4F8F6 · `--en-surface` #FFF · `--en-surface-alt` #E8F1EE · `--en-text` #17343A · `--en-text-secondary` #536B6B · `--en-border` #D5E2DE · `--en-control-border` #6E8984 · `--en-focus` #007A70 | Texto/fondo: 12,34:1 · secundario/fondo: 5,32:1 · borde de campo: 3,77:1 · foco/fondo: 4,88:1 |
+| Estados | Éxito #276B56/#EAF5EF · advertencia #8A5A16/#FFF4DE · peligro #A83E46/#FCEBED · información #245F59/#EAF5F2 · cuidado #8C344D/#F7EDF0 | 5,66 · 5,41 · 5,30 · 6,60 · 6,75 :1 |
+| Ayuda | `--en-ayuda` #1D3557 · `--en-ayuda-bg` #E4ECF4 | Blanco/noche: 12,36:1 · noche/claro: 10,36:1 |
+| Categorías | Acento del documento para bordes e iconos y **variante de texto oscura propia**: prevención #965464, depresión #566A91, adicciones #8B5F47, historias #517061, motivación #33756D | Los acentos del documento daban 3,36–4,10:1 como texto; las variantes dan 4,80–4,90:1 sobre su fondo y ≥ 5,0:1 sobre blanco y fondo |
+
+Escala: H1 32 · H2 24 · H3 20 · H4 16 · lectura 17 · cuerpo 16 · pequeño 14 · leyenda 13 px. Radios 8 / 12 / 16 / 20 px y píldora. Retícula: barra lateral 240 px, barra superior 68 px, foro 680 px, panel contextual 300 px, separación 24 px, ancho máximo 1280 px.
+
+La prueba `pruebas/unidad/contrastes.test.ts` (57 casos) lee los colores del archivo de tokens y falla si un cambio rompe un contraste aprobado.
+
+### C.3 Capas de estilo
+
+`indice.css` → fuentes (`@fontsource-variable/manrope` e `@fontsource-variable/inter`, alojadas en el proyecto por la política de seguridad) → `tokens.css` → `base.css` (jerarquía, enlaces, foco, utilidades, movimiento reducido) → `distribucion.css` (shell) → `componentes.css` → `vistas.css`. Sin estilos en línea ni colores sueltos fuera de los tokens.
+
+### C.4 Shell (D-59, D-61)
+
+- Barra superior blanca: marca con un punto de acento, «Sesión anónima · {alias}» y botón «Menú» por debajo de 1200 px.
+- Barra lateral desde 1200 px: navegación con icono + texto; el activo lleva fondo, peso y una barra a la izquierda, no solo color. Abajo: Mi cuenta, Salir y el alias. En el inicio, «Mis charlas» y el calendario breve viven aquí.
+- Por debajo de 1200 px, «Menú» despliega la misma barra (`aria-expanded`); Escape la cierra y devuelve el foco. Sin sesión no hay barra lateral: los enlaces van en la barra superior (en «Menú» por debajo de 768 px).
+- Orden de foco: «Saltar al contenido» → «Necesito ayuda ahora» → resto. El botón de ayuda sigue fijo abajo (derecha en escritorio, centro en móvil), en azul noche y con texto.
+
+### C.5 Componentes
+
+| Componente | Regla |
+| :--- | :--- |
+| Botones | Primario petróleo con texto blanco; secundario con borde; terciario en superficie secundaria; texto; eliminar en rojo (D-60). Alto 44 px, radio 12 px |
+| Campos | Etiqueta visible, borde #6E8984, foco de 3 px; `aria-invalid` + `.mensaje-campo` para lo que hay que corregir |
+| Tarjetas | Blanco, borde #D5E2DE, radio 16 px, sombra mínima; en móvil, relleno de 16 px |
+| Historia | Alias y fecha, «Ejemplo» como etiqueta de texto, lectura a 17 px; gestos de apoyo como píldoras con marca de verificación cuando están activos (`aria-pressed`); sensible plegada sobre la familia «cuidado» con «Leer» |
+| Insignias | «Psicólogo/a verificado/a» con escudo; estados (pendiente, verificado, rechazado, oculto) con texto, color y forma distinta |
+| Avisos | Información, éxito y advertencia, siempre con icono y texto |
+| Sugerencia de reescritura | Tarjeta ámbar «¿Lo decimos así?» con «Tu texto» / «Sugerencia» en columnas (apiladas en móvil) |
+| Panel de ayuda y decisión tras crisis | Azul noche, radio 20 px, sin rojo ni cuenta regresiva; el editor conserva el texto |
+| Iconos | De línea a 2 px, propios (`Iconos.tsx`), siempre junto a un texto; ninguno representa personas |
+
+### C.6 Verificación (2026-12-11)
+
+- axe-core (WCAG 2.1 A/AA + buenas prácticas): **0 infracciones** a 1280 y 375 px en portada, registro, entrar, recuperar, directorio, solicitud de psicólogo, condiciones, datos, inicio, foros (incluido uno sensible), charlas, detalle de charla, «Solo para mí» y cuenta; también con la tarjeta de sugerencia y con el panel de crisis abiertos.
+- Sin desplazamiento horizontal a 375 px en esas pantallas.
+- Teclado: «Saltar al contenido» → «Necesito ayuda ahora» → Enter abre el panel con el foco en el título → Escape lo cierra y devuelve el foco al botón.
+- **No verificado en el navegador:** moderación y administración, porque no había una cuenta de moderador ni de administrador en la base local. Comparten componentes ya revisados; conviene repasarlas con la cuenta de admin.
