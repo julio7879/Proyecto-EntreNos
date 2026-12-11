@@ -17,7 +17,7 @@
 | Requisitos MUST-48H y QUICK-WIN que quedan (32 RF) | 32,0 |
 | **Construcción** | **35,5** |
 | Pruebas, accesibilidad y preparación de la demo | 8,0 |
-| Colchón para imprevistos | 4,5 |
+| Colchón para imprevistos | 3,5 (1 h pasa a RF-38, D-44) |
 | **Total** | **48,0** |
 
 **Cambios frente al Anexo C del SRS:**
@@ -41,8 +41,8 @@ Cada jornada reparte su tiempo entre construcción, pruebas y colchón, y termin
 | **J3** | Crisis completa | 7,0 | 1,0 | 0 | Recorrer de punta a punta el flujo de crisis (G-12 a G-17); etiqueta `v0.1-nucleo` |
 | **J4** | Comunidad y moderación | 7,0 | 1,0 | 0 | Responder, reaccionar, reportar, ocultar, aislamiento entre foros, límites de uso |
 | **J5** | Psicólogos, auditoría y publicación | 7,0 | 1,0 | 0 | Directorio, verificación, auditoría y la aplicación funcionando en Render |
-| **J6** | Calidad y demo | 0 | 3,5 | 4,5 | 3 ensayos de la demo sin fallos; etiqueta `v1.0-mvp` y fusión a `main` |
-| | **Total** | **35,5** | **8,0** | **4,5** | |
+| **J6** | Calidad y demo | 1,0 (RF-38) | 3,5 | 3,5 | 3 ensayos de la demo sin fallos; etiqueta `v1.0-mvp` y fusión a `main` |
+| | **Total** | **36,5** (35,5 + RF-38) | **8,0** | **3,5** | |
 
 > El colchón figura en J6, pero se gasta cuando haga falta: si J2 se pasa una hora, esa hora sale del colchón y J6 tiene una menos. Si en J6 queda colchón, se recupera RF-06, luego RF-11 y luego RF-23.
 
@@ -128,7 +128,8 @@ Cada jornada reparte su tiempo entre construcción, pruebas y colchón, y termin
 | Revisión de accesibilidad en las 6 pantallas de RNF-09 (herramienta automática + NVDA + teclado + 360 px) | 1,0 | 0 errores críticos |
 | Batería de inyección de instrucciones contra Claude real; medir p95 de latencia del filtro | 1,0 | RNF-04 ≥ 90 %; RNF-05 p95 ≤ 4 s (si no, lo cubre RNF-06; D-27) |
 | Guion de demo (sección 6) + 3 ensayos completos | 1,5 | RNF-13: 3 seguidos sin fallos |
-| Colchón disponible (lo que no se haya gastado antes) | 4,5 | Si sobra: RF-06 → RF-11 → RF-23 |
+| Colchón disponible (lo que no se haya gastado antes) | 3,5 | Si sobra: RF-06 → RF-11 → RF-23 |
+| Eliminar mi cuenta (RF-38, D-44) + escenario G-25 | 1,0 | La cuenta y su contenido desaparecen; el alias queda solo en auditoría |
 
 **Cierre:** etiqueta `v1.0-mvp`, fusión de `develop` a `main` y actualización del README con la guía de ejecución local y la de Render (RNF-12: una página cada una).
 

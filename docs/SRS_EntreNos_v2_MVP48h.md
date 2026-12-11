@@ -34,7 +34,7 @@ EntreNos es un espacio de apoyo mutuo **solo de texto**, donde nadie sabe quién
 
 | Dentro de las 48 h (MUST-48H y QUICK-WIN) | POST-MVP |
 | :--- | :--- |
-| Registro anónimo con rango de edad (+14), frase de recuperación y sesión recordada | Eliminación de la cuenta por el propio usuario (obligatoria antes de cualquier piloto con usuarios reales) |
+| Registro anónimo con rango de edad (+14), frase de recuperación y sesión recordada | ~~Eliminación de la cuenta~~ → entra como RF-38 (D-44) |
 | ~~Check-in de ánimo~~ → POST-MVP (D-38) | Foros creados por usuarios y foros verificados de psicólogos |
 | 5 categorías y foros fijos creados por el admin | Audio ambiental |
 | Historias y respuestas solo texto (preferencia de interacción del autor → POST-MVP, D-38) | Apelación formal de contenido oculto y aviso al autor (RF-28) |
@@ -206,6 +206,7 @@ Formato: ID · nombre · enunciado · prioridad · origen · RN · verificación
 | RF-35 | Límites de uso | …rechazar publicaciones, análisis y registros por encima de los límites de RNF-08 indicando cuándo se puede reintentar, sin perder el borrador. | MUST-48H | USR-TROLL | RN-16 | P: G-24 |
 | RF-36 | Contenido de ejemplo | …precargar al menos 2 historias por categoría marcadas «Ejemplo», 1 moderador y 2 psicólogos verificados de ejemplo. | MUST-48H | D-14 | RN-17 | I |
 | RF-37 | Aviso legal visible | …mostrar en todas las pantallas el aviso «EntreNos no reemplaza la atención psicológica ni de emergencia», con enlace a las condiciones y a la política de datos. | MUST-48H | v1.0 §2.3 | RN-05 | I |
+| RF-38 | Eliminar mi cuenta | …permitir al usuario eliminar su cuenta tras confirmar con su contraseña, borrando de forma irreversible sus credenciales, textos privados, reacciones, reportes y publicaciones (con las respuestas que cuelgan de sus historias). En auditoría solo queda su alias como seudónimo. | MUST-48H (D-44) | D-19, D-40, Ley 1581 | RN-01, RN-15 | P: G-25 |
 
 **Total:** 37 RF (35 dentro de las 48 h: 30 MUST-48H y 5 QUICK-WIN; 2 POST-MVP con ID reservado).
 

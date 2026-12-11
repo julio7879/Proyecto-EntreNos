@@ -8,7 +8,8 @@ Red social de apoyo emocional basada en texto: anonimato real, solo texto, filtr
 - 1 solo desarrollador con asistencia intensiva de IA.
 - MVP funcional y demostrable en 48 horas efectivas.
 
-## Etapa actual: 5 — QA, red-teaming y despliegue (en curso)
+## Estado: diseño cerrado (Etapas 1–5 aprobadas); siguiente paso: construcción J1
+- **Etapa 5 cerrada:** `docs/QA_RedTeam_Despliegue_EntreNos_Etapa5.md` (D-45): pruebas, red-teaming, despliegue y piloto con uso libre real tras la puerta de salida de 9 condiciones; RF-38 entra al MVP (D-44).
 - **Etapa 4 cerrada:** `docs/PLAN_EJECUCION_EntreNos_Etapa4.md` (D-39): 6 jornadas de 8 h; RF-06, RF-11 y RF-23 en POST-MVP (D-38).
 - **Etapa 3 cerrada:** `docs/UX_y_Prompts_EntreNos_Etapa3.md` (D-36): voz, paleta, flujos, componentes y prompt de moderación v1.
 - **Etapa 1 cerrada:** `docs/SRS_EntreNos_v2_MVP48h.md` (SRS v2.0, D-20) es la fuente de verdad de los requisitos; cualquier cambio exige una nueva decisión en `docs/DECISIONES.md`.
@@ -17,7 +18,7 @@ Red social de apoyo emocional basada en texto: anonimato real, solo texto, filtr
 - Al cerrar la Etapa 5 empieza la construcción (J1 del plan) solo con aprobación explícita del dueño del producto.
 
 ## Etapas
-1. SRS v2.0 ✔ · 2. Arquitectura, stack, modelo de datos y API ✔ · 3. UX/UI y diseño de prompts de moderación ✔ · 4. Plan de ejecución de 48 h ✔ · 5. QA, red-teaming y despliegue (actual).
+1. SRS v2.0 ✔ · 2. Arquitectura, stack, modelo de datos y API ✔ · 3. UX/UI y diseño de prompts de moderación ✔ · 4. Plan de ejecución de 48 h ✔ · 5. QA, red-teaming y despliegue ✔.
 
 ## Skills del proyecto (`.claude/skills/`)
 | Skill | Para qué |
