@@ -156,7 +156,7 @@ Convenciones: identificadores UUID v4 en texto; fechas en ISO 8601 UTC; nombres 
 | `sesiones` | `id`, `hash_token`, `usuario_id`, `recordar`, `ultima_actividad`, `expira_en` | Índice en `hash_token`; las vencidas se borran al arrancar y cada hora |
 | `perfiles_psicologo` | `usuario_id` (PK), `nombre`, `tarjeta_profesional`, `ciudad`, `especialidad`, `contacto`, `estado` (`PENDIENTE` \| `VERIFICADO` \| `RECHAZADO`), `motivo_estado`, `revisado_por`, `revisado_en` | `UNIQUE(tarjeta_profesional)`; índice `(estado, ciudad)` |
 | `categorias` | `id`, `slug`, `nombre`, `descripcion`, `sensible`, `orden` | Sembradas desde `config/categorias.json` |
-| `foros` | `id`, `categoria_id`, `titulo`, `descripcion`, `creado_en` | Sembrados desde `config/foros.json` (solo el admin los edita) |
+| `foros` | `id`, `categoria_id`, `titulo`, `descripcion`, `creado_en` | Sembrados desde `config/foros.json` con los 14 foros de D-46 (solo el admin los edita) |
 | `moderadores_foro` | `foro_id`, `usuario_id`, `asignado_por`, `asignado_en` | `PRIMARY KEY(foro_id, usuario_id)` |
 | `publicaciones` | `id`, `foro_id`, `autor_id`, `padre_id` (nulo = historia), `contenido`, `preferencia` (`todo` \| `solo_reacciones` \| `solo_lectura`), `sensible`, `reescrita`, `fuente_clasificacion` (`principal` \| `respaldo`), `estado` (`visible` \| `oculta_provisional` \| `oculta`), `motivo_estado`, `es_ejemplo`, `creado_en` | `CHECK(length(contenido) BETWEEN 5 AND 2000)`; índice `(foro_id, estado, creado_en)` |
 | `reacciones` | `publicacion_id`, `usuario_id`, `tipo` (`me_identifico` \| `te_apoyo` \| `gracias`) | `PRIMARY KEY` de las tres columnas |
@@ -166,7 +166,7 @@ Convenciones: identificadores UUID v4 en texto; fechas en ISO 8601 UTC; nombres 
 
 **Fuera de la base, a propósito:** origen de red, límites de uso, caché de análisis y sugerencias pendientes (en memoria) y líneas de ayuda y umbrales (`config/parametros.json`).
 
-**Siembra (RF-36):** `npm run sembrar` crea el admin (credenciales leídas de variables de entorno), 1 moderador, 2 psicólogos verificados, 1 psicólogo pendiente y 2 historias por categoría marcadas `es_ejemplo`. En Render se ejecuta en cada arranque si la base está vacía.
+**Siembra (RF-36):** `npm run sembrar` crea el admin (credenciales leídas de variables de entorno), 1 moderador, 2 psicólogos verificados, 1 psicólogo pendiente y 1 historia por foro (14) marcada `es_ejemplo` (D-46). En Render se ejecuta en cada arranque si la base está vacía.
 
 ---
 

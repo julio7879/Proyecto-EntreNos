@@ -150,7 +150,7 @@ Formato: ID · nombre · enunciado · prioridad · origen · RN · verificación
 
 | ID | Nombre | El sistema deberá… | Prioridad | Origen | RN | Verificación |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| RF-07 | Categorías y foros fijos | …ofrecer 5 categorías (Prevención del suicidio, Depresión, Adicciones, Historias anónimas, Motivación), cada una con al menos un foro, que solo el admin crea o edita. | MUST-48H | v1.0 RF-06, D-09 | RN-13 | I |
+| RF-07 | Categorías y foros fijos | …ofrecer 5 categorías (Prevención del suicidio, Depresión, Adicciones, Historias anónimas, Motivación), cada una con los foros definidos en D-46 (14 en total), que solo el admin crea o edita. | MUST-48H | v1.0 RF-06, D-09 | RN-13 | I |
 | RF-08 | Lectura de foro | …mostrar las historias visibles de un foro, de la más reciente a la más antigua, con alias, fecha relativa, reacciones y respuestas; las sensibles aparecen plegadas (RF-21). | MUST-48H | v1.0 RF-08 | RN-01, RN-08 | D |
 | RF-09 | Publicar historia | …publicar una historia de 5 a 2000 caracteres solo después de clasificarla (RF-13), mostrando cualquier marcado como texto literal. | MUST-48H | v1.0 RF-08 | RN-02, RN-06 | P: G-21 |
 | RF-10 | Responder | …publicar respuestas de 5 a 2000 caracteres con la misma clasificación previa, si la preferencia del autor lo permite. | MUST-48H | v1.0 RF-08 | RN-02, RN-09 | P |
@@ -204,7 +204,7 @@ Formato: ID · nombre · enunciado · prioridad · origen · RN · verificación
 | RF-33 | Registro de auditoría | …registrar estos eventos: psicólogo aprobado o rechazado, contenido ocultado, restaurado u ocultado provisionalmente, moderador asignado o revocado, filtro activado, crisis detectada, respaldo local usado y cambio de parámetros. | MUST-48H | v1.0 RF-17, D-13 | RN-15 | I: ningún evento con texto de crisis |
 | RF-34 | Consulta de auditoría | …mostrar al admin la lista cronológica de eventos, filtrable por tipo y sin opciones para editar ni borrar. | MUST-48H | D-13 | RN-15 | P |
 | RF-35 | Límites de uso | …rechazar publicaciones, análisis y registros por encima de los límites de RNF-08 indicando cuándo se puede reintentar, sin perder el borrador. | MUST-48H | USR-TROLL | RN-16 | P: G-24 |
-| RF-36 | Contenido de ejemplo | …precargar al menos 2 historias por categoría marcadas «Ejemplo», 1 moderador y 2 psicólogos verificados de ejemplo. | MUST-48H | D-14 | RN-17 | I |
+| RF-36 | Contenido de ejemplo | …precargar 1 historia por foro (14) marcada «Ejemplo», 1 moderador y 2 psicólogos verificados de ejemplo. | MUST-48H | D-14, D-46 | RN-17 | I |
 | RF-37 | Aviso legal visible | …mostrar en todas las pantallas el aviso «EntreNos no reemplaza la atención psicológica ni de emergencia», con enlace a las condiciones y a la política de datos. | MUST-48H | v1.0 §2.3 | RN-05 | I |
 | RF-38 | Eliminar mi cuenta | …permitir al usuario eliminar su cuenta tras confirmar con su contraseña, borrando de forma irreversible sus credenciales, textos privados, reacciones, reportes y publicaciones (con las respuestas que cuelgan de sus historias). En auditoría solo queda su alias como seudónimo. | MUST-48H (D-44) | D-19, D-40, Ley 1581 | RN-01, RN-15 | P: G-25 |
 

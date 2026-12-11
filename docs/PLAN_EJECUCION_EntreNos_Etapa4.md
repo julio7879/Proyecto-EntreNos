@@ -117,7 +117,7 @@ Cada jornada reparte su tiempo entre construcción, pruebas y colchón, y termin
 | | Insignia y leyenda en las respuestas | RF-32 | 0,5 | Inspección |
 | | Eventos de auditoría en todos los puntos de RF-33 | RF-33 | 1,0 | Ningún evento contiene texto (inspección de la tabla) |
 | | Lista de auditoría filtrable por tipo | RF-34 | 1,0 | Sin opciones de editar ni borrar |
-| | Contenido de ejemplo completo (2 por categoría, moderador, psicólogos) | RF-36 | 0,5 | La siembra deja la demo lista |
+| | Contenido de ejemplo completo (1 historia por cada uno de los 14 foros de D-46, moderador, psicólogos) | RF-36 | 0,5 | La siembra deja la demo lista |
 | T4 | Publicar en Render: build, variables, siembra al arrancar, prueba desde un móvil | — | 0,5 | La URL HTTPS responde y se puede registrar |
 | | **Pruebas:** G-06, G-23 + todos los escenarios en la URL de Render | | 1,0 | Todo en verde |
 
