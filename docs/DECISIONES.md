@@ -40,3 +40,6 @@ Cada decisión del dueño del producto se añade aquí (la skill `grill-me` lo h
 | D-34 | 2026-12-10 | ¿Ejemplos de calibración dentro del prompt? | No en la versión 1; se añaden solo si la batería da < 90 % (RNF-04). | Prompt de moderación |
 | D-35 | 2026-12-10 | ¿Canal de contacto del responsable de datos? | Pendiente; debe definirse antes de que entren testers reales (E3-02). | Política de datos |
 | D-36 | 2026-12-10 | ¿Se aprueba la Etapa 3? | Sí. Etapa 3 cerrada; Etapa 4 desbloqueada. | Todos |
+| D-37 | 2026-12-10 | Etapa 4: ¿cómo se reparten las 48 h? | 6 jornadas de 8 h; cada jornada termina con algo que funciona de punta a punta y un commit. | Plan de ejecución |
+| D-38 | 2026-12-10 | La re-estimación da 38,0 h (3,5 h de trabajo transversal). ¿Cómo se resuelve? | Se aplica D-17 completo: RF-23, RF-11 y RF-06 pasan a POST-MVP (35,5 h). Si sobra colchón, se recuperan en orden RF-06 → RF-11 → RF-23. Pruebas (8 h) y colchón intactos. | RF-06, RF-11, RF-23, RN-09, G-22 |
+| D-39 | 2026-12-10 | ¿Se aprueba el plan de ejecución de 48 h? | Sí. Etapa 4 cerrada; Etapa 5 desbloqueada. | Todos |

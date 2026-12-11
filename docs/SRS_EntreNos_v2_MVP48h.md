@@ -35,9 +35,9 @@ EntreNos es un espacio de apoyo mutuo **solo de texto**, donde nadie sabe quién
 | Dentro de las 48 h (MUST-48H y QUICK-WIN) | POST-MVP |
 | :--- | :--- |
 | Registro anónimo con rango de edad (+14), frase de recuperación y sesión recordada | Eliminación de la cuenta por el propio usuario (obligatoria antes de cualquier piloto con usuarios reales) |
-| Check-in de ánimo de una pregunta | Foros creados por usuarios y foros verificados de psicólogos |
+| ~~Check-in de ánimo~~ → POST-MVP (D-38) | Foros creados por usuarios y foros verificados de psicólogos |
 | 5 categorías y foros fijos creados por el admin | Audio ambiental |
-| Historias y respuestas solo texto, con preferencia de interacción del autor | Apelación formal de contenido oculto y aviso al autor (RF-28) |
+| Historias y respuestas solo texto (preferencia de interacción del autor → POST-MVP, D-38) | Apelación formal de contenido oculto y aviso al autor (RF-28) |
 | Reacciones de apoyo | Revisión posterior de lo clasificado solo por respaldo (RF-16) |
 | Filtro preventivo de 3 clases con respaldo local, reescritura empática y bloqueo de datos identificables | Antigüedad mínima de la cuenta para que sus reportes cuenten |
 | Protocolo de crisis: panel automático, botón manual, publicar con aviso o guardar solo para mí, líneas configurables (incluidas juveniles) | Foto de perfil de psicólogos; verificación automática de la tarjeta profesional |
@@ -144,7 +144,7 @@ Formato: ID · nombre · enunciado · prioridad · origen · RN · verificación
 | RF-03 | Frase de recuperación | …generar y mostrar una sola vez, al terminar el registro, una frase de 5 palabras, y exigir que el usuario confirme que la guardó antes de continuar. | MUST-48H | D-15 | RN-01 | P: G-01 |
 | RF-04 | Restablecer contraseña | …permitir definir una nueva contraseña con alias + frase válida, invalidar la frase usada y mostrar una frase nueva. | MUST-48H | D-15 | RN-01 | P: G-06 |
 | RF-05 | Sesión | …iniciar y cerrar sesión con alias y contraseña, cerrar la sesión tras 30 min de inactividad y, si el usuario marca «recordar este dispositivo», mantenerla hasta 30 días. | MUST-48H | v1.0 RF-02, D-15 | RN-01 | P: inactividad simulada |
-| RF-06 | Check-in de ánimo | …ofrecer al iniciar sesión una pregunta opcional, «¿Cómo llegas hoy?», con 5 opciones. Cada opción sugiere 1–2 categorías y la opción «Muy mal» abre el panel de ayuda. No guarda historial. | QUICK-WIN | D-11 | RN-07 | D: las 5 opciones |
+| RF-06 | Check-in de ánimo | …ofrecer al iniciar sesión una pregunta opcional, «¿Cómo llegas hoy?», con 5 opciones. Cada opción sugiere 1–2 categorías y la opción «Muy mal» abre el panel de ayuda. No guarda historial. | POST-MVP (D-38) | D-11 | RN-07 | D: las 5 opciones |
 
 ### 5.2 Espacios y contenido
 
@@ -154,7 +154,7 @@ Formato: ID · nombre · enunciado · prioridad · origen · RN · verificación
 | RF-08 | Lectura de foro | …mostrar las historias visibles de un foro, de la más reciente a la más antigua, con alias, fecha relativa, reacciones y respuestas; las sensibles aparecen plegadas (RF-21). | MUST-48H | v1.0 RF-08 | RN-01, RN-08 | D |
 | RF-09 | Publicar historia | …publicar una historia de 5 a 2000 caracteres solo después de clasificarla (RF-13), mostrando cualquier marcado como texto literal. | MUST-48H | v1.0 RF-08 | RN-02, RN-06 | P: G-21 |
 | RF-10 | Responder | …publicar respuestas de 5 a 2000 caracteres con la misma clasificación previa, si la preferencia del autor lo permite. | MUST-48H | v1.0 RF-08 | RN-02, RN-09 | P |
-| RF-11 | Preferencia de interacción | …permitir al autor elegir al publicar, y cambiar después, entre «respuestas y reacciones» (por defecto), «solo reacciones de apoyo» y «solo quiero ser leído». | QUICK-WIN | D-16 | RN-09 | P: G-22 |
+| RF-11 | Preferencia de interacción | …permitir al autor elegir al publicar, y cambiar después, entre «respuestas y reacciones» (por defecto), «solo reacciones de apoyo» y «solo quiero ser leído». | POST-MVP (D-38) | D-16 | RN-09 | P: G-22 |
 | RF-12 | Reacciones de apoyo | …permitir una reacción de cada tipo («Me identifico», «Te apoyo», «Gracias por compartir») por usuario y contenido, y retirarla con un segundo toque. | QUICK-WIN | v1.0 RF-12, USR-SILENCIO | RN-09 | P |
 
 ### 5.3 Filtro preventivo
@@ -176,7 +176,7 @@ Formato: ID · nombre · enunciado · prioridad · origen · RN · verificación
 | RF-20 | Solo para mí | …guardar textos privados visibles únicamente para su autor, que puede leerlos, editarlos o borrarlos. | MUST-48H | D-07 | RN-01 | P: G-14 |
 | RF-21 | Aviso de contenido sensible | …mostrar plegadas las historias sensibles, con el aviso «Esta historia habla de un momento muy difícil» y el botón «Leer». | MUST-48H | D-07, USR-ESCUCHA | RN-08 | P: G-13 |
 | RF-22 | Líneas configurables | …mostrar las líneas de ayuda desde los parámetros configurables, separadas en generales y juveniles, cada una con nombre, número, horario y fecha de verificación. | MUST-48H | `seguridad-emocional` | RN-19 | I |
-| RF-23 | Aviso fijo en Prevención del suicidio | …mostrar en la categoría Prevención del suicidio un aviso permanente con acceso al panel de ayuda. | QUICK-WIN | v1.0 RF-11 | RN-07 | D |
+| RF-23 | Aviso fijo en Prevención del suicidio | …mostrar en la categoría Prevención del suicidio un aviso permanente con acceso al panel de ayuda. | POST-MVP (D-38) | v1.0 RF-11 | RN-07 | D |
 
 ### 5.5 Moderación
 
@@ -566,12 +566,12 @@ Son necesidades detectadas, sin tecnología elegida:
 | RF-03 | Frase de recuperación | MUST-48H | XS | 0,5 | D-15 |
 | RF-04 | Restablecer contraseña | MUST-48H | S | 1,0 | D-15 |
 | RF-05 | Sesión | MUST-48H | S | 1,0 | Base |
-| RF-06 | Check-in de ánimo | QUICK-WIN | S | 1,0 | D-11; vía de entrada a la ayuda |
+| RF-06 | Check-in de ánimo | POST-MVP (D-38) | S | (1,0) | D-11; vía de entrada a la ayuda |
 | RF-07 | Categorías y foros fijos | MUST-48H | S | 1,0 | Base |
 | RF-08 | Lectura de foro | MUST-48H | M | 2,0 | Base |
 | RF-09 | Publicar historia | MUST-48H | S | 1,0 | Base |
 | RF-10 | Responder | MUST-48H | XS | 0,5 | Reutiliza RF-09 |
-| RF-11 | Preferencia de interacción | QUICK-WIN | S | 1,0 | D-16 |
+| RF-11 | Preferencia de interacción | POST-MVP (D-38) | S | (1,0) | D-16 |
 | RF-12 | Reacciones | QUICK-WIN | S | 1,0 | Apoyo sin escribir |
 | RF-13 | Clasificación con respaldo | MUST-48H | L | 4,0 | Núcleo; incertidumbre alta |
 | RF-14 | Reescritura sugerida | MUST-48H | M | 2,0 | Núcleo |
@@ -583,7 +583,7 @@ Son necesidades detectadas, sin tecnología elegida:
 | RF-20 | Solo para mí | MUST-48H | S | 1,0 | D-07 |
 | RF-21 | Aviso sensible | MUST-48H | XS | 0,5 | D-07 |
 | RF-22 | Líneas configurables | MUST-48H | XS | 0,5 | Crisis |
-| RF-23 | Aviso en Prevención del suicidio | QUICK-WIN | XS | 0,5 | Crisis, bajo costo |
+| RF-23 | Aviso en Prevención del suicidio | POST-MVP (D-38) | XS | (0,5) | Crisis, bajo costo |
 | RF-24 | Reportar | MUST-48H | S | 1,0 | Moderación básica |
 | RF-25 | Ocultamiento provisional | MUST-48H | S | 1,0 | D-10 |
 | RF-26 | Cola del moderador | MUST-48H | M | 2,0 | Moderación básica |
@@ -607,3 +607,5 @@ Son necesidades detectadas, sin tecnología elegida:
 | — | Mensajería privada con psicólogos | DESCARTADO | — | — | RN-12 |
 
 **Suma:** MUST-48H 32,0 h + QUICK-WIN 4,0 h = **36,0 h de 36 h** (margen interno 0; el colchón de 4 h queda aparte). Orden de recorte si la Etapa 4 lo excede: RF-23 → RF-11 → RF-06.
+
+> **Ajuste de la Etapa 4 (D-38):** al re-estimar con el stack aparecen 3,5 h transversales. Se aplica D-17: RF-23, RF-11 y RF-06 pasan a POST-MVP y G-22 queda reservado para cuando vuelva RF-11. Nuevo total: 35,5 h. Mientras RF-11 no exista, toda historia admite respuestas y reacciones, salvo las sensibles (RN-08). Detalle en `docs/PLAN_EJECUCION_EntreNos_Etapa4.md`.

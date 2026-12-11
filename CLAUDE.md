@@ -8,15 +8,16 @@ Red social de apoyo emocional basada en texto: anonimato real, solo texto, filtr
 - 1 solo desarrollador con asistencia intensiva de IA.
 - MVP funcional y demostrable en 48 horas efectivas.
 
-## Etapa actual: 4 — Plan de ejecución de 48 h (en curso)
+## Etapa actual: 5 — QA, red-teaming y despliegue (en curso)
+- **Etapa 4 cerrada:** `docs/PLAN_EJECUCION_EntreNos_Etapa4.md` (D-39): 6 jornadas de 8 h; RF-06, RF-11 y RF-23 en POST-MVP (D-38).
 - **Etapa 3 cerrada:** `docs/UX_y_Prompts_EntreNos_Etapa3.md` (D-36): voz, paleta, flujos, componentes y prompt de moderación v1.
 - **Etapa 1 cerrada:** `docs/SRS_EntreNos_v2_MVP48h.md` (SRS v2.0, D-20) es la fuente de verdad de los requisitos; cualquier cambio exige una nueva decisión en `docs/DECISIONES.md`.
 - **Etapa 2 cerrada:** `docs/ARQUITECTURA_EntreNos_Etapa2.md` (D-28). Stack: TypeScript, Node 22 + Express 5, SQLite (Drizzle), React + Vite, Claude Haiku 5.5 (`claude-haiku-5-5`) con respaldo local. Ejecución local primero y Render gratis para testers.
 - `docs/SRS_y_Paquete_Tecnico_MVP.md` (v1.0) es **solo contexto histórico**.
-- No avances a la Etapa 5 sin aprobación explícita del dueño del producto.
+- Al cerrar la Etapa 5 empieza la construcción (J1 del plan) solo con aprobación explícita del dueño del producto.
 
 ## Etapas
-1. SRS v2.0 ✔ · 2. Arquitectura, stack, modelo de datos y API ✔ · 3. UX/UI y diseño de prompts de moderación ✔ · 4. Plan de ejecución de 48 h (actual) · 5. QA, red-teaming y despliegue.
+1. SRS v2.0 ✔ · 2. Arquitectura, stack, modelo de datos y API ✔ · 3. UX/UI y diseño de prompts de moderación ✔ · 4. Plan de ejecución de 48 h ✔ · 5. QA, red-teaming y despliegue (actual).
 
 ## Skills del proyecto (`.claude/skills/`)
 | Skill | Para qué |
