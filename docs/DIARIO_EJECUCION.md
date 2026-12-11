@@ -46,3 +46,7 @@ Foros y filtro: RF-07 (navegación), RF-08, RF-09 y RF-13 (reglas locales primer
 ### Rediseño visual tras J1 (D-51)
 
 A pedido del dueño del producto se revisó el diseño con la skill `frontend-design` de Anthropic. La skill cataloga la paleta aprobada en D-32 (crema + terracota) como un cliché de IA, y el dueño eligió la dirección **«Patio»**: regla 60-30-10 con neblina, helecho y maracuyá, Literata para historias y títulos, y Atkinson Hyperlegible Next para la interfaz, todas alojadas en el proyecto. Portada nueva con una historia de ejemplo como elemento central; registro y entrada a dos columnas con el panel «Lo que nunca te pediremos». Contrastes verificados (todos ≥ 4,5:1 en texto). Revisado en el navegador a 1280 px y 375 px sin desplazamiento horizontal. Detalle en la Adenda B de la Etapa 3.
+
+### Profundidad visual (D-52)
+
+El dueño del producto encontró «Patio» demasiado básico y pidió imágenes translúcidas de fondo. Se aclaró RN-02 (las imágenes prohibidas son las de los usuarios) y se añadieron ilustraciones propias en SVG: arco de patio con helechos y luz de tarde en la portada, sombras de hojas translúcidas en el fondo, cabecera y tarjetas de vidrio, y el panel lateral con forma de arco. Revisado a 1280 px y 375 px sin desplazamiento horizontal; animación desactivada con movimiento reducido.

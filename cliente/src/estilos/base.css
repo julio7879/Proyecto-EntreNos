@@ -470,3 +470,193 @@ blockquote.historia__texto { margin: 0 0 var(--e-3); }
   .formulario, .panel-confianza, .franja-ayuda { padding: var(--e-3); }
   .panel-ayuda__interior { padding: var(--e-3); }
 }
+
+/* =====================================================================
+   Profundidad visual «Patio» (D-52): luz de tarde, sombras de hojas,
+   vidrio y arco de patio. Todo decorativo; el texto siempre queda sobre
+   superficies con contraste ≥ 4,5:1.
+   ===================================================================== */
+
+body {
+  background-color: var(--neblina);
+  background-image:
+    radial-gradient(ellipse 70% 55% at 88% -5%, rgb(232 176 75 / 0.22), transparent 60%),
+    radial-gradient(ellipse 60% 50% at -10% 105%, rgb(47 93 80 / 0.14), transparent 60%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Sombras de hojas: sol de tarde filtrándose entre helechos */
+.sombras-hojas {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.sombra {
+  position: absolute;
+  color: var(--helecho);
+  opacity: 0.075;
+  filter: blur(2.5px);
+  transform-origin: 50% 100%;
+  animation: balanceo 16s ease-in-out infinite alternate;
+}
+.sombra--1 { width: 560px; top: -90px; right: -120px; rotate: 200deg; animation-duration: 18s; }
+.sombra--2 { width: 420px; top: 30%; left: -170px; rotate: 60deg; animation-delay: -6s; }
+.sombra--3 { width: 480px; bottom: -160px; right: 12%; rotate: -15deg; opacity: 0.06; animation-delay: -3s; }
+.sombra--4 { width: 340px; top: 8%; left: 38%; rotate: 165deg; opacity: 0.05; animation-duration: 22s; }
+@keyframes balanceo {
+  from { transform: rotate(-1.5deg); }
+  to { transform: rotate(2deg); }
+}
+
+.cabecera,
+.contenido,
+.pie {
+  position: relative;
+  z-index: 1;
+}
+
+/* Cabecera translúcida que acompaña el desplazamiento */
+.cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgb(47 93 80 / 0.92);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08), 0 8px 24px -16px rgb(31 42 39 / 0.5);
+}
+
+/* Superficies de vidrio sobre las sombras de hojas */
+.formulario,
+.historia {
+  background: rgb(255 255 255 / 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.7);
+}
+.formulario { box-shadow: 0 20px 50px -30px rgb(31 42 39 / 0.35); }
+
+/* Panel de confianza con un helecho claro asomando */
+.panel-confianza {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 60% at 100% 0%, rgb(232 176 75 / 0.18), transparent 60%),
+    var(--helecho);
+}
+.panel-confianza > * { position: relative; }
+.panel-confianza__helecho {
+  position: absolute !important;
+  width: 260px;
+  right: -60px;
+  bottom: -80px;
+  color: var(--neblina);
+  opacity: 0.12;
+  rotate: -12deg;
+}
+
+/* ---------- Arco de patio (portada) ---------- */
+.portada__visual {
+  position: relative;
+  padding: 0 0 var(--e-6) var(--e-6);
+}
+.arco {
+  position: relative;
+  aspect-ratio: 4 / 4.6;
+  border-radius: 999px 999px 10px 10px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #3d7464 0%, var(--helecho) 55%, var(--helecho-hondo) 100%);
+  box-shadow: inset 0 0 0 10px rgb(255 255 255 / 0.55), 0 30px 60px -35px rgb(31 42 39 / 0.6);
+}
+.arco__luz {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 8%, rgb(255 226 160 / 0.55), transparent 42%),
+    linear-gradient(118deg, transparent 32%, rgb(255 236 190 / 0.16) 44%, transparent 58%),
+    linear-gradient(118deg, transparent 52%, rgb(255 236 190 / 0.1) 60%, transparent 70%);
+}
+.arco__helecho {
+  position: absolute;
+  color: #7fae9c;
+  opacity: 0.55;
+  transform-origin: 50% 100%;
+  animation: balanceo 12s ease-in-out infinite alternate;
+}
+.arco__helecho--1 { width: 62%; left: -14%; bottom: 8%; rotate: -18deg; }
+.arco__helecho--2 { width: 48%; right: -6%; bottom: 10%; rotate: 14deg; opacity: 0.45; animation-delay: -4s; }
+.arco__helecho--3 { width: 40%; left: 30%; bottom: 12%; rotate: 4deg; opacity: 0.35; animation-delay: -8s; }
+.arco__baldosas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16%;
+  background:
+    linear-gradient(180deg, rgb(31 42 39 / 0.25), transparent 40%),
+    repeating-conic-gradient(rgb(241 243 238 / 0.22) 0 25%, rgb(241 243 238 / 0.08) 0 50%) 0 0 / 34px 34px;
+}
+.portada__visual .historia {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: min(88%, 470px);
+}
+@media (max-width: 860px) {
+  .portada__visual { padding: 0; }
+  .arco { aspect-ratio: 4 / 3.4; }
+  .portada__visual .historia { position: relative; width: auto; margin: -7rem var(--e-2) 0; }
+}
+
+/* Franja de ayuda con un brillo suave */
+.franja-ayuda {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 50% 120% at 100% 50%, rgb(120 160 210 / 0.25), transparent 60%),
+    var(--noche);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sombra,
+  .arco__helecho { animation: none; }
+}
+
+/* Composición de la portada: el arco a la derecha, la historia superpuesta abajo a la izquierda */
+.portada__visual { padding: 0 0 var(--e-8) 0; }
+.portada__visual .arco { margin-left: 24%; }
+.portada__visual .historia {
+  width: min(76%, 420px);
+  padding: var(--e-3) var(--e-3) var(--e-2);
+}
+.portada__visual .historia__texto { font-size: 1.08rem; }
+.portada__visual .respuesta { font-size: var(--t-pequeno); }
+@media (max-width: 860px) {
+  .portada__visual { padding: 0; }
+  .portada__visual .arco { margin-left: 0; }
+  .portada__visual .historia { width: auto; }
+}
+@media (min-width: 861px) {
+  .portada__visual { padding: 0 0 var(--e-4) 0; }
+  .portada__visual .arco { margin-left: 30%; aspect-ratio: 4 / 5.2; }
+  .portada__visual .historia { left: -4%; width: 66%; bottom: 0; }
+  .portada__visual .historia__texto { font-size: 1rem; line-height: 1.6; margin-bottom: var(--e-2); }
+  .portada__visual .reaccion { min-height: 34px; padding: 0 0.7rem; }
+}
+@media (min-width: 861px) {
+  .portada__visual .arco { aspect-ratio: 4 / 6; }
+  .portada__visual .historia { bottom: calc(-1 * var(--e-2)); }
+}
+.arco__helecho--1 { opacity: 0.75; }
+.arco__helecho--2 { opacity: 0.6; }
+.arco__helecho--3 { opacity: 0.45; }
+/* El panel lateral repite la forma del arco del patio */
+.panel-confianza { border-radius: 180px 180px 8px 8px; padding-top: 4.5rem; text-align: center; }
+.panel-confianza ul { list-style: none; padding: 0; }
+.panel-confianza li::before { content: "✕ " / ""; opacity: 0.6; }
+@media (max-width: 600px) {
+  .panel-confianza { border-radius: 120px 120px 8px 8px; padding-top: 3.5rem; }
+}

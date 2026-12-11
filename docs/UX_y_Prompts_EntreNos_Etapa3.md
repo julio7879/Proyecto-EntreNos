@@ -363,3 +363,16 @@ Escala de 1,25 sobre 18 px (14,4 · 18 · 22,5 · 28 · 35 · 44 px). Líneas de
 - **Numeración solo donde hay secuencia real:** los 3 pasos de la portada.
 - **Registro y entrada a dos columnas:** formulario + panel «Lo que nunca te pediremos» en helecho, que responde la duda principal de USR-SILENCIO. En móvil se apilan.
 - **Portada:** titular «Aquí se lee con cuidado.» + historia de ejemplo marcada «Ejemplo» (RN-17) + 3 pasos + franja de ayuda en noche.
+
+### B.5 Profundidad visual (D-52)
+
+Tras la primera versión, el dueño del producto la encontró demasiado básica. Se añadió, con ilustraciones propias dibujadas en código (sin imágenes de terceros):
+
+- **Arco de patio colonial** en la portada: degradado helecho, luz de tarde que entra en diagonal, helechos claros que se mecen despacio y baldosas en el suelo. La historia de ejemplo se apoya sobre él.
+- **Sombras de hojas translúcidas** fijas en el fondo de todas las pantallas (opacidad 5–8 %, desenfocadas), como el sol filtrándose entre plantas.
+- **Luz de tarde** en el fondo: un resplandor maracuyá arriba a la derecha y uno helecho abajo a la izquierda.
+- **Cabecera translúcida** fija con desenfoque, y **superficies de vidrio** (blanco al 86 % con desenfoque) en historias y formularios.
+- **El panel lateral repite la forma del arco** y lleva un helecho claro asomando.
+- **Movimiento:** solo el vaivén lento de los helechos (12–22 s), desactivado con `prefers-reduced-motion`.
+
+Todo es decorativo (`aria-hidden`). El texto queda siempre sobre superficies sólidas o de vidrio al 86 %, de modo que conserva los contrastes de B.2.

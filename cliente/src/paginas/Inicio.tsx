@@ -1,5 +1,6 @@
 // Inicio provisional de J1. Las 3 columnas, foros y novedades llegan en J2 y J6 (RF-07, RF-44, RF-45).
 import { Navigate } from "react-router";
+import { Helecho } from "../componentes/Ilustraciones.tsx";
 import { useAbrirAyuda } from "../componentes/Plantilla.tsx";
 import { useSesion } from "../sesion.tsx";
 
@@ -18,6 +19,7 @@ export function Inicio() {
         </p>
       </section>
       <aside className="panel-confianza" aria-labelledby="titulo-recuerda">
+        <Helecho className="panel-confianza__helecho" curva />
         <h2 id="titulo-recuerda">Recuerda</h2>
         <p>Nadie sabe quién eres: solo ven tu alias.</p>
         <p>Si en algún momento te sientes mal, la ayuda está a un toque.</p>
