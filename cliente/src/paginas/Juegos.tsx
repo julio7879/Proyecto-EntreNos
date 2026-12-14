@@ -1,36 +1,55 @@
-// Juegos de calma (D-76 a D-78, RF-50): individuales, sin chat ni tiempo real, y solo con sesión.
-// El botón «Necesito ayuda ahora» de la plantilla sigue visible en todos ellos.
-import { useState, type ComponentType } from "react";
+// Juegos (D-84 a D-87; RF-58 a RF-63): interactivos, con niveles, progreso, recompensas y ranking
+// semanal voluntario. Sin castigos por no entrar (RN-24) y con «Necesito ayuda ahora» siempre visible.
+import type { ComponentType } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import type { RespuestaGota } from "../../../servidor/compartido/esquemas.ts";
 import { rutaIlustracion, type IdIlustracion } from "../../../servidor/compartido/ilustraciones.ts";
-import { api } from "../api.ts";
-import { Anclaje } from "../componentes/juegos/Anclaje.tsx";
-import { Frasco } from "../componentes/juegos/Frasco.tsx";
-import { Jardin } from "../componentes/juegos/Jardin.tsx";
-import { PonleNombre } from "../componentes/juegos/PonleNombre.tsx";
-import { Memoria } from "../componentes/juegos/Memoria.tsx";
-import { Respira } from "../componentes/juegos/Respira.tsx";
+import { MemoriaNiveles } from "../componentes/juegos/MemoriaNiveles.tsx";
 import { useSesion } from "../sesion.tsx";
+import { HERRAMIENTAS } from "./Calma.tsx";
 
-/** `gota`: el juego suma una gota al jardín al terminarlo (una vez al día, RN-22). */
 type Juego = {
   slug: string;
   nombre: string;
   resumen: string;
-  minutos: string;
+  idea: string;
   ilustracion: IdIlustracion;
-  gota: boolean;
-  Componente: ComponentType<{ alCompletar?: () => void }>;
+  /** null: llega en una próxima jornada (plan de la fase 2, D-89). */
+  Componente: ComponentType | null;
 };
 
 const JUEGOS: Juego[] = [
-  { slug: "respira", nombre: "Respira conmigo", resumen: "Sigue la burbuja: crece cuando inhalas y se encoge cuando exhalas.", minutos: "1 a 2 min", ilustracion: "mar-en-calma", gota: true, Componente: Respira },
-  { slug: "5-4-3-2-1", nombre: "5-4-3-2-1", resumen: "Vuelve al presente buscando cosas con tus cinco sentidos.", minutos: "3 min", ilustracion: "sendero", gota: true, Componente: Anclaje },
-  { slug: "memoria", nombre: "Memoria amable", resumen: "Encuentra las parejas de palabras de ánimo, sin prisa ni puntaje.", minutos: "3 a 5 min", ilustracion: "mariposa", gota: true, Componente: Memoria },
-  { slug: "ponle-nombre", nombre: "Ponle nombre", resumen: "Una rueda de emociones para decir con precisión cómo te sientes.", minutos: "1 min", ilustracion: "luna-nubes", gota: true, Componente: PonleNombre },
-  { slug: "frasco", nombre: "Frasco de gratitud", resumen: "Guarda hasta tres cosas buenas de hoy. Solo tú las ves.", minutos: "2 min", ilustracion: "vela", gota: false, Componente: Frasco },
-  { slug: "jardin", nombre: "El jardín de EntreNos", resumen: "Un jardín común que crece cada vez que alguien cuida a otra persona o a sí mismo.", minutos: "Cada mes", ilustracion: "loto", gota: false, Componente: Jardin },
+  {
+    slug: "memoria",
+    nombre: "Memoria amable",
+    resumen: "30 niveles de parejas, estrellas, modo zen o contrarreloj y mazos que se desbloquean.",
+    idea: "Cada mazo trae palabras que te hablan con cariño.",
+    ilustracion: "mariposa",
+    Componente: MemoriaNiveles,
+  },
+  {
+    slug: "luciernaga",
+    nombre: "Luciérnaga",
+    resumen: "Guía una luciérnaga que crece atrapando luces y esquivando nubes grises.",
+    idea: "Atrapa pensamientos amables y esquiva los que te frenan.",
+    ilustracion: "cielo-estrellado",
+    Componente: null,
+  },
+  {
+    slug: "pesca",
+    nombre: "Pesca en calma",
+    resumen: "Un lago que cambia con la hora, 40 especies para tu álbum y una caña que mejora.",
+    idea: "Pesca tus preocupaciones y aprende a soltarlas.",
+    ilustracion: "mar-en-calma",
+    Componente: null,
+  },
+  {
+    slug: "refugio",
+    nombre: "Mi refugio",
+    resumen: "Construye un refugio acogedor que sigue creciendo aunque no estés.",
+    idea: "El progreso de verdad es gradual.",
+    ilustracion: "faro",
+    Componente: null,
+  },
 ];
 
 export function Juegos() {
@@ -40,23 +59,25 @@ export function Juegos() {
   return (
     <section className="juegos pila">
       <header>
-        <h1>Juegos para calmarte</h1>
-        <p className="entradilla">Pequeños ejercicios para cuando estás ansioso o ansiosa, o simplemente no tienes ganas de escribir. Nadie ve lo que haces aquí.</p>
+        <h1>Juegos</h1>
+        <p className="entradilla">Para despejar la mente un buen rato. Tu progreso se guarda y cada semana hay ranking, si quieres aparecer.</p>
       </header>
       <ul className="juegos__lista">
         {JUEGOS.map((j) => (
-          <li key={j.slug} className="tarjeta-juego">
+          <li key={j.slug} className={`tarjeta-juego ${j.Componente ? "" : "tarjeta-juego--pronto"}`}>
             <img src={rutaIlustracion(j.ilustracion)} alt="" width={320} height={200} />
             <div className="tarjeta-juego__cuerpo">
-              <h2>
-                <Link to={`/juegos/${j.slug}`}>{j.nombre}</Link>
-              </h2>
+              <h2>{j.Componente ? <Link to={`/juegos/${j.slug}`}>{j.nombre}</Link> : j.nombre}</h2>
               <p>{j.resumen}</p>
-              <span className="etiqueta">{j.minutos}</span>
+              <p className="tarjeta-juego__idea">{j.idea}</p>
+              {!j.Componente && <span className="etiqueta">Muy pronto</span>}
             </div>
           </li>
         ))}
       </ul>
+      <p className="ayuda-campo">
+        ¿Buscas algo más tranquilo para un mal momento? Prueba las <Link to="/calma">herramientas de calma</Link>.
+      </p>
     </section>
   );
 }
@@ -66,40 +87,25 @@ export function JuegoDetalle() {
   const { yo, cargando } = useSesion();
   if (cargando) return <p>Cargando…</p>;
   if (!yo) return <Navigate to="/entrar" replace />;
-  const juego = JUEGOS.find((j) => j.slug === slug);
-  if (!juego)
+  // Las herramientas de calma vivían en /juegos/… antes de D-88.
+  if (HERRAMIENTAS.some((h) => h.slug === slug)) return <Navigate to={`/calma/${slug}`} replace />;
+  const juego = JUEGOS.find((j) => j.slug === slug && j.Componente);
+  if (!juego?.Componente)
     return (
       <section className="lectura">
-        <h1>No encontramos ese juego</h1>
-        <Link to="/juegos">Ver todos los juegos</Link>
+        <h1>Ese juego todavía no está listo</h1>
+        <Link to="/juegos">Ver los juegos</Link>
       </section>
     );
   const { Componente } = juego;
-  return (<DetalleJuego juego={juego} Componente={Componente} />);
-}
-
-function DetalleJuego({ juego, Componente }: { juego: Juego; Componente: Juego["Componente"] }) {
-  const [gota, setGota] = useState("");
-  async function completar() {
-    if (!juego.gota) return;
-    const r = await api<RespuestaGota>("/jardin/gotas", { metodo: "POST", cuerpo: { origen: "ejercicio", juego: juego.slug } }).catch(() => null);
-    if (r?.sumada) setGota("💧 Regaste una gota del jardín de EntreNos.");
-  }
   return (
-    <section className="lectura juego-detalle pila">
+    <section className="juego-detalle pila">
       <nav className="migas" aria-label="Estás en">
         <Link to="/juegos">Juegos</Link> <span aria-hidden="true">/</span> <span>{juego.nombre}</span>
       </nav>
       <h1>{juego.nombre}</h1>
-      <p className="entradilla">{juego.resumen}</p>
-      <Componente alCompletar={() => void completar()} />
-      <p role="status" className="ayuda-campo juego-detalle__gota">
-        {gota && (
-          <>
-            {gota} <Link to="/juegos/jardin">Ver el jardín</Link>
-          </>
-        )}
-      </p>
+      <p className="entradilla">{juego.idea}</p>
+      <Componente />
     </section>
   );
 }

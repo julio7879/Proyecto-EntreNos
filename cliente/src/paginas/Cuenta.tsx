@@ -34,20 +34,21 @@ function RankingJardin() {
     try {
       await api("/yo/ranking", { metodo: "PUT", cuerpo: { visible: v } });
       setVisible(v);
-      setMensaje(v ? "Tu alias puede aparecer en «Jardineros de la semana»." : "Tu alias ya no aparece en el ranking.");
+      setMensaje(v ? "Tu alias puede aparecer en los rankings de la semana." : "Tu alias ya no aparece en los rankings.");
     } catch (e) {
       setMensaje(e instanceof FalloApi ? e.message : "No pudimos guardar esto ahora.");
     }
   }
   return (
     <section className="pila tarjeta" aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`}>El jardín de EntreNos</h2>
+      <h2 id={`${id}-titulo`}>Rankings de la semana</h2>
       <label className="opcion">
         <input type="checkbox" checked={visible} onChange={(e) => void cambiar(e.target.checked)} aria-describedby={`${id}-ayuda`} />
-        <span>Aparecer en «Jardineros de la semana»</span>
+        <span>Aparecer en los rankings (jardín y juegos)</span>
       </label>
       <p id={`${id}-ayuda`} className="ayuda-campo">
-        Si lo activas, tu alias puede salir entre las 10 cuentas que más cuidaron el <Link to="/juegos/jardin">jardín</Link> esta semana. Nunca se muestran cifras y puedes quitarlo cuando quieras.
+        Si lo activas, tu alias puede salir en «Jardineros de la semana» del <Link to="/calma/jardin">jardín</Link> (sin cifras) y en el top 20 de cada{" "}
+        <Link to="/juegos">juego</Link> (con tu puntaje). Los rankings se reinician cada lunes y puedes quitarlo cuando quieras.
       </p>
       <div role="status">{mensaje && <p className="aviso">{mensaje}</p>}</div>
     </section>

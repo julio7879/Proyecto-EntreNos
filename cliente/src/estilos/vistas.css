@@ -1803,3 +1803,77 @@ button.reaccion:hover { border-color: var(--en-brand-800); background: var(--en-
 .diario__grafica { width: 100%; height: auto; display: block; }
 .carta-futuro__papel { background: #fffaf5; border-color: #f3dcc9; }
 .carta-futuro__texto { white-space: pre-wrap; font-size: 1.1rem; line-height: 1.7; margin: 0; }
+
+/* ---------- Juegos interactivos y Memoria con niveles (D-84 a D-86) ---------- */
+.tarjeta-juego--pronto { opacity: 0.85; }
+.tarjeta-juego--pronto img { filter: grayscale(0.35); }
+.tarjeta-juego__idea { font-style: italic; color: var(--en-brand-800) !important; }
+.juego-detalle { max-width: 980px; }
+
+.memoria-mapa__resumen, .memoria-partida__barra { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; font-variant-numeric: tabular-nums; }
+.memoria-partida__barra { background: var(--en-brand-tint); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); }
+.memoria-partida__reloj--urgente strong { color: #8a5a16; }
+.memoria-partida__racha { margin-left: auto; font-weight: 700; color: #8a5a16; }
+
+.memoria-mapa__mazos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-2); }
+.memoria-mazo { display: grid; gap: 2px; justify-items: center; padding: var(--space-3) var(--space-2); border: 2px solid var(--en-border); border-radius: var(--radius-md); cursor: pointer; text-align: center; font-weight: 600; }
+.memoria-mazo__emoji { font-size: 1.6rem; }
+.memoria-mazo:has(input:checked) { border-color: var(--en-brand-800); background: var(--en-brand-tint); }
+.memoria-mazo:has(input:focus-visible) { outline: 3px solid var(--en-focus); outline-offset: 2px; }
+.memoria-mazo--cerrado { cursor: not-allowed; color: var(--en-text-secondary); background: var(--en-surface-alt); }
+
+.memoria-mapa__niveles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--space-2); }
+.memoria-mapa__niveles li { margin: 0; }
+.memoria-nivel { width: 100%; display: grid; gap: 2px; justify-items: center; padding: 10px 4px; border-radius: var(--radius-md); border: 2px solid var(--en-brand-800); background: var(--en-surface); color: var(--en-brand-900); font: inherit; cursor: pointer; }
+.memoria-nivel:hover:not(:disabled) { background: var(--en-brand-tint); transform: translateY(-2px); }
+.memoria-nivel:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 2px; }
+.memoria-nivel:disabled { border-color: var(--en-border); color: var(--en-text-secondary); background: var(--en-surface-alt); cursor: not-allowed; }
+.memoria-nivel--actual { background: var(--en-brand-800); color: #ffffff; box-shadow: 0 6px 16px rgb(59 63 153 / 0.3); }
+.memoria-nivel--actual:hover:not(:disabled) { background: var(--en-brand-900); }
+.memoria-nivel__numero { font-weight: 800; font-size: 1.2rem; }
+.memoria-nivel__estrellas { font-size: 0.8rem; letter-spacing: 1px; color: #8a5a16; }
+.memoria-nivel--actual .memoria-nivel__estrellas { color: #ffc8a8; }
+
+.memoria-partida__tablero { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: var(--space-2); width: 100%; }
+.memoria-partida__tablero--grande .memoria-ficha { aspect-ratio: 1 / 1; }
+.memoria-partida__tablero li { margin: 0; }
+.memoria-ficha { position: relative; width: 100%; aspect-ratio: 4 / 5; border: 0; padding: 0; background: none; cursor: pointer; perspective: 800px; font: inherit; }
+.memoria-ficha:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 3px; border-radius: var(--radius-md); }
+.memoria-ficha__cara {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: 4px; padding: 4px; text-align: center;
+  border-radius: var(--radius-md); backface-visibility: hidden; transition: transform 0.35s ease;
+}
+.memoria-ficha__dorso { background: linear-gradient(135deg, var(--en-brand-800), var(--en-brand-900)); color: #ffc8a8; font-size: 1.4rem; box-shadow: 0 4px 10px rgb(35 38 94 / 0.25); }
+.memoria-ficha__frente { background: var(--en-surface); border: 2px solid var(--en-brand-800); color: var(--en-brand-900); transform: rotateY(180deg); }
+.memoria-ficha--vista .memoria-ficha__dorso { transform: rotateY(180deg); }
+.memoria-ficha--vista .memoria-ficha__frente { transform: rotateY(0deg); }
+.memoria-ficha--resuelta .memoria-ficha__frente { background: var(--en-brand-tint); border-style: dashed; animation: memoria-brillo 0.6s ease; }
+.memoria-ficha:hover:not(.memoria-ficha--vista) .memoria-ficha__dorso { transform: translateY(-3px); }
+.memoria-ficha__emoji { font-size: clamp(1.1rem, 4vw, 2rem); line-height: 1; }
+.memoria-ficha__palabra { font-weight: 700; font-size: clamp(0.62rem, 1.6vw, 0.85rem); line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+@keyframes memoria-brillo { 0% { box-shadow: 0 0 0 0 rgb(255 200 168 / 0.9); } 100% { box-shadow: 0 0 0 12px rgb(255 200 168 / 0); } }
+/* Con «reducir movimiento» las cartas cambian de cara sin girar. */
+.memoria-niveles--quieta .memoria-ficha__cara { transition: none; }
+
+.memoria-resultado { text-align: center; justify-items: center; }
+.memoria-resultado h2:focus { outline: none; }
+.memoria-resultado__estrellas { font-size: 3rem; margin: 0; letter-spacing: 6px; color: var(--en-border); }
+.memoria-resultado__estrellas .llena { color: #f2c14e; text-shadow: 0 2px 6px rgb(138 90 22 / 0.35); }
+.memoria-resultado__puntaje { font-size: 1.5rem; font-weight: 800; margin: 0; color: var(--en-brand-900); }
+.etiqueta--record { background: #fff4de; color: #8a5a16; border-color: #f2c14e; }
+.memoria-resultado__premios { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.memoria-resultado__pregunta { font-style: italic; font-size: 1.1rem; max-width: 46ch; color: var(--en-brand-800); }
+.memoria-mapa__logros > summary { cursor: pointer; font-weight: 700; }
+.memoria-mapa__logros ul { list-style: none; padding: 0; display: grid; gap: var(--space-2); }
+.memoria-mapa__logros li { margin: 0; color: var(--en-text-secondary); }
+.memoria-mapa__logros li.ganado { color: var(--en-text); }
+
+.ranking-juego__marcas { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 0; }
+.ranking-juego__lista { margin: 0; padding: 0; list-style: none; counter-reset: puesto; display: grid; gap: 4px; }
+.ranking-juego__lista li { counter-increment: puesto; display: flex; justify-content: space-between; gap: var(--space-2); padding: 6px var(--space-3); border-radius: var(--radius-sm); background: var(--en-surface-alt); margin: 0; }
+.ranking-juego__lista li::before { content: counter(puesto) "."; font-weight: 700; min-width: 2ch; color: var(--en-text-secondary); }
+.ranking-juego__alias { flex: 1; font-weight: 600; }
+.ranking-juego__puntaje { font-variant-numeric: tabular-nums; font-weight: 700; }
+.ranking-juego__podio--1 { background: #fff4de !important; }
+.ranking-juego__podio--2 { background: var(--en-brand-tint) !important; }
+.ranking-juego__podio--3 { background: #fcebe0 !important; }

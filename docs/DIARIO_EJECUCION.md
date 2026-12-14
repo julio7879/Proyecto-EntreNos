@@ -439,3 +439,33 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 
 **Siguiente:** J12, Cartas a un desconocido. Antes: ¿un gesto dado a una carta suma gota? (plan, sección 6).
 - Nada se subió a GitHub (D-53).
+
+---
+
+## J12 — Base común de juegos y Memoria con niveles · 2026-12-14 (fase 2, D-84 a D-89)
+
+**Decisiones:** D-84 a D-89. El dueño del producto pidió juegos interactivos con progreso, recompensas y ranking. Las herramientas de calma se separan, el plan se reorganiza y la fase 2 pasa a 80 h.
+
+**Hecho, en `develop`:**
+- **Base común (RF-58, RF-59):** tablas `progreso_juegos` y `partidas` (migración 0008) y un registro de juegos con esquema estricto del estado y puntaje máximo por partida. La mejor marca solo sube. Límite de 120 partidas por hora. Top 20 semanal (reinicio el lunes) con la casilla de «Mi cuenta», que ahora dice «Aparecer en los rankings (jardín y juegos)». La marca personal siempre se ve.
+- **Herramientas de calma (RF-64, D-88):** Respira, 5-4-3-2-1, Ponle nombre, Frasco y Jardín pasan a `/calma`, con su entrada «Calma» en la barra lateral. Las direcciones viejas `/juegos/<herramienta>` redirigen.
+- **Memoria amable con niveles (RF-60):**
+  - Mapa de 30 niveles con tablero creciente (de 6 a 18 parejas) y hasta 3 estrellas por precisión.
+  - Modo zen (cronómetro) y contrarreloj (suma por el tiempo que sobra; si se acaba, solo invita a reintentar).
+  - Cartas que giran (sin giro con «reducir movimiento»), racha de aciertos y pistas que se ganan con 3 estrellas.
+  - 5 mazos de 18 cartas (Ánimo, Fortalezas, Calma, Gratitud, Autocuidado) que se desbloquean con estrellas, y 8 logros privados.
+  - Cada nivel termina con una pregunta del mazo que devuelve a uno mismo.
+- **«Juegos»:** muestra Memoria y, como «Muy pronto», Luciérnaga, Pesca en calma y Mi refugio.
+
+**Verificación:** 336 pruebas en verde: 11 nuevas en `juegos.test.ts` (G-42 a G-44, estados inválidos, `__proto__`, marca que solo sube, reinicio semanal, límite y admin, eliminación de cuenta) y 2 unitarias que garantizan que ningún nivel supera el puntaje máximo. `typecheck` y `build` sin errores. En el navegador: nivel 1 completo (2 estrellas, 860 puntos, récord, logro «Primer paso»), nivel 2, nivel 27 de 6 × 6 en contrarreloj con el mazo Gratitud desbloqueado, ranking con la partida y redirección de `/juegos/respira`. axe-core: 0 infracciones en el mapa, la partida, el resultado, «Juegos», «Calma» y «Mi cuenta» a 1280 px, y en «Juegos», «Calma», el mapa, la partida de 6 × 6 y el resultado a 375 px sin desborde.
+
+**Corregido al verificar:**
+- El esquema del estado aceptaba campos de más en silencio; ahora es estricto.
+- Las cartas eran enormes en escritorio; el tablero se limita por columnas y es cuadrado desde 15 parejas.
+- Un `aria-label` sobre un párrafo en el resultado.
+- La prueba del límite de partidas y dos registros con Argon2 excedían los 5 s con la máquina cargada: el tiempo de espera de las pruebas pasa a 20 s. Hubo un commit intermedio con esa prueba en rojo, corregido en el siguiente.
+
+**Horas:** estimadas 8. No se midieron horas reales. Colchón intacto (4 h, en J17).
+
+**Siguiente:** J13, Luciérnaga.
+- Nada se subió a GitHub (D-53).

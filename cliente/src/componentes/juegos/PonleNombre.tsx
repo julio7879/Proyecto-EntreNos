@@ -45,10 +45,10 @@ export function PonleNombre({ alCompletar }: { alCompletar?: () => void }) {
             <Link to={`/diario?nota=${encodeURIComponent(`Hoy sentí ${matiz.toLowerCase()}.`)}`}>Anotarlo en mi diario</Link>
           </li>
           <li>
-            <Link to="/juegos/respira">Respirar un momento</Link>
+            <Link to="/calma/respira">Respirar un momento</Link>
           </li>
           <li>
-            <Link to="/juegos/frasco">Guardar algo bueno de hoy</Link>
+            <Link to="/calma/frasco">Guardar algo bueno de hoy</Link>
           </li>
           <li>
             <Link to="/inicio">Contarlo en un foro, a tu manera</Link>

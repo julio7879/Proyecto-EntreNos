@@ -16,6 +16,7 @@ import { Moderacion } from "./paginas/Moderacion.tsx";
 import { Foro } from "./paginas/Foro.tsx";
 import { Inicio } from "./paginas/Inicio.tsx";
 import { CartaRecibida, Diario } from "./paginas/Diario.tsx";
+import { Calma, HerramientaDetalle } from "./paginas/Calma.tsx";
 import { JuegoDetalle, Juegos } from "./paginas/Juegos.tsx";
 import { Condiciones, Datos } from "./paginas/Legales.tsx";
 import { Portada } from "./paginas/Portada.tsx";
@@ -53,6 +54,8 @@ createRoot(document.getElementById("raiz")!).render(
             <Route path="eventos" element={<Eventos />} />
             <Route path="eventos/:id" element={<Evento />} />
             <Route path="juegos" element={<Juegos />} />
+            <Route path="calma" element={<Calma />} />
+            <Route path="calma/:slug" element={<HerramientaDetalle />} />
             <Route path="diario" element={<Diario />} />
             <Route path="diario/cartas/:id" element={<CartaRecibida />} />
             <Route path="juegos/:slug" element={<JuegoDetalle />} />

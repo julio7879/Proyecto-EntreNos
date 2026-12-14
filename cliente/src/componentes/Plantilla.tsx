@@ -268,6 +268,9 @@ export function Plantilla() {
                   <Enlace a="/juegos" icono="chispa">
                     Juegos
                   </Enlace>
+                  <Enlace a="/calma" icono="corazon">
+                    Calma
+                  </Enlace>
                   <Enlace a="/diario" icono="escribir">
                     Mi diario
                   </Enlace>
