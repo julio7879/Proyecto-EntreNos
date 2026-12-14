@@ -25,7 +25,8 @@ export type TipoEvento =
   | "imagen restaurada"
   | "carta ocultada provisionalmente"
   | "carta ocultada"
-  | "carta restaurada";
+  | "carta restaurada"
+  | "cartas en pausa";
 
 export function registrarEvento(
   ctx: Contexto,

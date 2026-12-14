@@ -10,6 +10,8 @@ import { ErrorApi } from "../../errores.ts";
 import {
   CARTAS_ESCRITAS_POR_DIA,
   CARTAS_RECIBIDAS_POR_DIA,
+  DIAS_DE_PAUSA,
+  OCULTACIONES_PARA_PAUSA,
   EsquemaCarta,
   EsquemaMotivoModeracion,
   EsquemaReporteCarta,
@@ -17,6 +19,7 @@ import {
   type CartaRecibida,
   type CartaReportada,
   type MotivoReporte,
+  type PermisoCartas,
   type RespuestaEnvioCarta,
 } from "../../compartido/esquemas.ts";
 import { DIA, HORA, mensajePublicar, mensajeReportes } from "../../middleware/limites.ts";
@@ -103,6 +106,38 @@ export function rutasCartas(ctx: Contexto) {
   const avisar = (usuarioId: string, tipo: "carta_gesto" | "carta_respuesta", texto: string) =>
     ctx.bd.insert(notificaciones).values({ id: randomUUID(), usuarioId, tipo, texto, enlace: "/cartas", creadoEn: ctx.ahora().toISOString() }).run();
 
+  /** D-91: con 2 textos propios ocultados por el admin, 30 días sin escribir cartas ni respuestas desde la última ocultación. */
+  function permiso(usuarioId: string): PermisoCartas {
+    const propias = ctx.bd
+      .select({ en: cartasDesconocido.ocultadaPorAdminEn })
+      .from(cartasDesconocido)
+      .where(and(eq(cartasDesconocido.autorId, usuarioId), eq(cartasDesconocido.estado, "oculta")))
+      .all()
+      .map((x) => x.en);
+    const respuestas = ctx.bd
+      .select({ en: cartasDesconocido.respuestaOcultadaPorAdminEn })
+      .from(cartasDesconocido)
+      .where(and(eq(cartasDesconocido.destinatarioId, usuarioId), eq(cartasDesconocido.respuestaEstado, "oculta")))
+      .all()
+      .map((x) => x.en);
+    const fechas = [...propias, ...respuestas].filter((x): x is string => x !== null).sort();
+    if (fechas.length < OCULTACIONES_PARA_PAUSA) return { puedeEscribir: true, hasta: null };
+    const hasta = new Date(new Date(fechas[fechas.length - 1]!).getTime() + DIAS_DE_PAUSA * 86_400_000);
+    return hasta > ctx.ahora() ? { puedeEscribir: false, hasta: hasta.toISOString() } : { puedeEscribir: true, hasta: null };
+  }
+  const exigirPermiso = (usuarioId: string) => {
+    const p = permiso(usuarioId);
+    if (!p.puedeEscribir) {
+      const fecha = new Date(p.hasta!).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "long" });
+      throw new ErrorApi(403, "CARTAS_EN_PAUSA", `Por ahora no puedes escribir cartas ni respuestas: el equipo ocultó dos textos tuyos. Podrás volver a escribir el ${fecha}. Mientras tanto, puedes recibir cartas y usar el resto de EntreNos.`);
+    }
+  };
+
+  r.get("/cartas/permiso", exigirSesion, (_req, res) => {
+    const { yo } = yoYGrupo(res);
+    res.json(permiso(yo.id));
+  });
+
   const escritasHoy = (autorId: string) =>
     ctx.bd
       .select({ n: count() })
@@ -114,6 +149,7 @@ export function rutasCartas(ctx: Contexto) {
   r.post("/cartas", exigirSesion, async (req, res) => {
     const { yo, grupo } = yoYGrupo(res);
     const { texto } = EsquemaCarta.parse(req.body);
+    exigirPermiso(yo.id);
     if (escritasHoy(yo.id) >= CARTAS_ESCRITAS_POR_DIA) {
       throw new ErrorApi(429, "LIMITE", "Hoy ya escribiste tres cartas. Mañana puedes escribir más.");
     }
@@ -228,6 +264,7 @@ export function rutasCartas(ctx: Contexto) {
     const c = recibidaPorMi(req, yo.id);
     if (c.respuesta !== null) throw new ErrorApi(409, "YA_RESPONDIDA", "Ya respondiste esta carta. Cada carta admite una sola respuesta.");
     const { texto } = EsquemaCarta.parse(req.body);
+    exigirPermiso(yo.id);
     const problema = await revisar(yo, texto, "respuesta a carta");
     if (problema) {
       res.json(problema satisfies RespuestaEnvioCarta);
@@ -311,11 +348,29 @@ export function rutasCartas(ctx: Contexto) {
       const c = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
       if (!c) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");
       const estado = accion === "ocultar" ? "oculta" : "visible";
+      const cuando = accion === "ocultar" ? ctx.ahora().toISOString() : null;
+      // Quién escribió el texto: el autor de la carta, o quien la recibió si es la respuesta.
+      const escritor = objeto === "carta" ? c.autorId : c.destinatarioId;
+      const antes = escritor ? permiso(escritor).puedeEscribir : true;
       ctx.bd
         .update(cartasDesconocido)
-        .set(objeto === "carta" ? { estado } : { respuestaEstado: estado })
+        .set(objeto === "carta" ? { estado, ocultadaPorAdminEn: cuando } : { respuestaEstado: estado, respuestaOcultadaPorAdminEn: cuando })
         .where(eq(cartasDesconocido.id, c.id))
         .run();
+      if (escritor && antes && !permiso(escritor).puedeEscribir) {
+        ctx.bd
+          .insert(notificaciones)
+          .values({
+            id: randomUUID(),
+            usuarioId: escritor,
+            tipo: "cartas_pausa",
+            texto: `El equipo ocultó dos textos tuyos en Cartas. Durante ${DIAS_DE_PAUSA} días no podrás escribir cartas ni respuestas; lo demás sigue igual.`,
+            enlace: "/cartas",
+            creadoEn: ctx.ahora().toISOString(),
+          })
+          .run();
+        registrarEvento(ctx, { tipo: "cartas en pausa", actor: admin.alias, objetoTipo: "cuenta", motivo: `${DIAS_DE_PAUSA} días por ${OCULTACIONES_PARA_PAUSA} textos ocultados` });
+      }
       ctx.bd.update(reportesCarta).set({ resuelto: true }).where(and(eq(reportesCarta.cartaId, c.id), eq(reportesCarta.objeto, objeto))).run();
       registrarEvento(ctx, {
         tipo: accion === "ocultar" ? "carta ocultada" : "carta restaurada",

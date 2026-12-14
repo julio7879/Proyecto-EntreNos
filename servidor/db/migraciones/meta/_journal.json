@@ -71,6 +71,13 @@
       "when": 1797279945385,
       "tag": "0009_cartas_desconocido",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797281080870,
+      "tag": "0010_pausa_cartas",
+      "breakpoints": true
     }
   ]
 }

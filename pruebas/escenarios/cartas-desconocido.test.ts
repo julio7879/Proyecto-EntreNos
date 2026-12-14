@@ -255,3 +255,90 @@ describe("Eliminar mi cuenta (RF-38) con cartas", () => {
     expect(e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(0);
   });
 });
+
+describe("Pausa por textos ocultados (D-91)", () => {
+  /** Una cuenta escribe dos cartas, dos cuentas las reciben y las reportan, y el admin las oculta. */
+  async function dosCartasOcultadas(e: Entorno) {
+    const troll = await agenteConCuenta(e, "TrollPrueba01");
+    await escribir(troll, `${carta} Primera.`).expect(201);
+    await escribir(troll, `${carta} Segunda.`).expect(201);
+    const ids: string[] = [];
+    for (const alias of ["LectoraUno11", "LectoraDos22"]) {
+      const a = await agenteConCuenta(e, alias);
+      const id = (await a.post("/api/cartas/recibir")).body.carta.id;
+      await a.post(`/api/cartas/${id}/reportes`).send({ motivo: "falta_de_respeto", objeto: "carta" }).expect(201);
+      ids.push(id);
+    }
+    const admin = await agenteAdmin(e);
+    return { troll, admin, ids };
+  }
+
+  it("con dos cartas ocultadas por el admin, la cuenta pasa 30 días sin escribir; se le avisa y queda en la auditoría", async () => {
+    const e = crearEntorno();
+    const { troll, admin, ids } = await dosCartasOcultadas(e);
+    await admin.post(`/api/admin/cartas/${ids[0]}/ocultar`).send({ motivo: "Mensaje hiriente, revisado", objeto: "carta" }).expect(200);
+    expect((await troll.get("/api/cartas/permiso")).body).toEqual({ puedeEscribir: true, hasta: null });
+    await admin.post(`/api/admin/cartas/${ids[1]}/ocultar`).send({ motivo: "Mensaje hiriente, revisado", objeto: "carta" }).expect(200);
+
+    const permiso = (await troll.get("/api/cartas/permiso")).body;
+    expect(permiso.puedeEscribir).toBe(false);
+    expect(permiso.hasta).toBe(new Date(e.ctx.ahora().getTime() + 30 * 86_400_000).toISOString());
+    const r = await escribir(troll, `${carta} Tercera.`);
+    expect(r.status).toBe(403);
+    expect(r.body.error.codigo).toBe("CARTAS_EN_PAUSA");
+    const avisos = (await troll.get("/api/notificaciones")).body.lista;
+    expect(avisos.filter((n: { tipo: string }) => n.tipo === "cartas_pausa")).toHaveLength(1);
+    const tipos = (await admin.get("/api/admin/auditoria")).body.eventos.map((x: { tipo: string }) => x.tipo);
+    expect(tipos).toContain("cartas en pausa");
+
+    // Puede seguir recibiendo cartas y usando lo demás.
+    const otra = await agenteConCuenta(e, "OtraAutora77");
+    await escribir(otra).expect(201);
+    expect((await troll.post("/api/cartas/recibir")).body.carta).not.toBeNull();
+    expect((await troll.post("/api/frasco").send({ texto: "El café de la mañana" })).status).toBe(201);
+  });
+
+  it("a los 30 días puede volver a escribir; si el admin restaura un texto, la pausa se levanta antes", async () => {
+    const e = crearEntorno();
+    const { troll, admin, ids } = await dosCartasOcultadas(e);
+    for (const id of ids) await admin.post(`/api/admin/cartas/${id}/ocultar`).send({ motivo: "Mensaje hiriente, revisado", objeto: "carta" }).expect(200);
+    expect((await troll.get("/api/cartas/permiso")).body.puedeEscribir).toBe(false);
+    await admin.post(`/api/admin/cartas/${ids[0]}/restaurar`).send({ motivo: "Revisada otra vez: era amable", objeto: "carta" }).expect(200);
+    expect((await troll.get("/api/cartas/permiso")).body.puedeEscribir).toBe(true);
+
+    await admin.post(`/api/admin/cartas/${ids[0]}/ocultar`).send({ motivo: "Mensaje hiriente, revisado", objeto: "carta" }).expect(200);
+    e.avanzarMinutos(30 * 24 * 60 + 1);
+    const ella = e.agente();
+    await ella.post("/api/sesion").send({ alias: "TrollPrueba01", contrasena: "una-clave-larga" }).expect(200);
+    expect((await ella.get("/api/cartas/permiso")).body).toEqual({ puedeEscribir: true, hasta: null });
+    await escribir(ella, `${carta} De nuevo.`).expect(201);
+  });
+
+  it("las respuestas ocultadas también cuentan, y la pausa impide responder", async () => {
+    const e = crearEntorno();
+    const autoras = [await agenteConCuenta(e, "AutoraUno11"), await agenteConCuenta(e, "AutoraDos22")];
+    for (const a of autoras) await escribir(a).expect(201);
+    const troll = await agenteConCuenta(e, "TrollPrueba01");
+    const admin = await agenteAdmin(e);
+    // Día 1: recibe y responde mal; la autora reporta y el admin oculta.
+    const id1 = (await troll.post("/api/cartas/recibir")).body.carta.id;
+    await troll.post(`/api/cartas/${id1}/respuesta`).send({ texto: respuesta }).expect(201);
+    for (const a of autoras) await a.post(`/api/cartas/${id1}/reportes`).send({ motivo: "otro", objeto: "respuesta" }).catch(() => null);
+    await admin.post(`/api/admin/cartas/${id1}/ocultar`).send({ motivo: "Respuesta hiriente, revisada", objeto: "respuesta" }).expect(200);
+    // Además escribe una carta que el admin oculta.
+    await escribir(troll, `${carta} Mía.`).expect(201);
+    const lectora = await agenteConCuenta(e, "LectoraUno11");
+    const id2 = (await lectora.post("/api/cartas/recibir")).body.carta.id;
+    await admin.post(`/api/admin/cartas/${id2}/ocultar`).send({ motivo: "Mensaje hiriente, revisado", objeto: "carta" }).expect(200);
+    expect((await troll.get("/api/cartas/permiso")).body.puedeEscribir).toBe(false);
+
+    // Al día siguiente recibe otra carta, pero no puede responderla.
+    e.avanzarMinutos(24 * 60);
+    const ella = e.agente();
+    await ella.post("/api/sesion").send({ alias: "TrollPrueba01", contrasena: "una-clave-larga" }).expect(200);
+    const id3 = (await ella.post("/api/cartas/recibir")).body.carta.id;
+    const r = await ella.post(`/api/cartas/${id3}/respuesta`).send({ texto: respuesta });
+    expect(r.status).toBe(403);
+    expect(r.body.error.codigo).toBe("CARTAS_EN_PAUSA");
+  });
+});

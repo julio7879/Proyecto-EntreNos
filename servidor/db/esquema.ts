@@ -211,7 +211,7 @@ export const notificaciones = sqliteTable(
   {
     id: text("id").primaryKey(),
     usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
-    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos", "imagen_oculta", "carta_futuro", "carta_gesto", "carta_respuesta"] }).notNull(),
+    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos", "imagen_oculta", "carta_futuro", "carta_gesto", "carta_respuesta", "cartas_pausa"] }).notNull(),
     // Agrupa o evita repetir avisos: «gestos:<publicación>», «charla:<evento>», «recordatorio:<evento>».
     clave: text("clave"),
     texto: text("texto").notNull(),
@@ -362,6 +362,9 @@ export const cartasDesconocido = sqliteTable(
     respuesta: text("respuesta"),
     respuestaEn: text("respuesta_en"),
     respuestaEstado: text("respuesta_estado", { enum: ["visible", "oculta_provisional", "oculta"] }),
+    // D-91: cuándo el admin ocultó la carta o la respuesta (cuenta para la pausa de 30 días).
+    ocultadaPorAdminEn: text("ocultada_por_admin_en"),
+    respuestaOcultadaPorAdminEn: text("respuesta_ocultada_por_admin_en"),
     diaEscrita: text("dia_escrita").notNull(),
     creadoEn: text("creado_en").notNull().default(ahora),
   },

@@ -332,7 +332,7 @@ export const EsquemaEliminarCuenta = z.object({ contrasena: z.string().min(1).ma
 export type EstadoSeguimiento = { siguiendo: boolean; seguidores: number };
 export type PsicologoSeguido = { alias: string; nombre: string; especialidad: string; ciudad: string };
 
-export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta" | "carta_futuro" | "carta_gesto" | "carta_respuesta";
+export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta" | "carta_futuro" | "carta_gesto" | "carta_respuesta" | "cartas_pausa";
 export type NotificacionPublica = { id: string; tipo: TipoNotificacion; texto: string; enlace: string; leida: boolean; creadoEn: string };
 export type Notificaciones = { lista: NotificacionPublica[]; sinLeer: number };
 
@@ -464,6 +464,11 @@ export type CartaRecibida = {
   gesto: boolean;
   respuesta: string | null;
 };
+/** D-91: si la cuenta puede escribir cartas y respuestas, y hasta cuándo dura la pausa. */
+export type PermisoCartas = { puedeEscribir: boolean; hasta: string | null };
+export const OCULTACIONES_PARA_PAUSA = 2;
+export const DIAS_DE_PAUSA = 30;
+
 export type CartaReportada = {
   id: string;
   objeto: "carta" | "respuesta";

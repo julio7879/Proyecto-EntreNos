@@ -10,6 +10,7 @@ import {
   type CartaEscrita,
   type CartaRecibida,
   type MotivoReporte,
+  type PermisoCartas,
   type RespuestaEnvioCarta,
 } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
@@ -77,7 +78,7 @@ function Reportar({ id, objeto, alReportar }: { id: string; objeto: "carta" | "r
   );
 }
 
-function Escribir() {
+function Escribir({ enPausa }: { enPausa: boolean }) {
   const id = useId();
   const evaluar = useEnvio();
   const [texto, setTexto] = useState("");
@@ -115,13 +116,21 @@ function Escribir() {
       </p>
       <div className="campo">
         <label htmlFor={`${id}-texto`}>Tu carta</label>
-        <textarea id={`${id}-texto`} rows={6} maxLength={CARTA_MAX} value={texto} onChange={(e) => setTexto(e.target.value)} aria-describedby={`${id}-cuenta`} />
+        <textarea
+          id={`${id}-texto`}
+          rows={6}
+          maxLength={CARTA_MAX}
+          value={texto}
+          disabled={enPausa}
+          onChange={(e) => setTexto(e.target.value)}
+          aria-describedby={`${id}-cuenta`}
+        />
         <span id={`${id}-cuenta`} className="ayuda-campo">
           {largo} / {CARTA_MAX}. Mínimo {CARTA_MIN} caracteres. Sin datos de contacto ni invitaciones a hablar por fuera.
         </span>
       </div>
       <div className="acciones">
-        <button type="button" className="boton" disabled={largo < CARTA_MIN || enviando} onClick={() => void enviar()}>
+        <button type="button" className="boton" disabled={enPausa || largo < CARTA_MIN || enviando} onClick={() => void enviar()}>
           {enviando ? "Revisando con cuidado…" : "Enviar la carta"}
         </button>
       </div>
@@ -306,6 +315,10 @@ function Mias() {
 export function Cartas() {
   const { yo, cargando } = useSesion();
   const [seccion, setSeccion] = useState<Seccion>("recibir");
+  const [permiso, setPermiso] = useState<PermisoCartas>({ puedeEscribir: true, hasta: null });
+  useEffect(() => {
+    if (yo && yo.rol !== "admin") api<PermisoCartas>("/cartas/permiso").then(setPermiso).catch(() => null);
+  }, [yo]);
   if (cargando) return <p>Cargando…</p>;
   if (!yo) return <Navigate to="/entrar" replace />;
   if (yo.rol === "admin")
@@ -328,6 +341,12 @@ export function Cartas() {
           Palabras amables que viajan de una persona a otra, sin nombres. Cada carta admite una sola respuesta: no es un chat, es un abrazo que llega.
         </p>
       </header>
+      {!permiso.puedeEscribir && permiso.hasta && (
+        <div className="aviso" role="note">
+          <strong>Por ahora no puedes escribir cartas ni respuestas.</strong> El equipo de EntreNos ocultó dos textos tuyos. Podrás volver a escribir el{" "}
+          {new Date(permiso.hasta).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "long" })}. Mientras tanto, puedes recibir cartas y usar todo lo demás.
+        </div>
+      )}
       <nav className="admin-pestanas" aria-label="Secciones de cartas">
         {pestanas.map((p) => (
           <button key={p.clave} type="button" className={`filtro-chip ${seccion === p.clave ? "filtro-chip--activo" : ""}`} aria-pressed={seccion === p.clave} onClick={() => setSeccion(p.clave)}>
@@ -336,7 +355,7 @@ export function Cartas() {
         ))}
       </nav>
       {seccion === "recibir" && <Recibir />}
-      {seccion === "escribir" && <Escribir />}
+      {seccion === "escribir" && <Escribir enPausa={!permiso.puedeEscribir} />}
       {seccion === "mias" && <Mias />}
     </section>
   );
