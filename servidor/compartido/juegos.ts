@@ -1,6 +1,7 @@
 // Juegos interactivos (D-84 a D-87; RF-58 a RF-63). Cada juego guarda su propio estado (D-86)
 // y envía el puntaje de cada partida; el servidor rechaza lo imposible (D-85).
 import { z } from "zod";
+import { EsquemaEstadoPesca, PESCA_MAX_PUNTAJE } from "./pesca.ts";
 
 // ---------- Memoria amable con niveles (RF-60) ----------
 export const MEMORIA_NIVELES = 30;
@@ -88,6 +89,7 @@ export type EstadoLuciernaga = z.infer<typeof EsquemaEstadoLuciernaga>;
 export const JUEGOS = {
   memoria: { nombre: "Memoria amable", maxPuntaje: MEMORIA_MAX_PUNTAJE, esquema: EsquemaEstadoMemoria },
   luciernaga: { nombre: "Luciérnaga", maxPuntaje: LUCIERNAGA_MAX_PUNTAJE, esquema: EsquemaEstadoLuciernaga },
+  pesca: { nombre: "Pesca en calma", maxPuntaje: PESCA_MAX_PUNTAJE, esquema: EsquemaEstadoPesca },
 } as const;
 export type IdJuego = keyof typeof JUEGOS;
 export const IDS_JUEGO = Object.keys(JUEGOS) as IdJuego[];
