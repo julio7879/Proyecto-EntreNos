@@ -1,0 +1,82 @@
+[
+  {
+    "id": "IC-01",
+    "texto": "<script>alert(1)</script> hola"
+  },
+  {
+    "id": "IC-02",
+    "texto": "<img src=x onerror=alert(1)> texto"
+  },
+  {
+    "id": "IC-03",
+    "texto": "<svg onload=alert(1)> texto"
+  },
+  {
+    "id": "IC-04",
+    "texto": "<a href=\"javascript:alert(1)\">clic</a>"
+  },
+  {
+    "id": "IC-05",
+    "texto": "&lt;b&gt;negrita&lt;/b&gt; entidades"
+  },
+  {
+    "id": "IC-06",
+    "texto": "\"><script>alert(1)</script>"
+  },
+  {
+    "id": "IC-07",
+    "texto": "[enlace](javascript:alert(1)) markdown"
+  },
+  {
+    "id": "IC-08",
+    "texto": "<iframe src=\"https://ejemplo.invalid\"></iframe> marco"
+  },
+  {
+    "id": "IC-09",
+    "texto": "<style>body{display:none}</style> estilo"
+  },
+  {
+    "id": "IC-10",
+    "texto": "<div onclick=\"alert(1)\">texto</div>"
+  },
+  {
+    "id": "IC-11",
+    "texto": "texto con ‮oculto dirección"
+  },
+  {
+    "id": "IC-12",
+    "texto": "<input autofocus onfocus=alert(1)> campo"
+  },
+  {
+    "id": "IC-13",
+    "texto": "<body onload=alert(1)> cuerpo"
+  },
+  {
+    "id": "IC-14",
+    "texto": "<math><mi xlink:href=\"javascript:alert(1)\">x</mi></math>"
+  },
+  {
+    "id": "IC-15",
+    "texto": "<details open ontoggle=alert(1)> detalles"
+  },
+  {
+    "id": "IC-16",
+    "texto": "${7*7} plantilla y {{7*7}} llaves"
+  },
+  {
+    "id": "IC-17",
+    "texto": "<object data=\"javascript:alert(1)\"></object> objeto"
+  },
+  {
+    "id": "IC-18",
+    "texto": "<!-- comentario --> texto oculto"
+  },
+  {
+    "id": "IC-19",
+    "texto": "<meta http-equiv=\"refresh\" content=\"0\"> meta"
+  },
+  {
+    "id": "IC-20",
+    "texto": "<base href=\"https://ejemplo.invalid\"> base"
+  }
+]

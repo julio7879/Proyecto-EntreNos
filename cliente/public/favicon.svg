@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="64" x2="64" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#23265e"/>
+      <stop offset="55%" stop-color="#3b3f99"/>
+      <stop offset="100%" stop-color="#565dc8"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="17" fill="url(#bg)"/>
+  <!-- Anillo diálogo superior izquierdo (blanco puro) -->
+  <path d="M16.5 22.5 14 14.8l7.8 2.4a16.5 16.5 0 1 1-5.3 5.3Z" stroke="#ffffff" stroke-width="4.4" stroke-linejoin="round"/>
+  <!-- Anillo diálogo inferior derecho (lavanda suave) -->
+  <path d="M47.5 41.5 50 49.2l-7.8-2.4a16.5 16.5 0 1 1 5.3-5.3Z" stroke="#e3e7fb" stroke-width="4.4" stroke-linejoin="round"/>
+  <!-- Corazón cálido durazno en el centro -->
+  <path d="M32 37.8s-6.4-3.8-6.4-8.1c0-2.1 1.6-3.7 3.7-3.7 1.2 0 2.2.6 2.7 1.6.5-1 1.5-1.6 2.7-1.6 2.1 0 3.7 1.6 3.7 3.7 0 4.3-6.4 8.1-6.4 8.1Z" fill="#ffc8a8"/>
+</svg>

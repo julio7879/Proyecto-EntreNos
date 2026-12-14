@@ -1,0 +1,16 @@
+[
+  { "slug": "cuando-todo-pesa", "categoria": "prevencion-suicidio", "titulo": "Cuando todo pesa demasiado", "descripcion": "Si sientes que ya no puedes más, sea por la familia, el estrés, las deudas o la soledad." },
+  { "slug": "acompanar-en-riesgo", "categoria": "prevencion-suicidio", "titulo": "Acompañar a alguien en riesgo", "descripcion": "Si temes por un amigo, una amiga o alguien de tu familia." },
+  { "slug": "seguir-despues-perdida", "categoria": "prevencion-suicidio", "titulo": "Seguir después de la pérdida", "descripcion": "Duelo por el suicidio de alguien cercano." },
+  { "slug": "dias-grises", "categoria": "depresion", "titulo": "Días grises", "descripcion": "Tristeza, vacío, falta de ganas." },
+  { "slug": "ansiedad-estres", "categoria": "depresion", "titulo": "Ansiedad y estrés", "descripcion": "Presión, nervios, agotamiento." },
+  { "slug": "soledad", "categoria": "depresion", "titulo": "Soledad", "descripcion": "Cuando sientes que no tienes a nadie." },
+  { "slug": "alcohol-sustancias", "categoria": "adicciones", "titulo": "Alcohol y otras sustancias", "descripcion": "Sobre tu propio consumo." },
+  { "slug": "pantallas-apuestas", "categoria": "adicciones", "titulo": "Pantallas y apuestas", "descripcion": "Juego, redes, videojuegos." },
+  { "slug": "quienes-acompanan", "categoria": "adicciones", "titulo": "Quienes acompañan", "descripcion": "Familia y amistades de alguien con una adicción." },
+  { "slug": "familia-pareja", "categoria": "historias-anonimas", "titulo": "Familia y pareja", "descripcion": "Conflictos, rupturas, lo vivido en casa." },
+  { "slug": "estudio-trabajo", "categoria": "historias-anonimas", "titulo": "Estudio y trabajo", "descripcion": "Presión académica y laboral." },
+  { "slug": "nunca-he-contado", "categoria": "historias-anonimas", "titulo": "Lo que nunca he contado", "descripcion": "Lo que no cabe en otro lado." },
+  { "slug": "pequenos-logros", "categoria": "motivacion", "titulo": "Pequeños logros", "descripcion": "Avances, por mínimos que sean." },
+  { "slug": "lo-que-me-ayudo", "categoria": "motivacion", "titulo": "Lo que me ayudó", "descripcion": "Experiencias que pueden servirle a otra persona." }
+]
