@@ -1945,3 +1945,37 @@ button.reaccion:hover { border-color: var(--en-brand-800); background: var(--en-
 .pesca__especie .pesca__pez::after { right: -10px; top: 1px; border-left-width: 10px; border-top-width: 6px; border-bottom-width: 6px; }
 .pesca__especie p { margin: 2px 0 0; }
 .pesca__especie--falta strong { color: var(--en-text-secondary); }
+
+/* ---------- Mi refugio (D-84, RF-63) ---------- */
+.refugio__marcador { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); }
+.refugio__marcador > div { display: grid; gap: 2px; }
+.refugio__calma { font-size: clamp(1.6rem, 4vw, 2.2rem); color: var(--en-brand-900); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.refugio__escenario { position: relative; }
+.refugio__escena { display: block; width: 100%; height: auto; border-radius: var(--radius-lg); box-shadow: 0 10px 30px rgb(35 38 94 / 0.25); }
+.refugio__escena--viva .refugio__llama { transform-box: fill-box; transform-origin: center bottom; animation: refugio-llama 0.9s ease-in-out infinite alternate; }
+.refugio__escena--viva .refugio__estrella { animation: refugio-titilar 3s ease-in-out infinite; }
+.refugio__escena--viva .refugio__haz { animation: refugio-haz 4s ease-in-out infinite; }
+@keyframes refugio-llama { from { transform: scaleY(0.85); } to { transform: scaleY(1.1); } }
+@keyframes refugio-titilar { 50% { opacity: 0.35; } }
+@keyframes refugio-haz { 50% { opacity: 0.1; } }
+.refugio__momento { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border: 0; border-radius: 999px; background: #fff4de; color: #6b4410; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 4px rgb(242 193 78 / 0.5); animation: refugio-latido 1.6s ease-in-out infinite; }
+.refugio__momento:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 3px; }
+@keyframes refugio-latido { 50% { box-shadow: 0 0 0 10px rgb(242 193 78 / 0.15); } }
+.refugio__momento-panel { display: grid; gap: var(--space-2); justify-items: start; }
+.refugio__momento-panel p { margin: 0; font-size: 1.1rem; }
+.refugio__respirar-zona { position: relative; display: grid; justify-items: center; }
+.refugio__respirar { position: relative; width: 150px; height: 150px; border: 0; border-radius: 50%; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; font: inherit; }
+.refugio__respirar:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 4px; }
+.refugio__burbuja { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c9cff5 0%, var(--en-brand-700) 50%, var(--en-brand-900) 100%); box-shadow: 0 10px 30px rgb(59 63 153 / 0.35); animation: refugio-respira 8s ease-in-out infinite; }
+@keyframes refugio-respira { 0%, 100% { transform: scale(0.78); } 45%, 55% { transform: scale(1); } }
+.refugio__respirar:active .refugio__burbuja { filter: brightness(1.15); }
+.refugio__respirar-texto { position: relative; display: grid; color: #ffffff; font-weight: 800; font-size: 1.15rem; text-shadow: 0 1px 2px rgb(35 38 94 / 0.6); }
+.refugio__respirar-texto small { font-weight: 600; font-size: 0.85rem; color: #ffe2d1; }
+.refugio__destellos { position: absolute; top: 0; left: 50%; pointer-events: none; }
+.refugio__destellos span { position: absolute; left: 50px; font-weight: 800; color: var(--en-brand-800); animation: refugio-sube 1.2s ease-out forwards; white-space: nowrap; }
+@keyframes refugio-sube { from { opacity: 1; transform: translateY(20px); } to { opacity: 0; transform: translateY(-30px); } }
+.refugio__guia { text-align: center; }
+.refugio__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.refugio__construccion { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3); border-radius: var(--radius-md); background: var(--en-surface-alt); }
+.refugio__construccion p { margin: 2px 0 0; }
+.refugio__construccion--nueva { border: 2px dashed var(--en-brand-500); background: var(--en-surface); }

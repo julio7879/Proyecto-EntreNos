@@ -538,3 +538,31 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 
 **Siguiente:** J15, Mi refugio.
 - Nada se subió a GitHub (D-53).
+
+---
+
+## J15 — Mi refugio · 2026-12-14 (fase 2, D-84)
+
+**Hecho, en `develop`:**
+- **Reglas compartidas (RF-63):** `servidor/compartido/refugio.ts` con 10 construcciones (velas, plantas, libros, hamaca, fogata, huerto, estanque, observatorio, faro y jardín de estrellas), cada una con costo base, producción y una reflexión; tope de nivel 200. El puntaje de ranking es el nivel del refugio más 10 por semilla de sol (máximo 1.002.000). Esquema estricto con la fecha de la última visita.
+- **Motor incremental puro** (`refugio/motor.ts`):
+  - El costo crece un 15 % por nivel.
+  - Los hitos de nivel (10, 25, 50, 100 y 150) duplican la producción.
+  - Cada respiro da al menos 1 de calma, o el 5 % de la producción por segundo.
+  - Sin conexión crece a la mitad del ritmo y con tope de 8 horas.
+  - Nuevo amanecer: reinicia el refugio a cambio de semillas de sol (raíz de la calma del ciclo / 1 millón); cada semilla suma un 10 % para siempre.
+  - Números grandes en español (mil, M, mil M, B).
+- **Psicología en la mecánica:**
+  - El botón «Respirar» es un círculo que crece y se encoge en ciclos de 8 s.
+  - Cada construcción nueva muestra su reflexión («Descansar también es avanzar»).
+  - Cada 1,5 a 2,5 minutos aparece un «momento de calma» con un ejercicio breve («Suelta los hombros. ¿Estaban tensos?») que duplica la producción 30 s.
+  - El amanecer se presenta como «a veces empezar de nuevo también es avanzar».
+- **Escena:** dibujo SVG de la cabaña al que se suman las construcciones, más numerosas con el nivel, con llamas, estrellas y faro animados (quietos con «reducir movimiento»).
+- **Progreso (D-86):** compras de +1, +10 y máximo; la siguiente construcción se descubre al tener la anterior; 8 logros. Guardado cada 20 s, al ocultar la pestaña y al salir; puntaje al ranking cada 2 minutos si subió.
+
+**Verificación:** 365 pruebas en verde: 3 de servidor (estado, construcciones inventadas o sobre el tope, fechas, máximo exacto) y 6 del motor (costos y compras, hitos y semillas, sin conexión con tope, amanecer, puntaje máximo, formato). `typecheck` y `build` sin errores. En el navegador: respirar, construir velas con su reflexión, refugio avanzado de prueba con la escena completa, 2 h sin conexión que dieron 683 M (190 mil/s × 7.200 s × 0,5), amanecer con 26 semillas (+260 %) y un momento de calma real que activó el ×2. axe-core: 0 infracciones a 1280 px (con logros abiertos) y a 375 px, sin desborde.
+
+**Horas:** estimadas 8. No se midieron horas reales. Colchón intacto (4 h, en J17).
+
+**Con esto quedan los 4 juegos de D-84.** Siguiente: J16, Cartas a un desconocido.
+- Nada se subió a GitHub (D-53).

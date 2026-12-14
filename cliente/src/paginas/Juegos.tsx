@@ -6,6 +6,7 @@ import { rutaIlustracion, type IdIlustracion } from "../../../servidor/compartid
 import { MemoriaNiveles } from "../componentes/juegos/MemoriaNiveles.tsx";
 import { Luciernaga } from "../componentes/juegos/luciernaga/Luciernaga.tsx";
 import { Pesca } from "../componentes/juegos/pesca/Pesca.tsx";
+import { Refugio } from "../componentes/juegos/refugio/Refugio.tsx";
 import { useSesion } from "../sesion.tsx";
 import { HERRAMIENTAS } from "./Calma.tsx";
 
@@ -47,10 +48,10 @@ const JUEGOS: Juego[] = [
   {
     slug: "refugio",
     nombre: "Mi refugio",
-    resumen: "Construye un refugio acogedor que sigue creciendo aunque no estés.",
+    resumen: "Respira, construye y mira crecer un refugio acogedor que sigue avanzando aunque no estés.",
     idea: "El progreso de verdad es gradual.",
     ilustracion: "faro",
-    Componente: null,
+    Componente: Refugio,
   },
 ];
 
