@@ -18,6 +18,8 @@ export const usuarios = sqliteTable(
     rol: text("rol", { enum: ["usuario", "psicologo", "admin"] }).notNull(),
     rangoEdad: text("rango_edad", { enum: ["14_17", "18_mas"] }),
     aceptoCondicionesEn: text("acepto_condiciones_en"),
+    // D-79, RN-22: aparecer en «Jardineros de la semana» es voluntario y empieza apagado.
+    apareceEnRanking: integer("aparece_en_ranking", { mode: "boolean" }).notNull().default(false),
     creadoEn: text("creado_en").notNull().default(ahora),
   },
   (t) => [uniqueIndex("usuarios_alias_clave_unico").on(t.aliasClave)],
@@ -252,4 +254,34 @@ export const reportesImagen = sqliteTable(
     resuelto: integer("resuelto", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [uniqueIndex("reportes_imagen_uno_por_cuenta").on(t.imagenId, t.reportanteId)],
+);
+
+// D-79, RN-22: gotas de cuidado que hacen crecer el jardín común. «dia» es la fecha de Colombia.
+// «referencia» evita contar dos veces lo mismo: «gesto:<publicación>», «checkin:<día>», «ejercicio:<juego>:<día>».
+export const gotas = sqliteTable(
+  "gotas",
+  {
+    id: text("id").primaryKey(),
+    usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    origen: text("origen", { enum: ["gesto", "checkin", "ejercicio"] }).notNull(),
+    // Solo los gestos pertenecen a un foro (ranking de foros).
+    foroId: text("foro_id").references(() => foros.id, { onDelete: "set null" }),
+    referencia: text("referencia").notNull(),
+    dia: text("dia").notNull(),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [uniqueIndex("gotas_usuario_referencia").on(t.usuarioId, t.referencia), index("gotas_dia").on(t.dia)],
+);
+
+// D-77, RF-51: Frasco de gratitud. Solo lo ve su dueño; pasa por el filtro para cuidar ante una crisis.
+export const gratitudes = sqliteTable(
+  "gratitudes",
+  {
+    id: text("id").primaryKey(),
+    autorId: text("autor_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    contenido: text("contenido").notNull(),
+    dia: text("dia").notNull(),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [index("gratitudes_autor_dia").on(t.autorId, t.dia)],
 );

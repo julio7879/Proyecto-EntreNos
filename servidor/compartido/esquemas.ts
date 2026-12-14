@@ -353,3 +353,49 @@ export type ImagenReportada = {
   motivos: Partial<Record<MotivoReporte, number>>;
   creadoEn: string;
 };
+
+// ---------- Frasco de gratitud (D-77, RF-51) ----------
+export const GRATITUD_MAX = 280;
+export const GRATITUDES_POR_DIA = 3;
+export const EsquemaGratitud = z.object({ texto: z.string().trim().min(3).max(GRATITUD_MAX) });
+export type Gratitud = { id: string; contenido: string; creadoEn: string };
+export type FrascoDelDia = { hoy: Gratitud[]; anteriores: Gratitud[]; quedanHoy: number };
+export type RespuestaFrasco = { estado: "guardada" | "crisis"; gratitud: Gratitud; quedanHoy: number };
+
+// ---------- El jardín de EntreNos (D-79, RF-52, RF-53, RN-22) ----------
+export const TOPE_GOTAS_DIA = 10;
+export const JUEGOS_CON_GOTA = ["respira", "5-4-3-2-1", "memoria", "ponle-nombre"] as const;
+export const EsquemaGota = z.discriminatedUnion("origen", [
+  z.object({ origen: z.literal("checkin") }),
+  z.object({ origen: z.literal("ejercicio"), juego: z.enum(JUEGOS_CON_GOTA) }),
+]);
+export type RespuestaGota = { sumada: boolean; misGotasHoy: number };
+export const ETAPAS_JARDIN = [
+  { desde: 0, nombre: "Tierra lista" },
+  { desde: 10, nombre: "Primeros brotes" },
+  { desde: 40, nombre: "Primeras flores" },
+  { desde: 100, nombre: "Jardín en flor" },
+  { desde: 250, nombre: "Jardín frondoso" },
+  { desde: 500, nombre: "Jardín lleno de vida" },
+] as const;
+export type EstadoJardin = {
+  /** «2026-12»: el jardín se reinicia el primer día de cada mes (hora de Colombia). */
+  mes: string;
+  total: number;
+  etapa: number;
+  nombreEtapa: string;
+  /** Gotas que faltan para la siguiente etapa; null en la última. */
+  faltan: number | null;
+  /** Solo para quien consulta (RN-22): nadie ve las gotas de otra cuenta. */
+  miAporte: number;
+  misGotasHoy: number;
+  apareceEnRanking: boolean;
+};
+export type RankingJardin = {
+  /** Lunes de la semana en curso (hora de Colombia). */
+  semanaDesde: string;
+  /** Hasta 10 alias, sin cifras (RN-22). */
+  jardineros: string[];
+  foros: { slug: string; titulo: string }[];
+};
+export const EsquemaRanking = z.object({ visible: z.boolean() });

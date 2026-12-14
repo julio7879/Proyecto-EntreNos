@@ -33,6 +33,7 @@ import { lineasAyuda } from "../crisis/lineas.ts";
 import { detectarDatos } from "../filtro/datos.ts";
 import { evaluarLocal } from "../filtro/reglasLocales.ts";
 import { avisarComentario, avisarGesto } from "../notificaciones/avisar.ts";
+import { gotaPorGesto, quitarGotaPorGesto } from "../jardin/gotas.ts";
 import type { UsuarioSesion } from "../identidad/sesiones.ts";
 
 const POR_PAGINA = HISTORIAS_POR_PAGINA;
@@ -471,7 +472,10 @@ export function rutasContenido(ctx: Contexto) {
     const raiz = pub.padreId ? ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, pub.padreId)).get() : pub;
     if (raiz?.preferencia === "solo_lectura") throw new ErrorApi(403, "SIN_PERMISO", "Quien la escribió solo quiere que la lean.");
     const nueva = ctx.bd.insert(reacciones).values({ publicacionId: pub.id, usuarioId: yo.id, tipo }).onConflictDoNothing().run();
-    if (nueva.changes > 0) avisarGesto(ctx, pub.id, yo.id);
+    if (nueva.changes > 0) {
+      avisarGesto(ctx, pub.id, yo.id);
+      gotaPorGesto(ctx, yo, pub); // RN-22: cuidar riega el jardín
+    }
     res.json(responderReacciones(pub.id, yo.id));
   });
 
@@ -483,6 +487,7 @@ export function rutasContenido(ctx: Contexto) {
       .delete(reacciones)
       .where(and(eq(reacciones.publicacionId, String(req.params.id)), eq(reacciones.usuarioId, yo.id), eq(reacciones.tipo, tipo)))
       .run();
+    quitarGotaPorGesto(ctx, yo.id, String(req.params.id));
     res.json(responderReacciones(String(req.params.id), yo.id));
   });
 

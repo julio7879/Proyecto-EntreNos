@@ -43,6 +43,13 @@
       "when": 1797262517858,
       "tag": "0005_ilustracion_historia",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797263041784,
+      "tag": "0006_jardin_y_frasco",
+      "breakpoints": true
     }
   ]
 }
