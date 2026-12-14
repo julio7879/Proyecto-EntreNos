@@ -125,7 +125,7 @@ describe("Partidas y ranking (RF-59, D-85)", () => {
     const admin = await agenteAdmin(e);
     await admin.post("/api/juegos/memoria/partidas").send({ puntaje: 3000 }).expect(201);
     expect((await admin.get("/api/juegos/memoria/ranking")).body.top.map((t: { alias: string }) => t.alias)).not.toContain("AdminPrueba");
-  });
+  }, 30_000); // 121 peticiones: con toda la suite en paralelo supera los 5 s por defecto
 
   it("el tablero crece por niveles hasta 18 parejas y el máximo cubre el nivel más difícil", () => {
     expect([1, 4, 9, 15, 21, 27, 30].map(parejasDelNivel)).toEqual([6, 8, 10, 12, 15, 18, 18]);
