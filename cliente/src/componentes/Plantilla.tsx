@@ -274,6 +274,11 @@ export function Plantilla() {
                   <Enlace a="/diario" icono="escribir">
                     Mi diario
                   </Enlace>
+                  {yo.rol !== "admin" && (
+                    <Enlace a="/cartas" icono="comentar">
+                      Cartas
+                    </Enlace>
+                  )}
                   {yo.rol === "usuario" && (
                     <Enlace a="/solo-para-mi" icono="privado">
                       Solo para mí

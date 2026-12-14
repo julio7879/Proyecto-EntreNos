@@ -566,3 +566,31 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 
 **Con esto quedan los 4 juegos de D-84.** Siguiente: J16, Cartas a un desconocido.
 - Nada se subió a GitHub (D-53).
+
+---
+
+## J16 — Cartas a un desconocido · 2026-12-14 (fase 2, D-81)
+
+**Decisión:** D-90. El gesto dado a una carta suma una gota (una por carta, dentro del tope). Es la recomendación del asistente, aplicada por defecto y avisada al dueño del producto.
+
+**Hecho, en `develop`:**
+- **Modelo (RF-56, RN-23):** tablas `cartas_desconocido` y `reportes_carta` (migración 0009).
+  - Sin alias en ninguna dirección: quien recibe ve «Alguien de EntreNos te escribió» (o «un psicólogo verificado»), y quien escribe nunca ve quién la recibió.
+  - Reparto por grupo: un menor recibe solo de menores o de psicólogos verificados, y su carta solo llega a esos grupos. Un adulto recibe de adultos o de psicólogos. Nadie recibe la propia. El admin y los psicólogos pendientes no usan cartas.
+  - Topes: 3 escritas y 1 recibida por día (hora de Colombia). Se entregan primero las más antiguas, con azar entre las 20 primeras.
+- **Cuidado en lo que se escribe:**
+  - Carta y respuesta pasan por el filtro. Una carta en crisis no se entrega a un desconocido: se abre la ayuda y no se guarda.
+  - Los datos identificables se rechazan.
+  - Regla nueva solo para cartas: las invitaciones a hablar por fuera («búscame en insta», «escríbeme por discord», «agrégame», «sigamos hablando»…) se rechazan, porque son el patrón clásico de *grooming*.
+  - Si el filtro pide otra forma de decirlo, se ofrece la sugerencia.
+- **Gesto y una sola respuesta (RF-57):** el gesto avisa en la campana («Tu carta llegó a alguien y le dio un 💚») y suma una gota una sola vez. La respuesta es única, aun con dos peticiones simultáneas, y el aviso no copia el texto ni el alias.
+- **Reportes:** quien recibe puede reportar la carta y quien escribió puede reportar la respuesta. Como cada texto tiene un solo lector, un reporte lo oculta al instante. La sección «Cartas reportadas» de Administración decide con motivo, y queda en la auditoría.
+- **Eliminar mi cuenta:** borra sus cartas, y también sus respuestas a cartas ajenas.
+- **Interfaz:** página «Cartas» con «Recibir», «Escribir» y «Mis cartas», entrada en la barra lateral (no para el admin) y sección del admin.
+
+**Verificación:** 382 pruebas en verde: 15 nuevas en `cartas-desconocido.test.ts`, entre ellas G-39 (un menor no recibe cartas de adultos), G-40 (una sola respuesta), las dos direcciones del reparto, el anonimato, los topes y el día siguiente, las respuestas simultáneas, permisos y gota única, y como red team teléfono, @usuario, invitación a contacto en carta y en respuesta y carta en crisis; además, reportes, cola del admin y eliminación de cuenta. `typecheck` y `build` sin errores. En el navegador, con dos cuentas de prueba: la invitación «Búscame en insta» se bloqueó y la carta amable se envió, la otra cuenta la recibió, dio su gesto y respondió, la primera vio la respuesta y los avisos, reportó la respuesta y el admin la tuvo en su cola. axe-core: 0 infracciones en las tres pestañas y en la sección del admin.
+
+**Horas:** estimadas 8. No se midieron horas reales. Colchón intacto (4 h, en J17).
+
+**Siguiente:** J17, calidad y cierre: panel de usuarios sintéticos (USR-TROLL y USR-CRISIS) sobre todo lo nuevo, axe-core y NVDA, baterías del filtro con textos de diario, frasco y cartas, guion de la demo y etiqueta `v1.1`.
+- Nada se subió a GitHub (D-53).

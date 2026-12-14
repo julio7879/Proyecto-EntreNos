@@ -1979,3 +1979,12 @@ button.reaccion:hover { border-color: var(--en-brand-800); background: var(--en-
 .refugio__construccion { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3); border-radius: var(--radius-md); background: var(--en-surface-alt); }
 .refugio__construccion p { margin: 2px 0 0; }
 .refugio__construccion--nueva { border: 2px dashed var(--en-brand-500); background: var(--en-surface); }
+
+/* ---------- Cartas a un desconocido (D-81) ---------- */
+.cartas__carta { padding: var(--space-4); border-radius: var(--radius-lg); background: #fffaf5; border: 1px solid #f3dcc9; box-shadow: 0 4px 14px rgb(35 38 94 / 0.06); }
+.cartas__carta--oculta { background: var(--en-surface-alt); border-style: dashed; color: var(--en-text-secondary); }
+.cartas__de { margin: 0; font-size: var(--t-small); color: var(--en-text-secondary); }
+.cartas__texto { margin: 0; white-space: pre-wrap; font-size: 1.05rem; line-height: 1.7; color: var(--en-text); }
+.cartas__respuesta { padding: var(--space-3); border-left: 4px solid var(--en-brand-500); background: var(--en-brand-tint); border-radius: var(--radius-sm); }
+.cartas__respuesta p { margin: 4px 0 0; white-space: pre-wrap; }
+.cartas__sugerencia { font-style: italic; }

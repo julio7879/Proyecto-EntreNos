@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router";
 import {
   NOMBRES_MOTIVO,
+  type CartaReportada,
   type CuentaAdmin,
   type EventoAuditoriaPublico,
   type EventoPendiente,
@@ -26,7 +27,7 @@ const CLASE_ESTADO_PSI = {
   RECHAZADO: "estado estado--rechazado",
 } as const;
 
-type SeccionAdmin = "todas" | "cuentas" | "solicitudes" | "charlas" | "imagenes" | "moderadores" | "auditoria";
+type SeccionAdmin = "todas" | "cuentas" | "solicitudes" | "charlas" | "imagenes" | "cartas" | "moderadores" | "auditoria";
 
 /** D-62: datos de cada cuenta y conteos; nunca los textos agrupados por persona (RN-01). */
 function Cuentas({ alContar }: { alContar: (n: number) => void }) {
@@ -425,12 +426,78 @@ function ImagenesReportadas() {
   );
 }
 
+/** D-81: cartas y respuestas reportadas. Un reporte las oculta al instante; el admin decide con motivo. */
+function CartasReportadas() {
+  const [lista, setLista] = useState<CartaReportada[] | null>(null);
+  const [motivos, setMotivos] = useState<Record<string, string>>({});
+  const [mensaje, setMensaje] = useState("");
+  const cargar = () =>
+    api<CartaReportada[]>("/admin/cartas/reportadas")
+      .then(setLista)
+      .catch(() => setLista([]));
+  useEffect(() => {
+    void cargar();
+  }, []);
+  const clave = (c: CartaReportada) => `${c.id}-${c.objeto}`;
+
+  async function decidir(c: CartaReportada, accion: "ocultar" | "restaurar") {
+    try {
+      await api(`/admin/cartas/${c.id}/${accion}`, { metodo: "POST", cuerpo: { motivo: motivos[clave(c)] ?? "", objeto: c.objeto } });
+      await cargar();
+      setMensaje(accion === "ocultar" ? "Oculta. Nadie más podrá leerla." : "Visible de nuevo.");
+    } catch (e) {
+      setMensaje(e instanceof FalloApi ? e.message : "No pudimos completar esto ahora.");
+    }
+  }
+
+  return (
+    <section className="seccion-admin" aria-labelledby="titulo-cartas">
+      <h2 id="titulo-cartas">Cartas reportadas</h2>
+      <p className="ayuda-campo">Cartas a un desconocido y sus respuestas. Cada texto tiene un solo lector, así que un reporte basta para ocultarlo mientras decides. No se muestra quién escribió.</p>
+      {mensaje && <p className="aviso" role="status">{mensaje}</p>}
+      {lista?.length === 0 && <p className="vacio">No hay cartas reportadas.</p>}
+      <ul className="directorio">
+        {lista?.map((c) => (
+          <li key={clave(c)} className="tarjeta-psicologo">
+            <h3>{c.objeto === "carta" ? "Carta" : "Respuesta a una carta"}</h3>
+            <span className={c.estado === "visible" ? "estado estado--pendiente" : "estado estado--rechazado"}>{c.estado === "oculta" ? "Oculta" : c.estado === "visible" ? "Visible" : "Oculta mientras se revisa"}</span>
+            <p className="cartas__texto">{c.texto}</p>
+            <dl>
+              <dt>Motivo del reporte</dt>
+              <dd>
+                {Object.entries(c.motivos)
+                  .map(([m, n]) => `${NOMBRES_MOTIVO[m as MotivoReporte]} (${n})`)
+                  .join(", ")}
+              </dd>
+              <dt>Escrita</dt>
+              <dd>{fechaRelativa(c.creadoEn)}</dd>
+            </dl>
+            <div className="campo">
+              <label htmlFor={`motivo-carta-${clave(c)}`}>Motivo (mínimo 10 caracteres)</label>
+              <input id={`motivo-carta-${clave(c)}`} type="text" value={motivos[clave(c)] ?? ""} onChange={(ev) => setMotivos({ ...motivos, [clave(c)]: ev.target.value })} />
+            </div>
+            <div className="acciones">
+              <button type="button" className="boton" disabled={(motivos[clave(c)] ?? "").trim().length < 10} onClick={() => decidir(c, "restaurar")}>
+                Mantener visible
+              </button>
+              <button type="button" className="boton boton--secundario" disabled={(motivos[clave(c)] ?? "").trim().length < 10} onClick={() => decidir(c, "ocultar")}>
+                Ocultar
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 const PESTANAS: { clave: SeccionAdmin; etiqueta: string }[] = [
   { clave: "todas", etiqueta: "Todo" },
   { clave: "cuentas", etiqueta: "Cuentas" },
   { clave: "solicitudes", etiqueta: "Solicitudes" },
   { clave: "charlas", etiqueta: "Propuestas de charlas" },
   { clave: "imagenes", etiqueta: "Imágenes reportadas" },
+  { clave: "cartas", etiqueta: "Cartas reportadas" },
   { clave: "moderadores", etiqueta: "Moderadores" },
   { clave: "auditoria", etiqueta: "Auditoría" },
 ];
@@ -505,6 +572,7 @@ export function Admin() {
       {mostrar("solicitudes") && <Solicitudes alContar={setTotalSolicitudes} />}
       {mostrar("charlas") && <PropuestasEventos alContar={setTotalPropuestas} />}
       {mostrar("imagenes") && <ImagenesReportadas />}
+      {mostrar("cartas") && <CartasReportadas />}
       {mostrar("moderadores") && (
         <section className="seccion-admin" aria-labelledby="titulo-moderadores">
           <h2 id="titulo-moderadores">Moderadores por foro</h2>
