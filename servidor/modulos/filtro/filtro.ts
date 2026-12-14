@@ -45,11 +45,11 @@ export class Filtro {
   }
 
   /**
-   * menor: la cuenta es 14–17; si el proveedor exige mayores de edad, solo decide el respaldo local (D-55).
-   * soloLocal: sin consultar al clasificador (p. ej., cuando la cuenta agotó su cupo de análisis).
+   * menor: la cuenta es 14–17; nunca se envían sus textos a una IA externa, con ningún proveedor (D-55, D-92).
+   * soloLocal: sin consultar al clasificador (textos privados por D-92 o cuenta sin cupo de análisis).
    */
   async analizar(texto: string, opciones: { menor?: boolean; soloLocal?: boolean } = {}): Promise<ResultadoFiltro> {
-    const soloLocal = Boolean(opciones.soloLocal || (opciones.menor && this.clasificador?.exigeMayoresDeEdad));
+    const soloLocal = Boolean(opciones.soloLocal || opciones.menor);
     const clave = createHash("sha256").update(texto).digest("hex") + (soloLocal ? ":local" : "");
     const enCache = this.cache.get(clave);
     if (enCache && enCache.vence > this.ahora().getTime()) return enCache.resultado;

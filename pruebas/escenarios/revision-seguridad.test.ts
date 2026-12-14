@@ -1,7 +1,7 @@
 // Correcciones de las revisiones de código, seguridad y seguridad emocional posteriores a J17.
 import sharp from "sharp";
 import { cartasDesconocido, cartasFuturo, gratitudes } from "../../servidor/db/esquema.ts";
-import { agenteAdmin, agenteConCuenta, crearEntorno, registroValido } from "../ayudantes.ts";
+import { agenteAdmin, agenteConCuenta, clasificadorSimulado, crearEntorno, registroValido } from "../ayudantes.ts";
 
 type Entorno = ReturnType<typeof crearEntorno>;
 
@@ -84,10 +84,13 @@ describe("Mi diario", () => {
     expect(borrada.body.registro.nota).toBeNull();
   });
 
-  it("con el cupo de análisis agotado, una nota en crisis se guarda y abre la ayuda", async () => {
+  it("con el cupo de análisis agotado, una crisis abre la ayuda en diario, cartas y foros", async () => {
     const e = crearEntorno();
     const brisa = await agenteConCuenta(e);
-    for (let i = 0; i < e.ctx.parametros.limites.analisisPorHora; i++) await brisa.put("/api/diario/hoy").send({ animo: "mal", nota: `Nota número ${i}` }).expect(200);
+    const foroId = e.idForo("soledad");
+    for (let i = 0; i < e.ctx.parametros.limites.analisisPorHora; i++) {
+      await brisa.post("/api/publicaciones").send({ foroId, texto: `Eres un idiota número ${i}` }).expect(200);
+    }
     const r = await brisa.put("/api/diario/hoy").send({ animo: "muy_mal", nota: "Ya no quiero vivir" }).expect(200);
     expect(r.body.estado).toBe("crisis");
     expect(r.body.registro.nota).toBe("Ya no quiero vivir");
@@ -95,6 +98,24 @@ describe("Mi diario", () => {
     const carta = await brisa.post("/api/cartas").send({ texto: "Ya no quiero vivir, nadie me va a extrañar" });
     expect(carta.body.estado).toBe("crisis");
     expect((await brisa.post("/api/cartas").send({ texto: "Una carta amable para alguien que la necesite." })).status).toBe(429);
+    // En un foro, sin cupo de análisis y en crisis, también se abre la ayuda en lugar de un 429.
+    const foroCrisis = await brisa.post("/api/publicaciones").send({ foroId, texto: "Ya no quiero vivir, no puedo más" });
+    expect(foroCrisis.status).toBe(200);
+    expect(foroCrisis.body.estado).toBe("crisis");
+    expect((await brisa.post("/api/publicaciones").send({ foroId, texto: "Un mensaje normal en el foro." })).status).toBe(429);
+  });
+
+  it("en un foro, aunque se agote el cupo de publicaciones por hora, una crisis abre la ayuda", async () => {
+    const e = crearEntorno();
+    const brisa = await agenteConCuenta(e);
+    const foroId = e.idForo("soledad");
+    for (let i = 0; i < e.ctx.parametros.limites.publicacionesPorHora; i++) {
+      await brisa.post("/api/publicaciones").send({ foroId, texto: `Historia número ${i}` }).expect(201);
+    }
+    const crisis = await brisa.post("/api/publicaciones").send({ foroId, texto: "Ya no quiero vivir" });
+    expect(crisis.status).toBe(200);
+    expect(crisis.body.estado).toBe("crisis");
+    expect((await brisa.post("/api/publicaciones").send({ foroId, texto: "Otra historia normal" })).status).toBe(429);
   });
 
   it("la racha de días difíciles cruza el cambio de mes", async () => {
@@ -147,5 +168,66 @@ describe("Imágenes muy grandes", () => {
     const url = (await psi.put("/api/yo/foto").set("Content-Type", "image/png").send(png)).body.url as string;
     const r = await psi.get(url);
     expect(r.headers["cache-control"]).toBe("public, max-age=300, must-revalidate");
+  });
+});
+
+describe("Privacidad y menores sin IA externa (D-92)", () => {
+  it("el diario, el frasco y las cartas al futuro de una cuenta adulta nunca se envían a la IA externa", async () => {
+    const espia = clasificadorSimulado(() => ({ clasificacion: "SEGURO", motivo: "", reescritura: null }));
+    const e = crearEntorno({ clasificador: espia });
+    const brisa = await agenteConCuenta(e);
+    await brisa.put("/api/diario/hoy").send({ animo: "bien", nota: "Hoy salí a caminar y me sentí más tranquila." }).expect(200);
+    await brisa.post("/api/frasco").send({ texto: "Una buena conversación con mi hermana." }).expect(201);
+    await brisa.post("/api/cartas-futuro").send({ texto: "Querida yo del futuro, espero que sigas respirando hondo.", meses: 1 }).expect(201);
+    expect(espia.llamadas).toHaveLength(0);
+    // La detección local de crisis sigue protegiendo los textos privados.
+    const crisis = await brisa.put("/api/diario/hoy").send({ animo: "muy_mal", nota: "Ya no quiero vivir" }).expect(200);
+    expect(crisis.body.estado).toBe("crisis");
+    expect(espia.llamadas).toHaveLength(0);
+  });
+
+  it("los textos de menores (14–17) nunca salen a la IA externa con ningún proveedor (incluido Claude)", async () => {
+    // Un clasificador sin exigeMayoresDeEdad (como Claude).
+    const espia = clasificadorSimulado(() => ({ clasificacion: "SEGURO", motivo: "", reescritura: null }));
+    const e = crearEntorno({ clasificador: espia });
+    const joven = e.agente();
+    await joven.post("/api/registro").send({ ...registroValido("NubeJoven16"), rangoEdad: "14_17" }).expect(201);
+    const foroId = e.idForo("soledad");
+    await joven.post("/api/publicaciones").send({ foroId, texto: "Hoy fue un día largo pero logré terminar mis tareas." }).expect(201);
+    expect((await joven.post("/api/publicaciones").send({ foroId, texto: "Eres un idiota si piensas así" })).body.estado).toBe("requiere_decision");
+    await joven.post("/api/cartas").send({ texto: carta }).expect(201);
+    expect(espia.llamadas).toHaveLength(0);
+    // Una cuenta adulta sí usa el clasificador en foros.
+    const adulta = await agenteConCuenta(e, "AdultaPrueba22");
+    await adulta.post("/api/publicaciones").send({ foroId, texto: "Hoy pude descansar un poco mejor." }).expect(201);
+    expect(espia.llamadas).toEqual(["Hoy pude descansar un poco mejor."]);
+  });
+});
+
+describe("Cartas: aviso al ocultar texto antes de la pausa (D-93)", () => {
+  it("al ocultar la primera carta, quien la escribió recibe un aviso calmado en la campana sin copiar el texto ni revelar quién reportó", async () => {
+    const e = crearEntorno();
+    const autora = await agenteConCuenta(e, "AutoraAviso11");
+    const lectora = await agenteConCuenta(e, "LectoraAviso22");
+    const admin = await agenteAdmin(e, "AdminAviso33");
+    const textoCarta = "Quería desearte mucha calma con tu jardín de violetas hoy.";
+    await autora.post("/api/cartas").send({ texto: textoCarta }).expect(201);
+    const recibida = (await lectora.post("/api/cartas/recibir")).body.carta;
+    await lectora.post(`/api/cartas/${recibida.id}/reportes`).send({ motivo: "spam", objeto: "carta" }).expect(201);
+    await admin.post(`/api/admin/cartas/${recibida.id}/ocultar`).send({ motivo: "Contenido fuera de normas", objeto: "carta" }).expect(200);
+
+    const avisos = (await autora.get("/api/notificaciones")).body.lista as Array<{ tipo: string; texto: string; enlace: string }>;
+    const oculta = avisos.filter((a) => a.tipo === "carta_oculta");
+    expect(oculta).toHaveLength(1);
+    expect(oculta[0]!.texto).toContain("30 días");
+    expect(oculta[0]!.texto).not.toContain("violetas");
+    expect(oculta[0]!.texto).not.toContain("LectoraAviso22");
+    expect(oculta[0]!.enlace).toBe("/cartas");
+    // Todavía puede escribir (no se pausó con el primer texto).
+    expect((await autora.get("/api/cartas/permiso")).body.puedeEscribir).toBe(true);
+    // Ocultar una segunda vez la misma carta no duplica el aviso.
+    await admin.post(`/api/admin/cartas/${recibida.id}/ocultar`).send({ motivo: "Confirmación repetida de ocultamiento", objeto: "carta" }).expect(200);
+    const avisosDespues = (await autora.get("/api/notificaciones")).body.lista as Array<{ tipo: string }>;
+    expect(avisosDespues.filter((a) => a.tipo === "carta_oculta")).toHaveLength(1);
   });
 });

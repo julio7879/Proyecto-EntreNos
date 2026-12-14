@@ -18,7 +18,6 @@ import {
   type RespuestaFrasco,
   type RespuestaGota,
 } from "../../compartido/esquemas.ts";
-import { analizarConCupo } from "../filtro/cupo.ts";
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { diaColombia, gotasDeHoy, lunesColombia, mesColombia, sumarGota } from "./gotas.ts";
@@ -126,9 +125,8 @@ export function rutasJardin(ctx: Contexto) {
     if (deHoy(yo.id) >= GRATITUDES_POR_DIA) {
       throw new ErrorApi(422, "FRASCO_LLENO", "Hoy ya guardaste tres cosas buenas. Mañana hay espacio para más.");
     }
-    // Es privado, pero igual se revisa: ante una crisis, la ayuda aparece primero (RN-07, D-07).
-    // Sin cupo de análisis se revisa con las reglas locales y se guarda igual.
-    const resultado = await analizarConCupo(ctx, yo, texto, { exigirCupo: false });
+    // Es privado (D-92): se revisa solo con las reglas locales, nunca sale a la IA externa; ante una crisis la ayuda aparece primero (RN-07, D-07).
+    const resultado = await ctx.filtro.analizar(texto, { menor: yo.rangoEdad === "14_17", soloLocal: true });
     // Otra vez justo antes de guardar, sin esperas en medio: peticiones simultáneas no pasan el tope.
     if (deHoy(yo.id) >= GRATITUDES_POR_DIA) {
       throw new ErrorApi(422, "FRASCO_LLENO", "Hoy ya guardaste tres cosas buenas. Mañana hay espacio para más.");

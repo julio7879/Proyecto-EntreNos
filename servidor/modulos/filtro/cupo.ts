@@ -7,7 +7,7 @@ import type { ResultadoFiltro } from "./tipos.ts";
 
 /**
  * exigirCupo: true para lo que va a leer otra persona (foros, cartas): sin cupo y sin crisis, responde 429
- * y el texto no se guarda. false para lo privado (diario, frasco, carta al futuro): se guarda con la revisión local.
+ * y el texto no se guarda. Los textos privados (diario, frasco, cartas al futuro) usan solo las reglas locales (D-92).
  */
 export async function analizarConCupo(ctx: Contexto, yo: UsuarioSesion, texto: string, opciones: { exigirCupo: boolean }): Promise<ResultadoFiltro> {
   let sinCupo: unknown = null;

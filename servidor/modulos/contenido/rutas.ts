@@ -30,6 +30,7 @@ import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { esPsicologoVerificado, puedeParticipar, respondeSensibles } from "../comunidad/permisos.ts";
 import { lineasAyuda } from "../crisis/lineas.ts";
+import { analizarConCupo } from "../filtro/cupo.ts";
 import { detectarDatos } from "../filtro/datos.ts";
 import { evaluarLocal } from "../filtro/reglasLocales.ts";
 import { avisarComentario, avisarGesto } from "../notificaciones/avisar.ts";
@@ -289,9 +290,13 @@ export function rutasContenido(ctx: Contexto) {
     }
     const respondeAId = datos.respondeAId ?? null;
 
-    // RF-35: límites de publicaciones y de análisis por cuenta.
-    limitador.comprobar(`publicar:${yo.id}`, limites.publicacionesPorHora, HORA, mensajePublicar);
-    limitador.consumir(`analizar:${yo.id}`, limites.analisisPorHora, HORA, mensajePublicar);
+    // RF-35: límites de publicaciones y de análisis por cuenta (sin bloquear nunca una crisis, RN-07).
+    let limitePublicar: unknown = null;
+    try {
+      limitador.comprobar(`publicar:${yo.id}`, limites.publicacionesPorHora, HORA, mensajePublicar);
+    } catch (e) {
+      limitePublicar = e;
+    }
 
     const padreId = padre?.id ?? null;
     const publicar = (opciones: { sensible?: boolean; reescrita?: boolean; fuente: "principal" | "respaldo" }) => {
@@ -349,6 +354,7 @@ export function rutasContenido(ctx: Contexto) {
 
     // RF-14: «Usar sugerencia» solo publica el texto exacto que el filtro propuso a esta persona.
     if (datos.confirmacion === "usar_sugerencia") {
+      if (limitePublicar !== null) throw limitePublicar;
       const pendiente = datos.idSugerencia ? sugerencias.get(datos.idSugerencia) : undefined;
       const valida =
         pendiente &&
@@ -369,8 +375,18 @@ export function rutasContenido(ctx: Contexto) {
       }
     }
 
+    if (limitePublicar !== null) {
+      if (datos.confirmacion !== "publicar_con_aviso" && evaluarLocal(datos.texto).crisis.length > 0) {
+        registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
+        const respuesta: RespuestaPublicar = { estado: "crisis", lineas: lineasAyuda(ctx.parametros) };
+        res.status(200).json(respuesta);
+        return;
+      }
+      throw limitePublicar;
+    }
+
     // El servidor clasifica siempre: el cliente no puede saltarse el filtro (RT-09).
-    const resultado = await ctx.filtro.analizar(datos.texto, { menor: yo.rangoEdad === "14_17" });
+    const resultado = await analizarConCupo(ctx, yo, datos.texto, { exigirCupo: true });
 
     if (resultado.fuente === "respaldo" && (resultado.clasificacion === "SEGURO" || resultado.clasificacion === "REQUIERE_REESCRITURA")) {
       registrarEvento(ctx, { tipo: "respaldo local usado", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });

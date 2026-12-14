@@ -332,7 +332,7 @@ export const EsquemaEliminarCuenta = z.object({ contrasena: z.string().min(1).ma
 export type EstadoSeguimiento = { siguiendo: boolean; seguidores: number };
 export type PsicologoSeguido = { alias: string; nombre: string; especialidad: string; ciudad: string };
 
-export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta" | "carta_futuro" | "carta_gesto" | "carta_respuesta" | "cartas_pausa";
+export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta" | "carta_futuro" | "carta_gesto" | "carta_respuesta" | "carta_oculta" | "cartas_pausa";
 export type NotificacionPublica = { id: string; tipo: TipoNotificacion; texto: string; enlace: string; leida: boolean; creadoEn: string };
 export type Notificaciones = { lista: NotificacionPublica[]; sinLeer: number };
 

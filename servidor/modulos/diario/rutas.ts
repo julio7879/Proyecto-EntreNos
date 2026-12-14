@@ -17,7 +17,6 @@ import {
   type RespuestaCartaFuturo,
   type RespuestaDiario,
 } from "../../compartido/esquemas.ts";
-import { analizarConCupo } from "../filtro/cupo.ts";
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { diaColombia, mesColombia, sumarGota } from "../jardin/gotas.ts";
@@ -65,10 +64,9 @@ export function entregarCartasFuturo(ctx: Contexto, usuarioId: string) {
 export function rutasDiario(ctx: Contexto) {
   const r = Router();
 
-  /** Clasifica un texto privado: solo importa si hay riesgo de crisis. */
+  /** Clasifica un texto privado (D-92): solo reglas locales, nunca sale a la IA externa ni consume cupo. */
   async function hayCrisis(yo: UsuarioSesion, texto: string, objetoTipo: string) {
-    // Sin cupo de análisis, igual se guarda y se revisa con las reglas locales: una nota en crisis nunca se pierde.
-    const r = await analizarConCupo(ctx, yo, texto, { exigirCupo: false });
+    const r = await ctx.filtro.analizar(texto, { menor: yo.rangoEdad === "14_17", soloLocal: true });
     const crisis = r.clasificacion === "RIESGO_DE_CRISIS";
     // Se audita el hecho, nunca el texto (RN-15).
     if (crisis) registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo });

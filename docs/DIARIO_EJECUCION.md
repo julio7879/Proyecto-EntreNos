@@ -637,7 +637,7 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 
 ## Correcciones tras las revisiones de cierre de la fase 2 · 2026-12-14
 
-Cuatro revisiones independientes (código, seguridad, seguridad emocional y funcional) encontraron problemas que bloqueaban el piloto. Se corrigieron los técnicos; dos quedan pendientes de una decisión del dueño del producto.
+Cuatro revisiones independientes (código, seguridad, seguridad emocional y funcional) encontraron problemas que bloqueaban el piloto. Se corrigieron todos los hallazgos, incluidos los dos que requerían decisión del dueño del producto (D-92 y D-93).
 
 **Corregido:**
 
@@ -658,14 +658,13 @@ Cuatro revisiones independientes (código, seguridad, seguridad emocional y func
 | — | Una carta al futuro no se podía retirar desde la pantalla | Se agregó «Retirar», con confirmación |
 | — | La nota de «Ponle nombre» viajaba en la dirección de la página | Ahora pasa por el estado de la navegación |
 | — | El reporte y el gesto de las cartas se daban por hechos aunque fallaran | Solo cambian si el servidor responde bien; si falla, aparece un aviso |
-
-**Pendiente de decisión del dueño del producto:**
-- **#4:** el diario, el frasco y las cartas al futuro de cuentas adultas van a la IA externa, y «Tus datos» dice que los textos de menores nunca van a la IA, aunque con Claude sí van.
-- **#10:** cómo avisar a alguien que el admin le ocultó un texto, antes de que reciba una pausa de D-91.
+| 8b | En los foros, si se agotaba el cupo de análisis o de publicaciones por hora, un texto en crisis recibía 429 en vez de abrir la ayuda | Los foros usan `analizarConCupo` y revisan señales locales de crisis antes de rechazar por cupo de publicaciones: una crisis siempre abre la ayuda (RN-07) |
+| 4 | Los textos privados de adultos salían a la IA externa, y los textos de menores (14–17) habrían salido con Claude pese a lo que promete «Tus datos» | **D-92:** diario, frasco y cartas al futuro, así como todos los textos de cuentas 14–17 con cualquier proveedor (incluido Claude), pasan solo por las reglas locales. «Tus datos» actualizado para reflejarlo de forma exacta |
+| 10 | Quien tenía un primer texto ocultado en Cartas no recibía aviso hasta quedar en pausa de 30 días al segundo (D-91) | **D-93:** aviso calmado en la campana (`carta_oculta`) al ocultar una carta o respuesta antes de la pausa, recordando el límite de 2 textos / 30 días, sin copiar el texto ni revelar quién reportó |
 
 **Aceptado como límite:** el ranking de juegos acepta cualquier puntaje que no supere el máximo posible, porque el servidor no simula las partidas (D-85).
 
-**Verificación:** 399 pruebas en verde en tres corridas seguidas (11 nuevas en `revision-seguridad.test.ts`), `typecheck` y `build` sin errores. En el navegador, con una cuenta de prueba local:
+**Verificación:** 403 pruebas en verde (14 en `revision-seguridad.test.ts`), `typecheck` y `build` sin errores. En el navegador, con una cuenta de prueba local:
 - El check-in conservó la nota del diario.
 - «Retirar» borró una carta al futuro.
 - Al simular una falla de red, Luciérnaga mostró el aviso y no guardó nada.

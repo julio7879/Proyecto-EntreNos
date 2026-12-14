@@ -391,6 +391,7 @@ export function rutasCartas(ctx: Contexto) {
       const c = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
       if (!c) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");
       const estado = accion === "ocultar" ? "oculta" : "visible";
+      const yaOculta = (objeto === "carta" ? c.estado : c.respuestaEstado) === "oculta";
       const cuando = accion === "ocultar" ? ctx.ahora().toISOString() : null;
       // Quién escribió el texto: el autor de la carta, o quien la recibió si es la respuesta.
       const escritor = objeto === "carta" ? c.autorId : c.destinatarioId;
@@ -400,19 +401,39 @@ export function rutasCartas(ctx: Contexto) {
         .set(objeto === "carta" ? { estado, ocultadaPorAdminEn: cuando } : { respuestaEstado: estado, respuestaOcultadaPorAdminEn: cuando })
         .where(eq(cartasDesconocido.id, c.id))
         .run();
-      if (escritor && antes && !permiso(escritor).puedeEscribir) {
-        ctx.bd
-          .insert(notificaciones)
-          .values({
-            id: randomUUID(),
-            usuarioId: escritor,
-            tipo: "cartas_pausa",
-            texto: `El equipo ocultó dos textos tuyos en Cartas. Durante ${DIAS_DE_PAUSA} días no podrás escribir cartas ni respuestas; lo demás sigue igual.`,
-            enlace: "/cartas",
-            creadoEn: ctx.ahora().toISOString(),
-          })
-          .run();
-        registrarEvento(ctx, { tipo: "cartas en pausa", actor: admin.alias, objetoTipo: "cuenta", motivo: `${DIAS_DE_PAUSA} días por ${OCULTACIONES_PARA_PAUSA} textos ocultados` });
+      if (accion === "ocultar" && escritor && !yaOculta) {
+        const ahoraPermiso = permiso(escritor);
+        if (antes && !ahoraPermiso.puedeEscribir) {
+          ctx.bd
+            .insert(notificaciones)
+            .values({
+              id: randomUUID(),
+              usuarioId: escritor,
+              tipo: "cartas_pausa",
+              texto: `El equipo ocultó dos textos tuyos en Cartas. Durante ${DIAS_DE_PAUSA} días no podrás escribir cartas ni respuestas; lo demás sigue igual.`,
+              enlace: "/cartas",
+              creadoEn: ctx.ahora().toISOString(),
+            })
+            .run();
+          registrarEvento(ctx, { tipo: "cartas en pausa", actor: admin.alias, objetoTipo: "cuenta", motivo: `${DIAS_DE_PAUSA} días por ${OCULTACIONES_PARA_PAUSA} textos ocultados` });
+        } else {
+          // D-93: aviso calmado antes de la pausa (sin copiar el texto ni revelar quién reportó).
+          const queEs = objeto === "carta" ? "una carta tuya" : "una respuesta tuya en Cartas";
+          const detalle = ahoraPermiso.puedeEscribir
+            ? ` Si ocurre con ${OCULTACIONES_PARA_PAUSA} textos, la escritura de cartas se pausa ${DIAS_DE_PAUSA} días.`
+            : "";
+          ctx.bd
+            .insert(notificaciones)
+            .values({
+              id: randomUUID(),
+              usuarioId: escritor,
+              tipo: "carta_oculta",
+              texto: `El equipo ocultó ${queEs} para cuidar el espacio.${detalle}`,
+              enlace: "/cartas",
+              creadoEn: ctx.ahora().toISOString(),
+            })
+            .run();
+        }
       }
       ctx.bd.update(reportesCarta).set({ resuelto: true }).where(and(eq(reportesCarta.cartaId, c.id), eq(reportesCarta.objeto, objeto))).run();
       registrarEvento(ctx, {
