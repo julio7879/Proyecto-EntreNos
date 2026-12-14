@@ -620,3 +620,17 @@
 .imagen-reportada { display: block; max-width: 100%; border-radius: var(--radius-md); }
 .imagen-reportada--foto_psicologo { width: 120px; height: 120px; object-fit: cover; border-radius: 50%; }
 .imagen-reportada--portada_evento { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+
+/* ---------- Galería de ilustraciones (D-74, D-83, RF-46) ---------- */
+.historia__ilustracion { display: block; width: 100%; max-width: 480px; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--radius-md); margin-block: var(--space-2); }
+.selector-ilustracion { border: 1px solid var(--en-border); border-radius: var(--radius-md); background: var(--en-surface); }
+.selector-ilustracion > summary { cursor: pointer; padding: var(--space-3) var(--space-4); font-weight: 600; color: var(--en-text); }
+.selector-ilustracion > summary:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 2px; border-radius: var(--radius-md); }
+.selector-ilustracion__grupo { border: 0; margin: 0; padding: 0 var(--space-4) var(--space-4); min-width: 0; }
+.selector-ilustracion__rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--space-2); }
+.selector-ilustracion__opcion { position: relative; display: grid; gap: 4px; padding: 4px; border: 2px solid transparent; border-radius: var(--radius-md); cursor: pointer; font-size: var(--t-small); color: var(--en-text-secondary); text-align: center; }
+.selector-ilustracion__opcion img { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: var(--radius-sm); display: block; }
+.selector-ilustracion__opcion--ninguna { place-items: center; min-height: 82px; background: var(--en-surface-alt); color: var(--en-text); }
+.selector-ilustracion__opcion:hover { border-color: var(--en-border); }
+.selector-ilustracion__opcion:has(input:checked) { border-color: var(--en-brand-800); background: var(--en-brand-tint); color: var(--en-text); font-weight: 600; }
+.selector-ilustracion__opcion:has(input:focus-visible) { outline: 3px solid var(--en-focus); outline-offset: 2px; }

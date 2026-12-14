@@ -99,6 +99,8 @@ export const publicaciones = sqliteTable(
     // padreId sigue apuntando a la historia, así las reglas de la historia aplican igual.
     respondeAId: text("responde_a_id"),
     contenido: text("contenido").notNull(),
+    // D-74, RF-46: ilustración de la galería propia (solo historias). Nunca una imagen subida.
+    ilustracion: text("ilustracion"),
     preferencia: text("preferencia", { enum: ["todo", "solo_reacciones", "solo_lectura"] }).notNull().default("todo"),
     sensible: integer("sensible", { mode: "boolean" }).notNull().default(false),
     reescrita: integer("reescrita", { mode: "boolean" }).notNull().default(false),

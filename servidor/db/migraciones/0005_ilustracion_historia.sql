@@ -1,0 +1,1 @@
+ALTER TABLE `publicaciones` ADD `ilustracion` text;

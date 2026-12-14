@@ -1,5 +1,6 @@
 // Esquemas compartidos entre la API y la interfaz (mismas reglas en ambos lados).
 import { z } from "zod";
+import { IDS_ILUSTRACION, type IdIlustracion } from "./ilustraciones.ts";
 
 export const RANGOS_EDAD = ["menos_de_14", "14_17", "18_mas"] as const;
 export type RangoEdad = (typeof RANGOS_EDAD)[number];
@@ -62,6 +63,8 @@ export const EsquemaPublicar = z.object({
   /** D-66: comentario de la historia al que se responde (exige padreId). */
   respondeAId: z.string().min(1).optional(),
   texto: z.string().trim().min(TEXTO_MIN).max(TEXTO_MAX),
+  /** RF-46: solo en historias, una de la galería propia (D-74). */
+  ilustracion: z.enum(IDS_ILUSTRACION).optional(),
   preferencia: z.enum(["todo", "solo_reacciones", "solo_lectura"]).optional(),
   confirmacion: z.enum(["usar_sugerencia", "publicar_con_aviso"]).optional(),
   idSugerencia: z.string().optional(),
@@ -133,6 +136,8 @@ export const HISTORIAS_POR_PAGINA = 10;
 
 export type HistoriaPublica = RespuestaPublica & {
   esEjemplo: boolean;
+  /** RF-46: ilustración de la galería; null si no tiene o si la historia no está visible. */
+  ilustracion: IdIlustracion | null;
   preferencia: Preferencia;
   /** Los primeros comentarios (D-67); el resto se pide con «Ver más comentarios». */
   respuestas: ComentarioPublico[];
@@ -310,6 +315,7 @@ export type EventoPendiente = Omit<EventoPublico, "apuntados" | "meApunte" | "po
 // ---------- Novedades (RF-45) ----------
 export type Novedad = {
   id: string;
+  ilustracion: IdIlustracion | null;
   alias: string;
   contenido: string;
   creadoEn: string;

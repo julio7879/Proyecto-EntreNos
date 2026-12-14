@@ -19,6 +19,7 @@ import {
   type ReaccionesPublicas,
   type RespuestaPublica,
 } from "../../../servidor/compartido/esquemas.ts";
+import { IlustracionHistoria } from "./Ilustraciones.tsx";
 import { api, FalloApi } from "../api.ts";
 import { AvatarAlias } from "./AvatarAlias.tsx";
 import { EditorConFiltro } from "./EditorConFiltro.tsx";
@@ -367,6 +368,7 @@ export function Historia({ historia: inicial, foroId }: Props) {
         <ContenidoOculto estado={historia.estado} />
       ) : abierta ? (
         <>
+          <IlustracionHistoria id={historia.ilustracion} />
           <p className="historia__texto">{historia.contenido}</p>
           {historia.reescrita && <p className="marca-ia">Redactado con ayuda de IA</p>}
         </>

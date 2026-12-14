@@ -24,6 +24,7 @@ import {
   type RespuestaPublicar,
   type TipoReaccion,
 } from "../../compartido/esquemas.ts";
+import type { IdIlustracion } from "../../compartido/ilustraciones.ts";
 import { DIA, HORA, mensajePublicar, mensajeReportes } from "../../middleware/limites.ts";
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
@@ -47,6 +48,7 @@ type Fila = {
   sensible: boolean;
   estado: "visible" | "oculta_provisional" | "oculta";
   esEjemplo: boolean;
+  ilustracion: string | null;
   preferencia: "todo" | "solo_reacciones" | "solo_lectura";
   reescrita: boolean;
   autorId: string;
@@ -77,6 +79,7 @@ export function rutasContenido(ctx: Contexto) {
     sensible: publicaciones.sensible,
     estado: publicaciones.estado,
     esEjemplo: publicaciones.esEjemplo,
+    ilustracion: publicaciones.ilustracion,
     preferencia: publicaciones.preferencia,
     reescrita: publicaciones.reescrita,
     autorId: publicaciones.autorId,
@@ -230,6 +233,7 @@ export function rutasContenido(ctx: Contexto) {
       historias: pagina.map((h) => ({
         ...aRespuesta(h, yo, rx),
         esEjemplo: h.esEjemplo,
+        ilustracion: h.estado === "visible" ? (h.ilustracion as IdIlustracion | null) : null,
         preferencia: h.preferencia,
         respuestas: comentarios.get(h.id)!.comentarios,
         totalComentarios: comentarios.get(h.id)!.total,
@@ -271,6 +275,8 @@ export function rutasContenido(ctx: Contexto) {
     } else if (yo.rol !== "usuario") {
       throw new ErrorApi(403, "SIN_PERMISO", "Esta acción no está disponible para tu cuenta.");
     }
+    // RF-46: las ilustraciones acompañan historias, no comentarios.
+    if (padre && datos.ilustracion) throw new ErrorApi(422, "SOLO_HISTORIAS", "Solo las historias pueden llevar una ilustración.");
     // D-66: se responde a un comentario visible de la misma historia; no se anida más.
     if (datos.respondeAId) {
       const comentario = padre
@@ -300,6 +306,7 @@ export function rutasContenido(ctx: Contexto) {
           padreId,
           respondeAId,
           contenido: datos.texto,
+          ilustracion: padreId ? null : (datos.ilustracion ?? null),
           fuenteClasificacion: opciones.fuente,
           sensible,
           preferencia: padreId ? "todo" : (datos.preferencia ?? "todo"),
@@ -327,6 +334,7 @@ export function rutasContenido(ctx: Contexto) {
         : {
             ...base,
             esEjemplo: false,
+            ilustracion: datos.ilustracion ?? null,
             preferencia: datos.preferencia ?? "todo",
             respuestas: [],
             totalComentarios: 0,
@@ -426,6 +434,7 @@ export function rutasContenido(ctx: Contexto) {
         creadoEn: publicaciones.creadoEn,
         sensible: publicaciones.sensible,
         esEjemplo: publicaciones.esEjemplo,
+        ilustracion: publicaciones.ilustracion,
         autorId: publicaciones.autorId,
         foroSlug: foros.slug,
         foroTitulo: foros.titulo,
@@ -437,8 +446,9 @@ export function rutasContenido(ctx: Contexto) {
       .orderBy(desc(publicaciones.creadoEn))
       .limit(20)
       .all();
-    const novedades: Novedad[] = filas.map(({ autorId, foroSlug, foroTitulo, ...n }) => ({
+    const novedades: Novedad[] = filas.map(({ autorId, foroSlug, foroTitulo, ilustracion, ...n }) => ({
       ...n,
+      ilustracion: ilustracion as IdIlustracion | null,
       esMia: autorId === yo.id,
       foro: { slug: foroSlug, titulo: foroTitulo },
     }));

@@ -13,6 +13,8 @@ import {
   type RespuestaPublica,
   type RespuestaPublicar,
 } from "../../../servidor/compartido/esquemas.ts";
+import type { IdIlustracion } from "../../../servidor/compartido/ilustraciones.ts";
+import { SelectorIlustracion } from "./Ilustraciones.tsx";
 import { api, FalloApi } from "../api.ts";
 import { useAbrirAyuda } from "./Plantilla.tsx";
 
@@ -51,6 +53,7 @@ export function EditorConFiltro({ foroId, padreId, respondeAId, enfocar = false,
   const [anuncio, setAnuncio] = useState("");
   const [confirmandoDescarte, setConfirmandoDescarte] = useState(false);
   const [preferencia, setPreferencia] = useState<Preferencia>("todo");
+  const [ilustracion, setIlustracion] = useState<IdIlustracion | null>(null);
 
   const largo = texto.trim().length;
   const puedeEnviar = largo >= TEXTO_MIN && largo <= TEXTO_MAX && !enviando;
@@ -67,13 +70,14 @@ export function EditorConFiltro({ foroId, padreId, respondeAId, enfocar = false,
     try {
       const r = await api<RespuestaPublicar>("/publicaciones", {
         metodo: "POST",
-        cuerpo: { foroId, padreId, respondeAId, texto: extra.texto ?? texto, preferencia: padreId ? undefined : preferencia, confirmacion: extra.confirmacion, idSugerencia: extra.idSugerencia },
+        cuerpo: { foroId, padreId, respondeAId, texto: extra.texto ?? texto, preferencia: padreId ? undefined : preferencia, ilustracion: padreId ? undefined : (ilustracion ?? undefined), confirmacion: extra.confirmacion, idSugerencia: extra.idSugerencia },
       });
       switch (r.estado) {
         case "publicada":
           alPublicar(r.historia);
           setTexto("");
           setPreferencia("todo");
+          setIlustracion(null);
           setAnuncio(extra.confirmacion === "publicar_con_aviso" ? "Se publicó con un aviso de cuidado." : "Se publicó.");
           break;
         case "requiere_decision":
@@ -154,6 +158,7 @@ export function EditorConFiltro({ foroId, padreId, respondeAId, enfocar = false,
           ))}
         </fieldset>
       )}
+      {!padreId && <SelectorIlustracion valor={ilustracion} alCambiar={setIlustracion} />}
 
       <div aria-live="polite">
         {aviso?.tipo === "sugerencia" && (

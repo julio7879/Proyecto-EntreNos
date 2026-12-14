@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, Navigate } from "react-router";
 import type { CategoriaConForos, EventoPublico, Novedad, PsicologoPublico } from "../../../servidor/compartido/esquemas.ts";
+import { IlustracionHistoria } from "../componentes/Ilustraciones.tsx";
 import { api } from "../api.ts";
 import { AvatarAlias } from "../componentes/AvatarAlias.tsx";
 import { CheckIn } from "../componentes/CheckIn.tsx";
@@ -45,7 +46,10 @@ function TarjetaNovedad({ n }: { n: Novedad }) {
         </span>
       </div>
       {abierta ? (
-        <p className="historia__texto">{n.contenido}</p>
+        <>
+          <IlustracionHistoria id={n.ilustracion} />
+          <p className="historia__texto">{n.contenido}</p>
+        </>
       ) : (
         <div className="historia__plegada">
           <p>Esta historia habla de un momento muy difícil.</p>
