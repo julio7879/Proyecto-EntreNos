@@ -835,3 +835,44 @@ Característica: Diario y cartas (RF-54 a RF-57, RN-23)
 | RF-54, RF-55 | G-37, G-38 | J11 |
 | RF-56, RF-57 | G-39, G-40 | J12 |
 | RF-38 (ampliado) | G-41 | J11 |
+
+### B.6 Enmienda de los juegos (D-84 a D-89)
+
+Origen: segunda entrevista del 2026-12-14. Los juegos de RF-50 pasan a «Herramientas de calma» (D-88) y se agregan cuatro juegos interactivos. RF-51 a RF-53 no cambian.
+
+| ID | Nombre | Regla | Origen |
+| :--- | :--- | :--- | :--- |
+| **RN-22** (enmendada) | Cuidar sin competir | Vale lo dicho para el jardín. En los juegos de D-84 el ranking sí muestra puntajes (D-85), siempre de forma voluntaria y con reinicio semanal. | D-85 |
+| **RN-24** | Juego sin castigos | Ningún juego castiga no entrar: no hay rachas que se pierdan ni progreso que se deteriore. Nada se compra con dinero. «Necesito ayuda ahora» está visible en todos los juegos. | D-87 |
+
+| ID | Nombre | El sistema deberá… | Prioridad | Origen | RN | Verificación |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| RF-58 | Progreso de juego | …guardar por cuenta y juego el progreso (nivel, moneda, mejoras, logros y mejor marca), de modo que se conserve entre dispositivos y sesiones, y borrarlo al eliminar la cuenta. | FASE-2 | D-86 | RN-24 | P: G-42 |
+| RF-59 | Ranking de juegos | …registrar puntajes por partida, rechazar los que superen el máximo posible del juego, mostrar el top 20 semanal con alias y puntaje solo de quienes activaron la casilla y mostrar a cada quien su mejor marca. | FASE-2 | D-85 | RN-01, RN-22 | P: G-43, G-44 |
+| RF-60 | Memoria amable con niveles | …ofrecer 30 niveles de tablero creciente con hasta 3 estrellas, modos zen y contrarreloj, y mazos de palabras que se desbloquean con estrellas. | FASE-2 | D-84 | RN-24 | D + P |
+| RF-61 | Luciérnaga | …ofrecer un juego del género serpiente con niveles de velocidad creciente, luces con pensamientos amables que suman, nubes con pensamientos negativos que se esquivan, puntaje y mejoras propias. | FASE-2 | D-84 | RN-24 | D + P |
+| RF-62 | Pesca en calma | …ofrecer un juego de pesca con lanzamiento y recogida por ritmo, ciclo de día, álbum de 40 especies, preocupaciones que se sueltan, moneda propia y mejoras de caña. | FASE-2 | D-84 | RN-24 | D + P |
+| RF-63 | Mi refugio | …ofrecer un juego incremental cuyo recurso crece con el tiempo, también sin la persona conectada (con un tope de horas acumuladas), con construcciones, mejoras y logros. | FASE-2 | D-84 | RN-24 | D + P |
+| RF-64 | Herramientas de calma | …agrupar Respira conmigo, 5-4-3-2-1, Ponle nombre, Frasco de gratitud, El jardín y Mi diario en una sección propia, separada de «Juegos». | FASE-2 | D-88 | — | D |
+
+```gherkin
+# language: es
+Característica: Juegos con progreso y ranking (RF-58, RF-59, D-85)
+
+  Escenario: G-42 El progreso se conserva
+    Dado que "BrisaSerena42" llegó al nivel 12 de Memoria amable
+    Cuando entra desde otro dispositivo
+    Entonces continúa en el nivel 12 con sus estrellas y mazos
+
+  Escenario: G-43 El ranking de juegos es voluntario
+    Dado que "BrisaSerena42" tiene el mejor puntaje de Luciérnaga esta semana
+    Y no activó aparecer en el ranking
+    Cuando cualquiera abre el ranking de Luciérnaga
+    Entonces "BrisaSerena42" no aparece
+    Pero ella ve su mejor marca personal
+
+  Escenario: G-44 Un puntaje imposible se rechaza
+    Dado que el máximo posible de una partida de Luciérnaga es conocido
+    Cuando alguien envía un puntaje mayor
+    Entonces el sistema lo rechaza y no entra al ranking
+```

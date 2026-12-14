@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | :--- | :--- |
-| Versión | 1.0 — **aprobada** el 2026-12-14 (D-82) |
+| Versión | 1.1 — **aprobada** el 2026-12-14 (D-82); ampliada a 80 h por D-89 (Adenda A) |
 | Fecha | 2026-12-14 |
 | Base | MVP `v1.0-mvp` · Decisiones D-74 a D-81 · Design System v1.0 con la paleta «Noche serena» (D-73) |
 | Alcance | Imágenes (galería y fotos profesionales), 6 juegos, El jardín con ranking, Mi diario, Carta a mi yo del futuro y Cartas a un desconocido |
@@ -147,3 +147,30 @@ Igual que en la Etapa 4 (sección 4 de `PLAN_EJECUCION_EntreNos_Etapa4.md`): tra
 | :--- | :--- |
 | J9 | ¿Las ilustraciones las genera la IA en SVG o las encargas a alguien? Propuesta: SVG generado y revisado por ti |
 | J12 | ¿Un gesto de apoyo dado a una carta suma una gota al jardín? Propuesta: sí, dentro del tope de 10 diarias |
+
+---
+
+## Adenda A — Juegos interactivos (D-84 a D-89)
+
+El dueño del producto pidió juegos más interactivos, con progreso, recompensas y ranking (D-84). Las jornadas J8 a J11 quedan como se ejecutaron; desde J12 el plan cambia así (D-89). La fase 2 pasa de 48 a **80 h**.
+
+| Jornada | Tema | Construcción | Pruebas | Colchón | Hito al cerrar |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| **J12** | Base común de juegos y Memoria con niveles | 6,5 | 1,5 | 0 | Progreso guardado en el servidor, puntajes con tope, ranking semanal voluntario (G-42 a G-44); «Herramientas de calma» separada; Memoria con 30 niveles, estrellas, modos y mazos |
+| **J13** | Luciérnaga | 7,0 | 1,0 | 0 | Niveles de velocidad, luces y nubes con pensamientos, puntaje, mejoras y ranking; jugable con teclado y táctil |
+| **J14** | Pesca en calma | 7,0 | 1,0 | 0 | Lanzar y recoger por ritmo, ciclo de día, álbum de 40 especies, soltar preocupaciones, mejoras de caña |
+| **J15** | Mi refugio | 7,0 | 1,0 | 0 | Recurso que crece con el tiempo (también sin conexión, con tope), construcciones, mejoras y logros |
+| **J16** | Cartas a un desconocido | 6,5 | 1,5 | 0 | Igual que la J12 original del plan |
+| **J17** | Calidad y cierre | 1,0 | 3,0 | 4,0 | Red-teaming, axe-core y NVDA sobre lo nuevo; etiqueta `v1.1` |
+| | **Total J12 a J17** | **35,0** | **9,0** | **4,0** | 48 h, que se suman a las 32 de J8 a J11 |
+
+**Reglas comunes de los juegos (D-85 a D-87):**
+- Cada juego guarda su progreso en el servidor como un estado propio (nivel, moneda, mejoras, logros y mejor marca). El servidor valida la forma del estado y los topes, no la física del juego.
+- Cada partida envía su puntaje; el servidor rechaza los que superan el máximo posible del juego y aplica un límite de partidas por hora.
+- Ranking semanal por juego: top 20 voluntario con alias y puntaje, reinicio el lunes en hora de Colombia.
+- Sin avisos ni límites de tiempo (D-87), sin castigos por no entrar, nada pago y «Necesito ayuda ahora» siempre visible.
+- Juegos dibujados en `canvas` con la paleta «Noche serena»; se controlan con teclado, mouse y táctil, y respetan «reducir movimiento» en lo decorativo.
+
+**Orden de recorte si se acaba el colchón:** contrarreloj de Memoria → ciclo de día de Pesca → logros de Refugio → la respuesta de las cartas. **Nunca** el filtro, la crisis, la separación por edad ni la voluntariedad del ranking.
+
+**Pendiente de J16:** ¿un gesto dado a una carta suma gota al jardín? (sección 6).
