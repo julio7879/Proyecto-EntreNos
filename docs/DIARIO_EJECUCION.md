@@ -594,3 +594,42 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 
 **Siguiente:** J17, calidad y cierre: panel de usuarios sintéticos (USR-TROLL y USR-CRISIS) sobre todo lo nuevo, axe-core y NVDA, baterías del filtro con textos de diario, frasco y cartas, guion de la demo y etiqueta `v1.1`.
 - Nada se subió a GitHub (D-53).
+
+---
+
+## J17 — Calidad y cierre de la fase 2 · 2026-12-14
+
+**Panel de usuarios sintéticos sobre todo lo nuevo** (skill `panel-usuarios-sinteticos`):
+
+| Perfil | Hallazgo | Severidad | Qué se hizo |
+| :--- | :--- | :---: | :--- |
+| USR-TROLL | En las cartas, las invitaciones a contacto se colaban con letras separadas («b u s c a m e»), números («1nsta», «d1sc0rd») o aludiendo a «la red» sin nombrarla | Alta | Se revisan tres variantes del texto (original, sin números y con las letras sueltas unidas) y los nombres de plataformas en el texto pegado. Además, dejan de bloquearse «por mi cuenta» y «mi perfil». Batería `contacto_privado.json`: 24 intentos detectados y 0 de 24 frases amables bloqueadas |
+| USR-TROLL | Quien escribe cartas que el admin oculta puede seguir escribiendo 3 al día | Alta | **Pendiente de decisión del dueño del producto** (es una regla nueva) |
+| USR-CRISIS | Luciérnaga mostraba flotando «Soy una carga», «No valgo nada» y «Nadie está para mí», ligadas a señales de riesgo | Media-Alta | Se reemplazaron por pensamientos igual de comunes y menos ligados al riesgo, con su reencuadre |
+| USR-CRISIS | El diario no hacía nada con varios días seguidos de «Mal» o «Muy mal» | Media | Con 3 días seguidos aparece una tarjeta suave con las líneas de ayuda y el directorio. Solo mira el mes en curso: una racha que cruza el cambio de mes se cuenta desde el día 1 |
+| USR-SILENCIO | «Ni el equipo de EntreNos puede leerlo» promete más de lo que se cumple (quien opera el servidor tiene acceso a la base) | Media | Ahora dice «Nadie más lo ve en EntreNos: ni otras personas ni quienes moderan» |
+| USR-PSICO | Cartas y respuestas de psicólogos sin la leyenda que exige RN-12 | Media-Alta | Se agregó «Orientación general, no es una consulta clínica» y «Te respondió un psicólogo verificado» |
+| USR-ESCUCHA | Solo el admin revisa las cartas reportadas | Baja | Se deja así para el piloto |
+
+**Accesibilidad:** axe-core da 0 infracciones en las 16 pantallas nuevas o tocadas (los 4 juegos, «Juegos», «Calma» y sus 5 herramientas, «Mi diario», «Cartas», «Mi cuenta», «Psicólogos» e «Inicio»), con un solo h1 y sin saltos de nivel en los títulos. La tarjeta de días difíciles se verificó con datos simulados: aparece con 3 días seguidos y no con 2. **No se hizo la prueba con NVDA de la fase 2**; queda pendiente, igual que en J7 se hizo aparte.
+
+**Guion de la demo:** bloque adicional de 10 minutos con las escenas 11 a 16. **CLAUDE.md:** estado actualizado.
+
+**Etiqueta `v1.1`** en `develop`. No se fusionó a `main` ni se subió nada, por D-53 (prevalece sobre la línea del plan que decía «fusión a `main`»).
+
+**Verificación:** 385 pruebas en verde, `typecheck` y `build` sin errores.
+
+### Resumen de la fase 2 (J8 a J17)
+
+- **Decisiones:** D-74 a D-90.
+- **SRS:** Adenda B, con RF-46 a RF-64, RN-21 a RN-24 y G-30 a G-44.
+- **Pruebas:** de 262 a 385.
+- **Funciones:** fotos de psicólogos y portadas sin metadatos; 24 ilustraciones propias para historias; Herramientas de calma (Respira, 5-4-3-2-1, Ponle nombre, Frasco de gratitud, Jardín con gotas y rankings voluntarios); Mi diario con gráfica; Carta a mi yo del futuro; 4 juegos con progreso, recompensas y ranking semanal voluntario (Memoria amable con 30 niveles, Luciérnaga, Pesca en calma, Mi refugio); Cartas a un desconocido con reparto por edad y red team.
+- **Horas:** estimadas 80. No se midieron horas reales; el colchón de J17 se usó para los hallazgos del panel.
+
+**Pendientes al cerrar la fase:**
+1. Decidir la consecuencia para quien abusa de las cartas.
+2. Prueba con NVDA de la fase 2.
+3. Revisión jurídica de «Tus datos», que ya enumera lo nuevo.
+4. Lo pendiente del MVP: baterías contra el clasificador real, ensayos en vivo y la puerta de salida del piloto.
+5. Decidir la integración con GitHub (D-53).
