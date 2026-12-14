@@ -1,7 +1,52 @@
-/* Componentes base (DS §9): botones, campos, tarjetas, chips e insignias, avisos, diálogos, tablas y ayuda.
+/* Componentes base (DS §9): avatares, botones, campos con icono, tarjetas, chips, avisos, diálogos y tablas.
    Cada estado se comunica con texto o icono además del color (DS §3.4, RNF-09). */
 
 .icono { display: inline-block; flex: none; vertical-align: middle; }
+
+/* ======================= Avatares anónimos y verificados ======================= */
+.avatar-alias {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  flex: none;
+  user-select: none;
+}
+.avatar-alias--xs { width: 32px; height: 32px; font-size: 0.7rem; }
+.avatar-alias--sm { width: 38px; height: 38px; font-size: 0.82rem; }
+.avatar-alias--md { width: 46px; height: 46px; font-size: 0.95rem; }
+.avatar-alias--lg { width: 64px; height: 64px; font-size: 1.25rem; border-width: 2px; }
+.avatar-alias--xl { width: 82px; height: 82px; font-size: 1.55rem; border-width: 2px; }
+.avatar-alias--verificado { box-shadow: 0 0 0 3px var(--en-brand-tint); }
+.avatar-alias__sello {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--en-brand-800);
+  color: #fff;
+  border: 2px solid #fff;
+}
+.avatar-alias--xs .avatar-alias__sello { right: -4px; bottom: -4px; width: 14px; height: 14px; }
+.avatar-alias--sm .avatar-alias__sello { width: 17px; height: 17px; }
+.avatar-alias__punto {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--en-accent);
+  border: 2px solid var(--en-brand-900);
+}
 
 /* ======================= Botones (DS §9.1) ======================= */
 .boton {
@@ -21,19 +66,27 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--transicion), border-color var(--transicion), color var(--transicion);
+  transition: background-color var(--transicion), border-color var(--transicion), color var(--transicion), box-shadow var(--transicion);
 }
-.boton:hover { background: var(--en-brand-700); border-color: var(--en-brand-700); color: #fff; }
+.boton:hover { background: var(--en-brand-700); border-color: var(--en-brand-700); color: #fff; box-shadow: 0 4px 12px rgb(59 63 153 / 0.22); }
 .boton:active { transform: translateY(1px); }
 .boton:disabled,
-.boton[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; }
+.boton[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
 .boton[aria-busy="true"] { cursor: progress; }
 
+.boton--grande { min-height: 48px; padding: 0 24px; font-size: 1rem; border-radius: var(--radius-md); }
+.boton--ancho { width: 100%; }
+.boton--crece { flex: 1 1 auto; }
+.boton--pequeno { min-height: 32px; font-size: var(--t-small); }
+
+/* D-73: acción cálida para escribir (durazno con texto índigo profundo, 9,32:1) */
+.boton--calido { background: var(--en-accent); border-color: var(--en-accent); color: var(--en-brand-900); }
+.boton--calido:hover { background: var(--en-accent-hover); border-color: var(--en-accent-hover); color: var(--en-brand-900); box-shadow: 0 4px 12px rgb(255 180 138 / 0.35); }
 .boton--secundario { background: var(--en-surface); border-color: var(--en-brand-800); color: var(--en-brand-800); }
-.boton--secundario:hover { background: var(--en-surface-alt); border-color: var(--en-brand-800); color: var(--en-brand-800); }
+.boton--secundario:hover { background: var(--en-brand-tint); border-color: var(--en-brand-800); color: var(--en-brand-900); box-shadow: none; }
 
 .boton--terciario { background: var(--en-surface-alt); border-color: transparent; color: var(--en-brand-800); }
-.boton--terciario:hover { background: var(--en-accent-soft); border-color: transparent; color: var(--en-brand-900); }
+.boton--terciario:hover { background: var(--en-accent-soft); border-color: transparent; color: var(--en-brand-900); box-shadow: none; }
 
 .boton--texto {
   min-height: var(--control-min);
@@ -44,18 +97,18 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.boton--texto:hover { background: transparent; border-color: transparent; color: var(--en-brand-700); text-decoration-thickness: 2px; }
+.boton--texto:hover { background: transparent; border-color: transparent; color: var(--en-brand-700); text-decoration-thickness: 2px; box-shadow: none; }
 .boton--discreto { color: var(--en-text-secondary); font-size: var(--t-small); font-weight: 500; }
 
 /* Peligro (D-60): solo «Eliminar mi cuenta» */
 .boton--eliminar { background: var(--en-danger); border-color: var(--en-danger); color: #fff; }
 .boton--eliminar:hover { background: var(--en-danger-hover); border-color: var(--en-danger-hover); }
 
-.boton--compacto { min-height: 40px; padding: 0 var(--space-4); }
+.boton--compacto { min-height: 40px; padding: 0 var(--space-4); font-size: var(--t-small); }
 
 /* Botón claro sobre superficies de ayuda (azul noche) */
 .boton--ayuda-claro { background: #fff; border-color: #fff; color: var(--en-ayuda); }
-.boton--ayuda-claro:hover { background: var(--en-ayuda-bg); border-color: var(--en-ayuda-bg); color: var(--en-ayuda); }
+.boton--ayuda-claro:hover { background: var(--en-ayuda-bg); border-color: var(--en-ayuda-bg); color: var(--en-ayuda); box-shadow: none; }
 
 .acciones { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; }
 .acciones--columna { flex-direction: column; align-items: stretch; }
@@ -64,43 +117,61 @@
 /* ======================= «Necesito ayuda ahora» (RF-18, D-58) ======================= */
 .boton-ayuda {
   position: fixed;
-  right: var(--space-6);
-  bottom: var(--space-6);
+  right: 20px;
+  bottom: 20px;
   z-index: 50;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 52px;
-  padding: 0 var(--space-6);
+  min-height: 46px;
+  padding: 0 20px;
   border: 2px solid #fff;
   border-radius: var(--radius-pill);
   background: var(--en-ayuda);
   color: #fff;
+  font-size: 0.92rem;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 8px 24px rgb(29 53 87 / 0.35);
+  box-shadow: 0 10px 26px rgb(15 110 110 / 0.32);
   cursor: pointer;
-  transition: background-color var(--transicion);
+  transition: background-color var(--transicion), transform var(--transicion);
 }
-.boton-ayuda:hover { background: var(--en-ayuda-hover); }
+.boton-ayuda:hover { background: var(--en-ayuda-hover); transform: translateY(-1px); }
 .boton-ayuda:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 3px; }
+.boton-ayuda--acceso {
+  right: 16px;
+  bottom: 16px;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 0.84rem;
+}
 @media (max-width: 767px) {
   .boton-ayuda { left: 50%; right: auto; bottom: var(--space-4); transform: translateX(-50%); }
+  .boton-ayuda:hover { transform: translateX(-50%); }
 }
 
 /* ======================= Formularios (DS §9.3) ======================= */
 .formulario {
   background: var(--en-surface);
   border: 1px solid var(--en-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   padding: var(--space-8);
   box-shadow: var(--shadow-card);
 }
-.pila > * + * { margin-top: var(--space-6); }
+.pila > * + * { margin-top: var(--space-5); }
+.pila-chica { display: grid; gap: var(--space-3); }
 
 .campo { display: flex; flex-direction: column; gap: var(--space-2); }
+.campo__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.campo__enlace-aux { font-size: var(--t-small); font-weight: 600; text-decoration: none; }
+.campo__enlace-aux:hover { text-decoration: underline; }
 .campo label,
-.grupo legend { font-weight: 600; color: var(--en-text); }
+.grupo legend { font-weight: 600; font-size: 0.9375rem; color: var(--en-brand-900); }
 
 .campo input:not([type="checkbox"]):not([type="radio"]),
 .campo select,
@@ -112,7 +183,7 @@
 .reportar select,
 .preferencia-autor select {
   width: 100%;
-  min-height: var(--control-min);
+  min-height: 46px;
   padding: 10px var(--space-4);
   border: 1px solid var(--en-control-border);
   border-radius: var(--radius-md);
@@ -120,7 +191,7 @@
   color: var(--en-text);
   font-size: var(--t-body);
   line-height: 1.5;
-  transition: border-color var(--transicion), box-shadow var(--transicion);
+  transition: border-color var(--transicion), box-shadow var(--transicion), background-color var(--transicion);
 }
 .reportar select,
 .preferencia-autor select,
@@ -129,7 +200,7 @@
 .formulario textarea { resize: vertical; }
 .campo input:hover,
 .campo select:hover,
-.campo textarea:hover { border-color: var(--en-brand-500); }
+.campo textarea:hover { border-color: var(--en-brand-800); }
 .campo :is(input, select, textarea):focus-visible,
 .formulario :is(input, select, textarea):focus-visible {
   outline: 3px solid var(--en-focus);
@@ -137,8 +208,38 @@
   border-color: var(--en-focus);
 }
 .campo :is(input, select, textarea):disabled { background: var(--en-bg); color: var(--en-text-secondary); cursor: not-allowed; }
-/* Campo para corregir (D-60): borde y mensaje en rojo apagado, siempre con texto */
 .campo :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--en-danger); border-width: 2px; }
+
+/* Campo con icono lateral y botón opcional ver/ocultar contraseña */
+.campo-con-icono { position: relative; }
+.campo-con-icono__izq {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--en-brand-500);
+  pointer-events: none;
+}
+.campo-con-icono input { padding-left: 44px !important; }
+.campo-con-icono--doble input { padding-right: 48px !important; }
+.campo-con-icono__btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--en-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--transicion), color var(--transicion);
+}
+.campo-con-icono__btn:hover { background: var(--en-surface-alt); color: var(--en-brand-800); }
+
 .mensaje-campo {
   display: flex;
   gap: var(--space-2);
@@ -151,7 +252,7 @@
   font-size: var(--t-small);
   font-weight: 500;
 }
-.ayuda-campo { color: var(--en-text-secondary); font-size: var(--t-small); margin: 0; }
+.ayuda-campo { color: var(--en-text-secondary); font-size: var(--t-small); margin: 0; display: block; }
 
 .grupo { border: 0; padding: 0; margin: 0; min-width: 0; }
 .grupo legend { margin-bottom: var(--space-2); padding: 0; }
@@ -172,57 +273,134 @@
 }
 .opcion--en-linea { min-height: 40px; align-items: center; }
 .opcion--en-linea input { margin-top: 0; }
+.opcion--tarjeta {
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--en-border);
+  border-radius: var(--radius-md);
+  background: var(--en-bg);
+  transition: background-color var(--transicion), border-color var(--transicion);
+}
+.opcion--tarjeta:hover { border-color: var(--en-brand-500); background: var(--en-brand-tint); }
+.opcion--tarjeta:has(input:checked) { border-color: var(--en-brand-800); background: var(--en-surface-alt); }
+.opcion--tarjeta > span { display: grid; gap: 2px; }
+
 /* Opciones grandes tipo tarjeta (edad, check-in) */
-.opciones-edad { display: grid; gap: var(--space-2); }
+.opciones-edad { display: grid; gap: var(--space-3); }
 .opciones-edad .opcion {
   align-items: center;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   border: 1px solid var(--en-control-border);
   border-radius: var(--radius-md);
   background: var(--en-surface);
   transition: background-color var(--transicion), border-color var(--transicion);
 }
-.opciones-edad .opcion:hover { border-color: var(--en-brand-800); }
-.opciones-edad .opcion:has(input:checked) { border: 2px solid var(--en-brand-800); background: var(--en-surface-alt); font-weight: 600; }
+.opciones-edad .opcion > span { display: grid; gap: 2px; }
+.opciones-edad .opcion:hover { border-color: var(--en-brand-800); background: var(--en-brand-tint); }
+.opciones-edad .opcion:has(input:checked) { border: 2px solid var(--en-brand-800); background: var(--en-surface-alt); }
 
 /* ======================= Tarjetas (DS §9.2) ======================= */
 .tarjeta,
 .caja {
   background: var(--en-surface);
   border: 1px solid var(--en-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   padding: var(--space-6);
   box-shadow: var(--shadow-card);
 }
+.caja__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  color: var(--en-brand-500);
+}
+.caja__cabecera h2 { margin: 0; font-size: var(--t-h4); }
 .caja h2 { font-size: var(--t-h4); margin-bottom: var(--space-3); }
-.caja__mas { display: inline-flex; align-items: center; min-height: var(--control-min); font-size: var(--t-small); font-weight: 600; }
+.caja__mas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  margin-top: var(--space-3);
+  font-size: var(--t-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+.caja__mas:hover { text-decoration: underline; }
 .mini-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); font-size: var(--t-small); }
 .mini-lista li + li { margin-top: 0; }
-.mini-lista__detalle { display: block; color: var(--en-text-secondary); font-size: var(--t-small); }
+.mini-lista__detalle { display: block; color: var(--en-text-secondary); font-size: var(--t-caption); line-height: 1.4; }
+
+/* Insignia cuadrada de fecha (estilo calendario moderno) */
+.fecha-insignia {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  min-height: 48px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--en-surface-alt);
+  border: 1px solid var(--en-border);
+  color: var(--en-brand-900);
+  flex: none;
+  line-height: 1.05;
+}
+.fecha-insignia strong { font-family: var(--font-heading); font-size: 1.05rem; font-weight: 800; }
+.fecha-insignia span { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; color: var(--en-brand-800); }
 
 /* ======================= Chips, etiquetas e insignias ======================= */
 .etiqueta {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: var(--radius-pill);
   background: var(--en-surface-alt);
   color: var(--en-brand-900);
   font-size: var(--t-caption);
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.5;
   white-space: nowrap;
 }
-/* «Aviso de cuidado» de historias sensibles (D-58) */
+.etiqueta--tu { background: var(--en-brand-tint); color: var(--en-brand-800); border: 1px solid var(--en-border); }
+.etiqueta--apuntado { background: var(--en-success-bg); color: var(--en-success); }
 .etiqueta--cuidado { background: var(--en-cuidado-bg); color: var(--en-cuidado); }
+
+/* Botón filtro / pestaña en píldora */
+.filtro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--en-border);
+  border-radius: var(--radius-pill);
+  background: var(--en-surface);
+  color: var(--en-text);
+  font-size: var(--t-small);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transicion), border-color var(--transicion), color var(--transicion);
+}
+.filtro-chip:hover { border-color: var(--en-brand-800); color: var(--en-brand-800); background: var(--en-brand-tint); }
+.filtro-chip--activo {
+  background: var(--en-brand-800);
+  border-color: var(--en-brand-800);
+  color: #fff;
+}
+.filtro-chip--activo:hover { background: var(--en-brand-700); border-color: var(--en-brand-700); color: #fff; }
+
 /* Chip de categoría: color + nombre, nunca solo color */
 .chip-categoria {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 2px 10px;
-  border-radius: var(--radius-sm);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
   background: var(--cat-bg, var(--en-surface-alt));
   color: var(--cat-texto, var(--en-brand-800));
   font-size: var(--t-caption);
@@ -230,13 +408,15 @@
   text-decoration: none;
 }
 .chip-categoria::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--cat, var(--en-brand-500)); }
+.chip-categoria--enlace { border: 1px solid transparent; transition: border-color var(--transicion), transform var(--transicion); }
+.chip-categoria--enlace:hover { border-color: var(--cat, var(--en-brand-500)); color: var(--cat-texto, var(--en-brand-800)); transform: translateY(-1px); }
 
-/* Insignia «Psicólogo/a verificado/a»: solo para cuentas verificadas (texto + icono de verificación) */
+/* Insignia «Psicólogo/a verificado/a» */
 .insignia {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  margin-left: var(--space-2);
+  margin-left: var(--space-1);
   padding: 2px 10px 2px 8px;
   border-radius: var(--radius-pill);
   background: var(--en-success-bg);
@@ -256,16 +436,16 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6z'/%3E%3Cpath d='m9 12 2.2 2.2L15.5 10'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* Insignias de estado (admin, moderación): texto + color + icono */
+/* Insignias de estado (admin, moderación) */
 .estado {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: var(--radius-pill);
   font-size: var(--t-caption);
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.5;
   white-space: nowrap;
 }
 .estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -310,14 +490,13 @@
   color: var(--en-success);
   --aviso-icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12.5 2.8 2.8L16 10'/%3E%3C/svg%3E");
 }
-/* Advertencia: filtro, límites y «No pudimos guardar esto ahora» (D-60: nunca rojo) */
 .aviso--advertencia {
   background: var(--en-warning-bg);
   color: var(--en-warning);
   --aviso-icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E");
 }
 
-/* ======================= Diálogos (DS §9, Modal / Dialog) ======================= */
+/* ======================= Diálogos (DS §9) ======================= */
 .dialogo {
   width: min(560px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
@@ -329,7 +508,7 @@
   box-shadow: var(--shadow-dialog);
 }
 .dialogo::backdrop,
-.panel-ayuda::backdrop { background: rgb(16 62 70 / 0.5); }
+.panel-ayuda::backdrop { background: rgb(35 38 94 / 0.54); }
 .dialogo__interior { padding: var(--space-8); }
 
 /* Panel de ayuda (RF-17, D-58): azul noche, sin rojo, sin cuenta regresiva */
@@ -372,27 +551,39 @@
 .linea .boton:hover { background: var(--en-ayuda-hover); border-color: var(--en-ayuda-hover); }
 .linea :focus-visible { outline-color: var(--en-ayuda); }
 
-/* ======================= Tablas (DS §9, Table) ======================= */
+/* ======================= Tablas (DS §9) ======================= */
 .tabla-envoltura {
   overflow-x: auto;
   background: var(--en-surface);
   border: 1px solid var(--en-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
 }
 .tabla-envoltura:focus-visible { outline-offset: 2px; }
 .tabla { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
 .tabla th,
-.tabla td { text-align: left; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--en-border); vertical-align: top; }
-.tabla thead th { background: var(--en-surface-alt); color: var(--en-brand-900); font-weight: 600; white-space: nowrap; }
-.tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla td { text-align: left; padding: 14px var(--space-4); border-bottom: 1px solid var(--en-border-soft); vertical-align: middle; }
+.tabla thead th {
+  background: var(--en-brand-tint);
+  color: var(--en-brand-900);
+  font-size: var(--t-caption);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.tabla tbody tr:last-child td,
+.tabla tbody tr:last-child th { border-bottom: 0; }
 .tabla tbody tr:hover { background: var(--en-bg); }
+.tabla-usuario { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; color: var(--en-brand-900); }
+.tabla-rol { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 
 /* ======================= Estados vacíos ======================= */
 .vacio {
   margin: 0;
   padding: var(--space-8) var(--space-6);
   border: 1px dashed var(--en-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background: var(--en-surface);
   color: var(--en-text-secondary);
   text-align: center;

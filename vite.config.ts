@@ -9,6 +9,7 @@ export default defineConfig({
   server: {
     port: 5173,
     // changeOrigin: false conserva el Host del navegador, para que el control de origen (RT-10) funcione igual que en producción.
-    proxy: { "/api": { target: "http://localhost:3000", changeOrigin: false } },
+    // API_PUERTO permite apuntar a otra API local (p. ej. una copia de verificación); por defecto 3000.
+    proxy: { "/api": { target: `http://localhost:${process.env.API_PUERTO ?? 3000}`, changeOrigin: false } },
   },
 });

@@ -1,8 +1,10 @@
-// Piezas compartidas de eventos (Adenda A): agrupación por fecha, tarjeta y formulario.
+// Piezas compartidas de eventos (Adenda A): agrupación por fecha, tarjeta editorial con portada y formulario.
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { CategoriaConForos, EventoPublico } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
+import { AvatarAlias } from "./AvatarAlias.tsx";
+import { Icono } from "./Iconos.tsx";
 
 export type Grupo = "Hoy" | "Mañana" | "Próximos 7 días" | "Más adelante";
 export const GRUPOS: Grupo[] = ["Hoy", "Mañana", "Próximos 7 días", "Más adelante"];
@@ -21,28 +23,61 @@ export const fechaEvento = (iso: string) =>
   new Date(iso).toLocaleString("es-CO", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
 export const horaEvento = (iso: string) => new Date(iso).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
 
+export function portadaDeEvento(categoria?: string | null, titulo = ""): string {
+  const texto = `${categoria ?? ""} ${titulo}`.toLowerCase();
+  if (texto.includes("ansiedad") || texto.includes("sueño") || texto.includes("depres") || texto.includes("duelo") || texto.includes("prevenc")) {
+    return "/imagenes/charla-calma.jpg";
+  }
+  return "/imagenes/charla-comunidad.jpg";
+}
+
+function insigniaFecha(iso: string) {
+  const d = new Date(iso);
+  return {
+    dia: d.toLocaleDateString("es-CO", { day: "numeric" }),
+    mes: d.toLocaleDateString("es-CO", { month: "short" }).replace(".", "").toUpperCase(),
+  };
+}
+
 export function agrupar(eventos: EventoPublico[]) {
   return GRUPOS.map((g) => ({ grupo: g, eventos: eventos.filter((e) => grupoDe(e.iniciaEn) === g) })).filter((x) => x.eventos.length > 0);
 }
 
 export function TarjetaEvento({ e }: { e: EventoPublico }) {
+  const { dia, mes } = insigniaFecha(e.iniciaEn);
   return (
     <li className="tarjeta-evento">
-      <Link to={`/eventos/${e.id}`} className="tarjeta-evento__enlace">
-        <span className="tarjeta-evento__fecha">{fechaEvento(e.iniciaEn)}</span>
-        <span className="tarjeta-evento__titulo">{e.titulo}</span>
-        <span className="tarjeta-evento__detalle">
-          {e.ponente ? `Con ${e.ponente}` : ""}
-          {e.ponenteEsPsicologo && <span className="insignia">Psicólogo/a verificado/a</span>}
-        </span>
-        <span className="tarjeta-evento__apoyo">Con el apoyo de {e.patrocinador}</span>
-        <span className="tarjeta-evento__pie">
-          {e.esEjemplo && <span className="etiqueta">Ejemplo</span>}
-          <span>
-            {e.apuntados === 1 ? "1 persona se apuntó" : `${e.apuntados} personas se apuntaron`}
-            {e.meApunte && " (tú también)"}
+      <Link to={`/eventos/${e.id}`} className="tarjeta-evento__enlace tarjeta-evento__enlace--editorial">
+        <div className="tarjeta-evento__portada">
+          <img src={portadaDeEvento(e.categoria, e.titulo)} alt="" aria-hidden="true" className="tarjeta-evento__imagen" />
+          <span className="fecha-insignia fecha-insignia--flotante" aria-hidden="true">
+            <strong>{dia}</strong>
+            <span>{mes}</span>
           </span>
-        </span>
+          {e.categoria && <span className="tarjeta-evento__tema">{e.categoria}</span>}
+        </div>
+        <div className="tarjeta-evento__contenido">
+          <span className="tarjeta-evento__fecha">
+            <Icono nombre="charlas" tamano={14} />
+            {fechaEvento(e.iniciaEn)} · {e.duracionMin} min
+          </span>
+          <span className="tarjeta-evento__titulo">{e.titulo}</span>
+          {e.ponente && (
+            <span className="tarjeta-evento__ponente">
+              <AvatarAlias nombre={e.ponente} tamano="xs" verificado={e.ponenteEsPsicologo} />
+              <span>Con {e.ponente}</span>
+              {e.ponenteEsPsicologo && <span className="insignia">Psicólogo/a verificado/a</span>}
+            </span>
+          )}
+          <span className="tarjeta-evento__apoyo">Con el apoyo de {e.patrocinador}</span>
+          <span className="tarjeta-evento__pie">
+            {e.esEjemplo && <span className="etiqueta">Ejemplo</span>}
+            <span className={e.meApunte ? "etiqueta etiqueta--apuntado" : "etiqueta"}>
+              {e.apuntados === 1 ? "1 persona se apuntó" : `${e.apuntados} personas se apuntaron`}
+              {e.meApunte && " · tú también"}
+            </span>
+          </span>
+        </div>
       </Link>
     </li>
   );
@@ -119,7 +154,7 @@ export function FormularioEvento({ modo, alCrear }: { modo: "publicar" | "propon
       {modo === "publicar" && campo("ponenteNombre", "Quién da la charla", { type: "text", maxLength: 120 })}
       <p className="ayuda-campo">Las charlas son informativas: el patrocinador no vende productos ni recibe la lista de quienes se apuntan (RN-20).</p>
       <div role="status">{mensaje && <p className="aviso">{mensaje}</p>}</div>
-      <button className="boton" disabled={enviando}>
+      <button className="boton boton--ancho" disabled={enviando}>
         {enviando ? "Guardando…" : modo === "publicar" ? "Publicar charla" : "Enviar propuesta"}
       </button>
     </form>

@@ -1,17 +1,107 @@
-// Administración: solicitudes de psicólogos (RF-30), moderadores por foro (RF-27) y auditoría (RF-34).
+// Administración: cuentas (D-62), solicitudes de psicólogos (RF-30), moderadores por foro (RF-27) y auditoría (RF-34).
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router";
-import type { EventoAuditoriaPublico, EventoPendiente, ForoConModeradores, SolicitudPsicologo } from "../../../servidor/compartido/esquemas.ts";
+import type { CuentaAdmin, EventoAuditoriaPublico, EventoPendiente, ForoConModeradores, SolicitudPsicologo } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
+import { AvatarAlias } from "../componentes/AvatarAlias.tsx";
 import { fechaEvento } from "../componentes/Eventos.tsx";
 import { fechaRelativa } from "../componentes/Historia.tsx";
 import { useSesion } from "../sesion.tsx";
 
-function Solicitudes() {
+const ROLES = { usuario: "Persona", psicologo: "Psicólogo/a", admin: "Administración" } as const;
+const ESTADOS_PSI = { PENDIENTE: "pendiente", VERIFICADO: "verificado/a", RECHAZADO: "rechazado/a" } as const;
+const CLASE_ESTADO_PSI = {
+  PENDIENTE: "estado estado--pendiente",
+  VERIFICADO: "estado estado--verificado",
+  RECHAZADO: "estado estado--rechazado",
+} as const;
+
+type SeccionAdmin = "todas" | "cuentas" | "solicitudes" | "charlas" | "moderadores" | "auditoria";
+
+/** D-62: datos de cada cuenta y conteos; nunca los textos agrupados por persona (RN-01). */
+function Cuentas({ alContar }: { alContar: (n: number) => void }) {
+  const [lista, setLista] = useState<CuentaAdmin[] | null>(null);
+  const [filtro, setFiltro] = useState("");
+  useEffect(() => {
+    api<CuentaAdmin[]>("/admin/cuentas")
+      .then((datos) => {
+        setLista(datos);
+        alContar(datos.length);
+      })
+      .catch(() => setLista([]));
+  }, [alContar]);
+  const visibles = (lista ?? []).filter((c) => c.alias.toLowerCase().includes(filtro.trim().toLowerCase()));
+  return (
+    <section className="seccion-admin" aria-labelledby="titulo-cuentas">
+      <div className="seccion-admin__cabecera">
+        <div>
+          <h2 id="titulo-cuentas">Cuentas</h2>
+          <p className="ayuda-campo">
+            {lista ? `${lista.length} cuentas.` : "Cargando…"} Para cuidar el anonimato, aquí no se leen los textos de cada persona agrupados: eso se revisa en
+            cada foro y en la cola de moderación.
+          </p>
+        </div>
+        <div className="campo">
+          <label htmlFor="filtro-cuentas" className="visualmente-oculto">
+            Buscar por alias
+          </label>
+          <input id="filtro-cuentas" type="search" className="campo-corto" placeholder="Buscar por alias…" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
+        </div>
+      </div>
+      <div className="tabla-envoltura" tabIndex={0} role="region" aria-label="Cuentas (se desplaza en horizontal)">
+        <table className="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Alias</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Edad</th>
+              <th scope="col">Alta</th>
+              <th scope="col">Historias</th>
+              <th scope="col">Comentarios</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibles.map((c) => (
+              <tr key={c.alias}>
+                <th scope="row">
+                  <span className="tabla-usuario">
+                    <AvatarAlias nombre={c.alias} tamano="xs" verificado={c.estadoPsicologo === "VERIFICADO"} />
+                    <span>{c.alias}</span>
+                  </span>
+                </th>
+                <td>
+                  <span className="tabla-rol">
+                    {ROLES[c.rol]}
+                    {c.estadoPsicologo && <span className={CLASE_ESTADO_PSI[c.estadoPsicologo]}>{ESTADOS_PSI[c.estadoPsicologo]}</span>}
+                  </span>
+                </td>
+                <td>{c.rangoEdad === "14_17" ? "14–17" : c.rangoEdad === "18_mas" ? "18 o más" : "—"}</td>
+                <td>
+                  <time dateTime={c.creadoEn}>{new Date(c.creadoEn).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" })}</time>
+                </td>
+                <td>{c.historias}</td>
+                <td>{c.comentarios}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {lista && visibles.length === 0 && <p className="vacio">Ninguna cuenta coincide con «{filtro.trim()}».</p>}
+    </section>
+  );
+}
+
+function Solicitudes({ alContar }: { alContar: (n: number) => void }) {
   const [lista, setLista] = useState<SolicitudPsicologo[] | null>(null);
   const [motivos, setMotivos] = useState<Record<string, string>>({});
   const [mensaje, setMensaje] = useState("");
-  const cargar = () => api<SolicitudPsicologo[]>("/admin/solicitudes").then(setLista).catch(() => setLista([]));
+  const cargar = () =>
+    api<SolicitudPsicologo[]>("/admin/solicitudes")
+      .then((datos) => {
+        setLista(datos);
+        alContar(datos.length);
+      })
+      .catch(() => setLista([]));
   useEffect(() => {
     void cargar();
   }, []);
@@ -40,6 +130,7 @@ function Solicitudes() {
               <h3>{s.nombre}</h3>
               {s.esEjemplo && <span className="etiqueta">Ejemplo</span>}
             </div>
+            <span className="estado estado--pendiente">Pendiente de verificación</span>
             <dl>
               <dt>Alias</dt>
               <dd>{s.alias}</dd>
@@ -76,11 +167,17 @@ function Solicitudes() {
   );
 }
 
-function PropuestasEventos() {
+function PropuestasEventos({ alContar }: { alContar: (n: number) => void }) {
   const [lista, setLista] = useState<EventoPendiente[] | null>(null);
   const [motivos, setMotivos] = useState<Record<string, string>>({});
   const [mensaje, setMensaje] = useState("");
-  const cargar = () => api<EventoPendiente[]>("/admin/eventos/pendientes").then(setLista).catch(() => setLista([]));
+  const cargar = () =>
+    api<EventoPendiente[]>("/admin/eventos/pendientes")
+      .then((datos) => {
+        setLista(datos);
+        alContar(datos.length);
+      })
+      .catch(() => setLista([]));
   useEffect(() => {
     void cargar();
   }, []);
@@ -105,6 +202,7 @@ function PropuestasEventos() {
         {lista?.map((e) => (
           <li key={e.id} className="tarjeta-psicologo">
             <h3>{e.titulo}</h3>
+            <span className="estado estado--pendiente">Propuesta pendiente</span>
             <dl>
               <dt>Propuesta por</dt>
               <dd>{e.propuestoPor}</dd>
@@ -145,18 +243,24 @@ function Auditoria() {
 
   return (
     <section className="seccion-admin" aria-labelledby="titulo-auditoria">
-      <h2 id="titulo-auditoria">Auditoría</h2>
-      <p className="ayuda-campo">Registro de solo lectura: nadie puede editar ni borrar estos eventos. Nunca incluye el texto de las publicaciones.</p>
-      <div className="campo campo--filtro">
-        <label htmlFor="filtro-auditoria">Tipo de evento</label>
-        <select id="filtro-auditoria" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-          <option value="">Todos</option>
-          {datos?.tipos.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
+      <div className="seccion-admin__cabecera">
+        <div>
+          <h2 id="titulo-auditoria">Auditoría</h2>
+          <p className="ayuda-campo">Registro de solo lectura: nadie puede editar ni borrar estos eventos. Nunca incluye el texto de las publicaciones.</p>
+        </div>
+        <div className="campo">
+          <label htmlFor="filtro-auditoria" className="visualmente-oculto">
+            Tipo de evento
+          </label>
+          <select id="filtro-auditoria" className="campo-corto" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            <option value="">Todos los eventos</option>
+            {datos?.tipos.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       <div className="tabla-envoltura" tabIndex={0} role="region" aria-label="Registro de auditoría (se desplaza en horizontal)">
         <table className="tabla">
@@ -176,7 +280,9 @@ function Auditoria() {
                     {fechaRelativa(e.creadoEn)}
                   </time>
                 </td>
-                <td>{e.tipo}</td>
+                <td>
+                  <span className="etiqueta">{e.tipo}</span>
+                </td>
                 <td>{e.actor}</td>
                 <td>{e.motivo ?? ""}</td>
               </tr>
@@ -215,7 +321,7 @@ function FilaForo({ foro, alCambiar }: { foro: ForoConModeradores; alCambiar: ()
         <ul className="lista-moderadores">
           {foro.moderadores.map((m) => (
             <li key={m}>
-              {m}{" "}
+              <span className="etiqueta">{m}</span>{" "}
               <button type="button" className="boton boton--texto" onClick={() => cambiar("DELETE", m)} aria-label={`Revocar a ${m} en ${foro.titulo}`}>
                 Revocar
               </button>
@@ -229,7 +335,7 @@ function FilaForo({ foro, alCambiar }: { foro: ForoConModeradores; alCambiar: ()
             Alias para moderar {foro.titulo}
           </label>
           <input id={`alias-${foro.id}`} type="text" className="campo-corto" placeholder="Alias" value={alias} onChange={(e) => setAlias(e.target.value)} />
-          <button type="button" className="boton boton--secundario" disabled={!alias.trim()} onClick={() => cambiar("PUT", alias.trim())}>
+          <button type="button" className="boton boton--secundario boton--compacto" disabled={!alias.trim()} onClick={() => cambiar("PUT", alias.trim())}>
             Asignar
           </button>
         </div>
@@ -239,9 +345,23 @@ function FilaForo({ foro, alCambiar }: { foro: ForoConModeradores; alCambiar: ()
   );
 }
 
+const PESTANAS: { clave: SeccionAdmin; etiqueta: string }[] = [
+  { clave: "todas", etiqueta: "Todo" },
+  { clave: "cuentas", etiqueta: "Cuentas" },
+  { clave: "solicitudes", etiqueta: "Solicitudes" },
+  { clave: "charlas", etiqueta: "Propuestas de charlas" },
+  { clave: "moderadores", etiqueta: "Moderadores" },
+  { clave: "auditoria", etiqueta: "Auditoría" },
+];
+
 export function Admin() {
   const { yo, cargando } = useSesion();
   const [foros, setForos] = useState<ForoConModeradores[] | null>(null);
+  const [seccion, setSeccion] = useState<SeccionAdmin>("todas");
+  const [totalCuentas, setTotalCuentas] = useState<number | null>(null);
+  const [totalSolicitudes, setTotalSolicitudes] = useState<number | null>(null);
+  const [totalPropuestas, setTotalPropuestas] = useState<number | null>(null);
+
   const cargar = () => api<ForoConModeradores[]>("/admin/foros").then(setForos).catch(() => setForos([]));
 
   useEffect(() => {
@@ -251,30 +371,81 @@ export function Admin() {
   if (cargando) return <p>Cargando…</p>;
   if (!yo || yo.rol !== "admin") return <Navigate to="/inicio" replace />;
 
+  const mostrar = (s: SeccionAdmin) => seccion === "todas" || seccion === s;
+
   return (
-    <section>
-      <h1>Administración</h1>
-      <Solicitudes />
-      <PropuestasEventos />
-      <h2 className="seccion-admin">Moderadores por foro</h2>
-      <p className="entradilla">Cada moderador solo actúa en los foros que se le asignan (RN-13).</p>
-      <div className="tabla-envoltura" tabIndex={0} role="region" aria-label="Moderadores por foro (se desplaza en horizontal)">
-        <table className="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Foro</th>
-              <th scope="col">Moderadores</th>
-              <th scope="col">Asignar</th>
-            </tr>
-          </thead>
-          <tbody>
-            {foros?.map((f) => (
-              <FilaForo key={f.id} foro={f} alCambiar={cargar} />
-            ))}
-          </tbody>
-        </table>
+    <section className="panel-gestion">
+      <header className="panel-gestion__cabecera">
+        <div>
+          <span className="paso">Gobierno y trazabilidad</span>
+          <h1>Administración</h1>
+          <p className="entradilla">Gestiona cuentas, verificaciones de psicólogos, charlas, moderadores y registro de auditoría.</p>
+        </div>
+        <span className="estado-en-linea">
+          <span className="estado-en-linea__punto" aria-hidden="true" />
+          Administración activa · {yo.alias}
+        </span>
+      </header>
+
+      <div className="kpi-rejilla" aria-label="Resumen general">
+        <div className="kpi-tarjeta">
+          <span className="kpi-tarjeta__etiqueta">Cuentas activas</span>
+          <strong className="kpi-tarjeta__valor">{totalCuentas ?? "—"}</strong>
+        </div>
+        <div className="kpi-tarjeta">
+          <span className="kpi-tarjeta__etiqueta">Solicitudes pendientes</span>
+          <strong className="kpi-tarjeta__valor">{totalSolicitudes ?? "—"}</strong>
+        </div>
+        <div className="kpi-tarjeta">
+          <span className="kpi-tarjeta__etiqueta">Charlas por revisar</span>
+          <strong className="kpi-tarjeta__valor">{totalPropuestas ?? "—"}</strong>
+        </div>
+        <div className="kpi-tarjeta">
+          <span className="kpi-tarjeta__etiqueta">Foros configurados</span>
+          <strong className="kpi-tarjeta__valor">{foros?.length ?? "—"}</strong>
+        </div>
       </div>
-      <Auditoria />
+
+      <nav className="admin-pestanas" aria-label="Secciones de administración">
+        {PESTANAS.map((p) => (
+          <button
+            key={p.clave}
+            type="button"
+            className={`filtro-chip ${seccion === p.clave ? "filtro-chip--activo" : ""}`}
+            aria-pressed={seccion === p.clave}
+            onClick={() => setSeccion(p.clave)}
+          >
+            {p.etiqueta}
+          </button>
+        ))}
+      </nav>
+
+      {mostrar("cuentas") && <Cuentas alContar={setTotalCuentas} />}
+      {mostrar("solicitudes") && <Solicitudes alContar={setTotalSolicitudes} />}
+      {mostrar("charlas") && <PropuestasEventos alContar={setTotalPropuestas} />}
+      {mostrar("moderadores") && (
+        <section className="seccion-admin" aria-labelledby="titulo-moderadores">
+          <h2 id="titulo-moderadores">Moderadores por foro</h2>
+          <p className="entradilla">Cada moderador solo actúa en los foros que se le asignan (RN-13).</p>
+          <div className="tabla-envoltura" tabIndex={0} role="region" aria-label="Moderadores por foro (se desplaza en horizontal)">
+            <table className="tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Foro</th>
+                  <th scope="col">Moderadores</th>
+                  <th scope="col">Asignar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {foros?.map((f) => (
+                  <FilaForo key={f.id} foro={f} alCambiar={cargar} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {mostrar("auditoria") && <Auditoria />}
     </section>
   );
 }

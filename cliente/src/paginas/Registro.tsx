@@ -11,12 +11,13 @@ import {
   type RangoEdad,
 } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
+import { Icono } from "../componentes/Iconos.tsx";
 import { ListaLineas } from "../componentes/ListaLineas.tsx";
+import { MarcoAcceso } from "../componentes/MarcoAcceso.tsx";
 import { lineasEmpaquetadas } from "../componentes/PanelAyuda.tsx";
+import { useSesion } from "../sesion.tsx";
 
 const lineasJuvenilesEmpaquetadas = () => lineasEmpaquetadas().juveniles;
-import { PanelConfianza } from "../componentes/PanelConfianza.tsx";
-import { useSesion } from "../sesion.tsx";
 
 type Paso = 1 | 2 | 3 | "frase" | "menor";
 
@@ -27,6 +28,12 @@ const ACEPTACIONES = [
 ] as const;
 type ClaveAceptacion = (typeof ACEPTACIONES)[number]["clave"];
 
+const PASOS_BARRA = [
+  { num: 1, etiqueta: "Alias" },
+  { num: 2, etiqueta: "Edad" },
+  { num: 3, etiqueta: "Acuerdos" },
+] as const;
+
 export function Registro() {
   const navegar = useNavigate();
   const { recargar } = useSesion();
@@ -36,6 +43,7 @@ export function Registro() {
   const [paso, setPaso] = useState<Paso>(1);
   const [alias, setAlias] = useState("");
   const [contrasena, setContrasena] = useState("");
+  const [verClave, setVerClave] = useState(false);
   const [rango, setRango] = useState<RangoEdad | "">("");
   const [aceptaciones, setAceptaciones] = useState<Record<ClaveAceptacion, boolean>>({
     normas: false,
@@ -46,6 +54,7 @@ export function Registro() {
   const [sugerencias, setSugerencias] = useState<string[]>([]);
   const [lineasJuveniles, setLineasJuveniles] = useState<LineaAyudaPublica[]>([]);
   const [frase, setFrase] = useState("");
+  const [copiada, setCopiada] = useState(false);
   const [guardada, setGuardada] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
@@ -123,6 +132,13 @@ export function Registro() {
     navegar("/inicio");
   }
 
+  async function copiarFrase() {
+    if (!navigator.clipboard) return;
+    await navigator.clipboard.writeText(frase).catch(() => undefined);
+    setCopiada(true);
+    setTimeout(() => setCopiada(false), 2500);
+  }
+
   const avisoMensaje = (
     <div role="alert" aria-live="assertive">
       {mensaje && <p className="aviso aviso--advertencia">{mensaje}</p>}
@@ -131,58 +147,107 @@ export function Registro() {
 
   if (paso === "menor") {
     return (
-      <section className="lectura pila">
-        <h1 ref={titulo} tabIndex={-1}>
-          EntreNos es para personas desde los 14 años
-        </h1>
-        <p>Si necesitas hablar con alguien ahora, estas líneas te escuchan:</p>
-        <div className="caja-ayuda">
-          <ListaLineas lineas={lineasJuveniles} />
+      <MarcoAcceso
+        mostrarToggleMovil={false}
+        tituloVitrina="Tu bienestar siempre va primero."
+        descripcionVitrina="Aunque EntreNos es desde los 14 años, siempre puedes apoyarte en estas líneas gratuitas y en un adulto de confianza."
+      >
+        <div className="pila">
+          <h1 ref={titulo} tabIndex={-1}>
+            EntreNos es para personas desde los 14 años
+          </h1>
+          <p>Si necesitas hablar con alguien ahora, estas líneas te escuchan:</p>
+          <div className="caja-ayuda">
+            <ListaLineas lineas={lineasJuveniles} />
+          </div>
+          <p>También puedes contarle a un adulto de confianza cómo te sientes.</p>
+          <Link to="/" className="boton boton--secundario">
+            Volver a la portada
+          </Link>
         </div>
-        <p>También puedes contarle a un adulto de confianza cómo te sientes.</p>
-        <Link to="/">Volver a la portada</Link>
-      </section>
+      </MarcoAcceso>
     );
   }
 
   if (paso === "frase") {
     return (
-      <section className="lectura pila">
-        <h1 ref={titulo} tabIndex={-1}>
-          Tu frase para volver
-        </h1>
-        <p>
-          Esta es tu frase para volver si olvidas la contraseña. Guárdala donde solo tú la veas.{" "}
-          <strong>No la volveremos a mostrar.</strong>
-        </p>
-        <p className="frase" aria-label={`Tu frase: ${frase}`}>
-          {frase}
-        </p>
-        <label className="opcion">
-          <input type="checkbox" checked={guardada} onChange={(e) => setGuardada(e.target.checked)} />
-          <span>Ya la guardé</span>
-        </label>
-        <button type="button" className="boton" disabled={!guardada} onClick={continuar}>
-          Continuar
-        </button>
-      </section>
+      <MarcoAcceso
+        mostrarToggleMovil={false}
+        tituloVitrina="Guarda tu llave privada de regreso."
+        descripcionVitrina="Como no pedimos correo ni teléfono, esta frase de 5 palabras es la única forma de recuperar tu cuenta."
+      >
+        <div className="pila">
+          <span className="paso">Cuenta creada · Último detalle</span>
+          <h1 ref={titulo} tabIndex={-1}>
+            Tu frase para volver
+          </h1>
+          <p>
+            Esta es tu frase para volver si olvidas la contraseña. Guárdala donde solo tú la veas.{" "}
+            <strong>No la volveremos a mostrar.</strong>
+          </p>
+          <div className="frase-tarjeta">
+            <p className="frase" aria-label={`Tu frase: ${frase}`}>
+              {frase}
+            </p>
+            <button type="button" className="boton boton--secundario boton--compacto" onClick={copiarFrase}>
+              <Icono nombre={copiada ? "check" : "llave"} tamano={16} />
+              {copiada ? "Frase copiada" : "Copiar frase"}
+            </button>
+          </div>
+          <label className="opcion opcion--tarjeta">
+            <input type="checkbox" checked={guardada} onChange={(e) => setGuardada(e.target.checked)} />
+            <span>
+              <strong>Ya la guardé en un lugar seguro</strong>
+              <span className="ayuda-campo">Al continuar entrarás directo a la comunidad.</span>
+            </span>
+          </label>
+          <button type="button" className="boton boton--ancho boton--grande" disabled={!guardada} onClick={continuar}>
+            Continuar a EntreNos
+            <Icono nombre="flecha" tamano={18} />
+          </button>
+        </div>
+      </MarcoAcceso>
     );
   }
 
   return (
-    <div className="dos-columnas">
-    <section>
-      <p className="paso">Paso {paso} de 3</p>
+    <MarcoAcceso
+      tituloVitrina="Crea tu alias en menos de un minuto."
+      descripcionVitrina="Sin correos, sin teléfonos ni fotos. Solo tres pasos cortos para empezar a leer y escribir en paz."
+    >
+      <div className="progreso-pasos" aria-label={`Paso ${paso} de 3`}>
+        {PASOS_BARRA.map((p) => {
+          const estado = p.num < paso ? "hecho" : p.num === paso ? "activo" : "pendiente";
+          return (
+            <div key={p.num} className={`progreso-pasos__item progreso-pasos__item--${estado}`}>
+              <span className="progreso-pasos__circulo" aria-hidden="true">
+                {estado === "hecho" ? <Icono nombre="check" tamano={14} /> : p.num}
+              </span>
+              <span className="progreso-pasos__texto">{p.etiqueta}</span>
+            </div>
+          );
+        })}
+      </div>
 
       {paso === 1 && (
-        <form className="pila" onSubmit={irAPaso2} noValidate>
-          <h1 ref={titulo} tabIndex={-1}>
-            Elige cómo te verán
-          </h1>
-          <p>Nadie sabrá quién eres. No te pediremos nombre, correo ni teléfono.</p>
-          <div className="formulario pila">
-            <div className="campo">
+        <form className="acceso-form" onSubmit={irAPaso2} noValidate>
+          <div className="acceso-encabezado">
+            <h1 ref={titulo} tabIndex={-1}>
+              Elige cómo te verán
+            </h1>
+            <p className="acceso-subtitulo">Nadie sabrá quién eres. No pedimos datos personales.</p>
+          </div>
+
+          <div className="campo">
+            <div className="campo__cabecera">
               <label htmlFor={`${id}-alias`}>Alias</label>
+              <button type="button" className="boton boton--texto boton--pequeno" onClick={() => void pedirAlias()}>
+                <Icono nombre="chispa" tamano={15} />
+                Sugerir otro
+              </button>
+            </div>
+            <div className="campo-con-icono">
+              <Icono nombre="arroba" tamano={18} className="campo-con-icono__izq" />
               <input
                 id={`${id}-alias`}
                 type="text"
@@ -192,139 +257,165 @@ export function Registro() {
                 aria-describedby={`${id}-alias-ayuda`}
                 onChange={(e) => setAlias(e.target.value)}
               />
-              <span id={`${id}-alias-ayuda`} className="ayuda-campo">
-                Letras, números o guion bajo. Que no se parezca a tu nombre real.
-              </span>
-              <div className="acciones">
-                <button type="button" className="boton boton--texto" onClick={() => void pedirAlias()}>
-                  Otro alias
-                </button>
-              </div>
-              {sugerencias.length > 0 && (
-                <div className="sugerencias" aria-label="Alias disponibles">
-                  {sugerencias.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      className="boton boton--secundario"
-                      onClick={() => {
-                        setAlias(s);
-                        setSugerencias([]);
-                        setMensaje("");
-                      }}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
-            <div className="campo">
-              <label htmlFor={`${id}-clave`}>Contraseña</label>
+            <span id={`${id}-alias-ayuda`} className="ayuda-campo">
+              Letras, números o guion bajo. Que no se parezca a tu nombre real.
+            </span>
+            {sugerencias.length > 0 && (
+              <div className="sugerencias" aria-label="Alias disponibles">
+                {sugerencias.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className="boton boton--secundario boton--compacto"
+                    onClick={() => {
+                      setAlias(s);
+                      setSugerencias([]);
+                      setMensaje("");
+                    }}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="campo">
+            <label htmlFor={`${id}-clave`}>Contraseña</label>
+            <div className="campo-con-icono campo-con-icono--doble">
+              <Icono nombre="privado" tamano={18} className="campo-con-icono__izq" />
               <input
                 id={`${id}-clave`}
-                type="password"
+                type={verClave ? "text" : "password"}
                 autoComplete="new-password"
+                placeholder={`Mínimo ${CONTRASENA_MIN} caracteres`}
                 value={contrasena}
                 aria-describedby={`${id}-clave-ayuda`}
                 onChange={(e) => setContrasena(e.target.value)}
               />
-              <span id={`${id}-clave-ayuda`} className="ayuda-campo">
-                Al menos {CONTRASENA_MIN} caracteres.
-              </span>
+              <button
+                type="button"
+                className="campo-con-icono__btn"
+                aria-label={verClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+                aria-pressed={verClave}
+                onClick={() => setVerClave((v) => !v)}
+              >
+                <Icono nombre={verClave ? "oculto" : "ojo"} tamano={18} />
+              </button>
             </div>
-            {avisoMensaje}
-            <div className="acciones">
-              <button className="boton">Continuar</button>
-              <Link to="/entrar">Ya tengo cuenta</Link>
-            </div>
+            <span id={`${id}-clave-ayuda`} className="ayuda-campo">
+              Al menos {CONTRASENA_MIN} caracteres.
+            </span>
           </div>
+
+          {avisoMensaje}
+
+          <button className="boton boton--ancho boton--grande">
+            Continuar
+            <Icono nombre="flecha" tamano={18} />
+          </button>
+
+          <p className="acceso-registro-linea">
+            ¿Ya tienes alias? <Link to="/entrar">Entra aquí</Link>
+          </p>
         </form>
       )}
 
       {paso === 2 && (
-        <form className="pila" onSubmit={irAPaso3} noValidate>
-          <h1 ref={titulo} tabIndex={-1}>
-            ¿Qué edad tienes?
-          </h1>
-          <div className="formulario pila">
-            <fieldset className="grupo opciones-edad">
-              <legend className="visualmente-oculto">Rango de edad</legend>
-              {(
-                [
-                  ["menos_de_14", "Menos de 14"],
-                  ["14_17", "Entre 14 y 17"],
-                  ["18_mas", "18 o más"],
-                ] as const
-              ).map(([valor, texto]) => (
-                <label key={valor} className="opcion">
-                  <input type="radio" name="rango" value={valor} checked={rango === valor} onChange={() => setRango(valor)} />
-                  <span>{texto}</span>
-                </label>
-              ))}
-            </fieldset>
-            <p className="ayuda-campo">Solo usamos el rango para mostrarte las líneas de ayuda adecuadas. Nadie más lo ve.</p>
-            {avisoMensaje}
-            <div className="acciones">
-              <button className="boton">Continuar</button>
-              <button type="button" className="boton boton--texto" onClick={() => setPaso(1)}>
-                Volver
-              </button>
-            </div>
+        <form className="acceso-form" onSubmit={irAPaso3} noValidate>
+          <div className="acceso-encabezado">
+            <h1 ref={titulo} tabIndex={-1}>
+              ¿Qué edad tienes?
+            </h1>
+            <p className="acceso-subtitulo">Solo usamos el rango para mostrarte las líneas de ayuda adecuadas. Nadie más lo ve.</p>
+          </div>
+
+          <fieldset className="grupo opciones-edad">
+            <legend className="visualmente-oculto">Rango de edad</legend>
+            {(
+              [
+                ["menos_de_14", "Menos de 14", "Te mostraremos líneas juveniles gratuitas"],
+                ["14_17", "Entre 14 y 17", "Acceso completo con líneas juveniles prioritarias"],
+                ["18_mas", "18 o más", "Acceso completo a toda la comunidad"],
+              ] as const
+            ).map(([valor, texto, detalle]) => (
+              <label key={valor} className="opcion">
+                <input type="radio" name="rango" value={valor} checked={rango === valor} onChange={() => setRango(valor)} />
+                <span>
+                  <strong>{texto}</strong>
+                  <span className="ayuda-campo">{detalle}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
+          {avisoMensaje}
+
+          <div className="acciones">
+            <button type="button" className="boton boton--secundario" onClick={() => setPaso(1)}>
+              Volver
+            </button>
+            <button className="boton boton--crece boton--grande">
+              Continuar
+              <Icono nombre="flecha" tamano={18} />
+            </button>
           </div>
         </form>
       )}
 
       {paso === 3 && (
-        <form className="pila" onSubmit={crearCuenta} noValidate>
-          <h1 ref={titulo} tabIndex={-1}>
-            Antes de entrar
-          </h1>
-          <div className="formulario pila">
-            <ol>
-              <li>Aquí no usamos tu nombre, correo ni teléfono.</li>
-              <li>Cuidamos cómo nos hablamos: el sistema revisa cada texto antes de publicarlo.</li>
-              <li>Ese análisis lo hace un servicio de inteligencia artificial externo, sin saber quién eres.</li>
-              <li>EntreNos no reemplaza a un profesional ni a una línea de emergencia.</li>
-              <li>Si alguien corre peligro, siempre verás líneas de ayuda.</li>
-            </ol>
-            <p>
-              <Link to="/condiciones" target="_blank" rel="noopener">
-                Leer las condiciones completas
-              </Link>
-            </p>
-            <p>
-              <Link to="/datos" target="_blank" rel="noopener">
-                Cómo cuidamos tus datos
-              </Link>
-            </p>
-            <fieldset className="grupo">
-              <legend className="visualmente-oculto">Aceptaciones</legend>
-              {ACEPTACIONES.map((a) => (
-                <label key={a.clave} className="opcion">
-                  <input
-                    type="checkbox"
-                    checked={aceptaciones[a.clave]}
-                    onChange={(e) => setAceptaciones({ ...aceptaciones, [a.clave]: e.target.checked })}
-                  />
-                  <span>{a.texto}</span>
-                </label>
-              ))}
-            </fieldset>
-            {avisoMensaje}
-            <div className="acciones">
-              <button className="boton" disabled={enviando || !Object.values(aceptaciones).every(Boolean)}>
-                {enviando ? "Creando tu cuenta…" : "Crear mi cuenta"}
-              </button>
-              <button type="button" className="boton boton--texto" onClick={() => setPaso(2)}>
-                Volver
-              </button>
-            </div>
+        <form className="acceso-form" onSubmit={crearCuenta} noValidate>
+          <div className="acceso-encabezado">
+            <h1 ref={titulo} tabIndex={-1}>
+              Antes de entrar
+            </h1>
+            <p className="acceso-subtitulo">Cinco acuerdos simples para mantener un lugar seguro.</p>
+          </div>
+
+          <ol className="acuerdos-lista">
+            <li>Aquí no usamos tu nombre, correo ni teléfono.</li>
+            <li>Cuidamos cómo nos hablamos: el sistema revisa cada texto antes de publicarlo.</li>
+            <li>Ese análisis lo hace un servicio de inteligencia artificial externo, sin saber quién eres.</li>
+            <li>EntreNos no reemplaza a un profesional ni a una línea de emergencia.</li>
+            <li>Si alguien corre peligro, siempre verás líneas de ayuda.</li>
+          </ol>
+
+          <div className="acuerdos-enlaces">
+            <Link to="/condiciones" target="_blank" rel="noopener">
+              Leer condiciones completas
+            </Link>
+            <Link to="/datos" target="_blank" rel="noopener">
+              Cómo cuidamos tus datos
+            </Link>
+          </div>
+
+          <fieldset className="grupo pila-chica">
+            <legend className="visualmente-oculto">Aceptaciones</legend>
+            {ACEPTACIONES.map((a) => (
+              <label key={a.clave} className="opcion opcion--tarjeta">
+                <input
+                  type="checkbox"
+                  checked={aceptaciones[a.clave]}
+                  onChange={(e) => setAceptaciones({ ...aceptaciones, [a.clave]: e.target.checked })}
+                />
+                <span>{a.texto}</span>
+              </label>
+            ))}
+          </fieldset>
+
+          {avisoMensaje}
+
+          <div className="acciones">
+            <button type="button" className="boton boton--secundario" onClick={() => setPaso(2)}>
+              Volver
+            </button>
+            <button className="boton boton--crece boton--grande" disabled={enviando || !Object.values(aceptaciones).every(Boolean)}>
+              {enviando ? "Creando tu cuenta…" : "Crear mi cuenta"}
+            </button>
           </div>
         </form>
       )}
-    </section>
-    <PanelConfianza />
-    </div>
+    </MarcoAcceso>
   );
 }

@@ -1,24 +1,27 @@
-/* Tokens del sistema visual de EntreNos (D-57, Design System DS-ENTRENOS-001 v1.0).
-   Calma activa, confianza humana y claridad editorial. Solo modo claro.
+/* Tokens del sistema visual de EntreNos (D-57, Design System DS-ENTRENOS-001 v1.0; paleta «Noche serena», D-73).
+   Calma profunda y protectora con un acento cálido. Solo modo claro.
    Los contrastes se comprueban con pruebas/unidad/contrastes.test.ts: si cambias un color, corre `npm test`. */
 :root {
   /* ---------- Marca ---------- */
-  --en-brand-900: #103e46; /* marca profunda: logotipo y títulos */
-  --en-brand-800: #0d5558; /* acción primaria, enlaces, controles activos (blanco encima 8,55:1) */
-  --en-brand-700: #0a6868; /* hover de la acción primaria (blanco encima 6,58:1) */
-  --en-brand-500: #427e79; /* iconos y acentos secundarios; nunca texto pequeño */
-  --en-accent: #00ffc5; /* acento puntual: indicadores y foco sobre fondos oscuros; nunca texto blanco encima */
-  --en-accent-soft: #bdefe2; /* selecciones suaves */
+  --en-brand-900: #23265e; /* marca profunda: logotipo y títulos */
+  --en-brand-800: #3b3f99; /* índigo: acción primaria, enlaces, controles activos (blanco encima 8,91:1) */
+  --en-brand-700: #4a4fb0; /* hover de la acción primaria (blanco encima 6,92:1) */
+  --en-brand-500: #6f7bd6; /* iconos y acentos secundarios; nunca texto pequeño */
+  --en-accent: #ffc8a8; /* durazno: acento cálido, indicadores y foco sobre fondos oscuros; nunca texto blanco encima */
+  --en-accent-hover: #ffb48a; /* durazno al pasar el cursor (D-73) */
+  --en-accent-soft: #e3e7fb; /* selecciones suaves */
+  --en-brand-tint: #f0f2fc; /* superficie tintada suave para destacados y cabeceras */
 
   /* ---------- Neutros ---------- */
-  --en-bg: #f4f8f6; /* fondo de la aplicación */
+  --en-bg: #f5f6fc; /* fondo de la aplicación */
   --en-surface: #ffffff; /* tarjetas, diálogos, formularios */
-  --en-surface-alt: #e8f1ee; /* superficie secundaria y navegación seleccionada */
-  --en-text: #17343a; /* 12,34:1 sobre el fondo */
-  --en-text-secondary: #536b6b; /* 5,32:1 sobre el fondo · 5,70:1 sobre blanco */
-  --en-border: #d5e2de; /* separadores no interactivos */
-  --en-control-border: #6e8984; /* contorno de campos: ≥ 3:1 (componente no textual) */
-  --en-focus: #007a70; /* anillo de foco sobre superficies claras */
+  --en-surface-alt: #e9ecfa; /* superficie secundaria y navegación seleccionada */
+  --en-text: #1e2040; /* 14,58:1 sobre el fondo */
+  --en-text-secondary: #555a7a; /* 6,22:1 sobre el fondo */
+  --en-border: #dadef0; /* separadores no interactivos */
+  --en-border-soft: #e8eaf6; /* separadores internos suaves */
+  --en-control-border: #7a7fa3; /* contorno de campos: ≥ 3:1 (componente no textual) */
+  --en-focus: #4a4fb0; /* anillo de foco sobre superficies claras */
   --en-focus-dark: var(--en-accent); /* anillo de foco sobre superficies oscuras */
 
   /* ---------- Estados (D-60: el rojo solo en «Eliminar mi cuenta» y en mensajes de campo) ---------- */
@@ -29,33 +32,33 @@
   --en-danger: #a83e46;
   --en-danger-hover: #8f343b;
   --en-danger-bg: #fcebed;
-  --en-info: #245f59;
-  --en-info-bg: #eaf5f2;
+  --en-info: #3b3f99;
+  --en-info-bg: #e9ecfa;
   /* Etiqueta «aviso de cuidado» de historias sensibles (D-58). Nunca en el panel de ayuda. */
   --en-cuidado: #8c344d;
   --en-cuidado-bg: #f7edf0;
 
-  /* ---------- Ayuda (D-58): azul noche reservado para el botón y el panel de ayuda ---------- */
-  --en-ayuda: #1d3557; /* blanco encima 12,36:1 */
-  --en-ayuda-hover: #142744;
-  --en-ayuda-bg: #e4ecf4; /* tarjetas de líneas: noche encima 10,36:1 */
+  /* ---------- Ayuda (D-58, D-73): turquesa reservado para el botón y el panel de ayuda ---------- */
+  --en-ayuda: #0f6e6e; /* blanco encima 6,04:1 */
+  --en-ayuda-hover: #0b5858;
+  --en-ayuda-bg: #ddf1ee; /* tarjetas de líneas: turquesa encima 5,15:1 */
 
   /* ---------- Categorías: acento (bordes e iconos) · texto (variante oscura ≥ 4,5:1) · fondo suave ---------- */
   --cat-prevencion: #a55f70;
   --cat-prevencion-texto: #965464;
   --cat-prevencion-bg: #f7edf0;
-  --cat-depresion: #687da5;
-  --cat-depresion-texto: #566a91;
-  --cat-depresion-bg: #eef1f7;
-  --cat-adicciones: #a87356;
-  --cat-adicciones-texto: #8b5f47;
-  --cat-adicciones-bg: #f7f0eb;
-  --cat-historias: #648b78;
-  --cat-historias-texto: #517061;
-  --cat-historias-bg: #eef4f0;
-  --cat-motivacion: #3f9187;
-  --cat-motivacion-texto: #33756d;
-  --cat-motivacion-bg: #eaf5f2;
+  --cat-depresion: #6f7bd6;
+  --cat-depresion-texto: #4e59b0;
+  --cat-depresion-bg: #eceefb;
+  --cat-adicciones: #c07a4e;
+  --cat-adicciones-texto: #94562f;
+  --cat-adicciones-bg: #fcefe6;
+  --cat-historias: #9a6fc4;
+  --cat-historias-texto: #7550a0;
+  --cat-historias-bg: #f3edfa;
+  --cat-motivacion: #a97a12;
+  --cat-motivacion-texto: #7e5c10;
+  --cat-motivacion-bg: #fbf3df;
 
   /* ---------- Tipografía ---------- */
   --font-heading: "Manrope Variable", "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -69,13 +72,14 @@
   --t-h3: 1.25rem; /* 20 px */
   --t-h2: 1.5rem; /* 24 px */
   --t-h1: 2rem; /* 32 px */
-  --t-display: 2.5rem; /* 40 px: solo el titular de la portada */
+  --t-display: 2.625rem; /* 42 px: titular principal de portada */
 
   /* ---------- Espaciado (múltiplos de 4 px) ---------- */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
@@ -86,21 +90,24 @@
   --radius-sm: 8px; /* chips y controles pequeños */
   --radius-md: 12px; /* campos y botones */
   --radius-lg: 16px; /* tarjetas */
-  --radius-xl: 20px; /* paneles destacados y diálogos */
-  --radius-pill: 999px; /* insignias */
+  --radius-xl: 22px; /* paneles destacados y diálogos */
+  --radius-2xl: 28px; /* contenedor auth y hero */
+  --radius-pill: 999px; /* insignias y buscadores */
 
   /* ---------- Superficies y movimiento ---------- */
-  --shadow-card: 0 2px 12px rgb(16 62 70 / 0.05);
-  --shadow-dialog: 0 16px 48px rgb(16 62 70 / 0.18);
-  --transicion: 180ms ease;
+  --shadow-card: 0 1px 3px rgb(35 38 94 / 0.04), 0 6px 18px rgb(35 38 94 / 0.05);
+  --shadow-card-hover: 0 4px 12px rgb(35 38 94 / 0.07), 0 12px 28px rgb(35 38 94 / 0.08);
+  --shadow-auth: 0 20px 60px rgb(35 38 94 / 0.12), 0 4px 16px rgb(35 38 94 / 0.05);
+  --shadow-dialog: 0 16px 48px rgb(35 38 94 / 0.18);
+  --transicion: 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
 
   /* ---------- Retícula (DS §5.4) ---------- */
-  --sidebar: 240px;
-  --barra-superior: 68px;
-  --feed: 680px;
-  --panel-contexto: 300px;
+  --sidebar: 268px;
+  --barra-superior: 70px;
+  --feed: 720px;
+  --panel-contexto: 312px;
   --gap-columnas: 24px;
-  --ancho-max: 1280px;
+  --ancho-max: 1360px;
   --ancho-lectura: 70ch;
   --control-min: 44px;
 }

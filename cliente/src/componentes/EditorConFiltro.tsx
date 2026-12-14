@@ -1,7 +1,7 @@
 // Editor con filtro preventivo, usado para historias y respuestas.
 // Sugerencia (RF-14), datos identificables (RF-15), crisis y decisión posterior (RF-17, RF-19, RF-20),
 // límites de uso (RF-35). El texto nunca se pierde por el filtro (RN-06, RN-07).
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
   NOMBRES_PREFERENCIA,
@@ -27,6 +27,10 @@ type Aviso =
 type Props = {
   foroId: string;
   padreId?: string;
+  /** D-66: comentario al que se responde. */
+  respondeAId?: string;
+  /** Lleva el cursor al campo al abrirse (al tocar «Comentar» o «Responder»). */
+  enfocar?: boolean;
   etiqueta: string;
   textoBoton: string;
   filas?: number;
@@ -34,10 +38,13 @@ type Props = {
   alCancelar?: () => void;
 };
 
-export function EditorConFiltro({ foroId, padreId, etiqueta, textoBoton, filas = 5, alPublicar, alCancelar }: Props) {
+export function EditorConFiltro({ foroId, padreId, respondeAId, enfocar = false, etiqueta, textoBoton, filas = 5, alPublicar, alCancelar }: Props) {
   const abrirAyuda = useAbrirAyuda();
   const id = useId();
   const editor = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (enfocar) editor.current?.focus();
+  }, [enfocar]);
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<Aviso>(null);
@@ -60,7 +67,7 @@ export function EditorConFiltro({ foroId, padreId, etiqueta, textoBoton, filas =
     try {
       const r = await api<RespuestaPublicar>("/publicaciones", {
         metodo: "POST",
-        cuerpo: { foroId, padreId, texto: extra.texto ?? texto, preferencia: padreId ? undefined : preferencia, confirmacion: extra.confirmacion, idSugerencia: extra.idSugerencia },
+        cuerpo: { foroId, padreId, respondeAId, texto: extra.texto ?? texto, preferencia: padreId ? undefined : preferencia, confirmacion: extra.confirmacion, idSugerencia: extra.idSugerencia },
       });
       switch (r.estado) {
         case "publicada":

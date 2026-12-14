@@ -3,7 +3,9 @@ import { useEffect, useId, useState } from "react";
 import { Navigate } from "react-router";
 import { NOMBRES_MOTIVO, type ElementoCola, type MotivoReporte } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
+import { AvatarAlias } from "../componentes/AvatarAlias.tsx";
 import { fechaRelativa } from "../componentes/Historia.tsx";
+import { Icono } from "../componentes/Iconos.tsx";
 import { useSesion } from "../sesion.tsx";
 
 const ESTADOS = { visible: "Visible", oculta_provisional: "Oculta provisionalmente", oculta: "Oculta" } as const;
@@ -29,20 +31,28 @@ function Elemento({ e, alResolver }: { e: ElementoCola; alResolver: (id: string)
   return (
     <article className="historia historia--foro elemento-cola">
       <div className="historia__meta">
-        <span>
-          <strong>{e.alias}</strong> en {e.foro.titulo} {e.esRespuesta && "(respuesta)"}
+        <span className="historia__autor-bloque">
+          <AvatarAlias nombre={e.alias} tamano="sm" />
+          <span className="historia__autor-datos">
+            <strong>{e.alias}</strong>
+            <span className="historia__autor-sub">
+              en {e.foro.titulo} {e.esRespuesta ? "· comentario" : "· historia"}
+            </span>
+          </span>
         </span>
         <time dateTime={e.creadoEn}>{fechaRelativa(e.creadoEn)}</time>
       </div>
       <div className="elemento-cola__datos">
         <span className={CLASE_ESTADO[e.estado]}>{ESTADOS[e.estado]}</span>
         {e.reportes > 0 && (
-          <span>
-            {e.reportes} {e.reportes === 1 ? "reporte" : "reportes"}:{" "}
-            {Object.entries(e.motivos)
-              .map(([m, n]) => `${NOMBRES_MOTIVO[m as MotivoReporte]} (${n})`)
-              .join(", ")}
-          </span>
+          <div className="elemento-cola__motivos">
+            <span className="etiqueta">{e.reportes} {e.reportes === 1 ? "reporte" : "reportes"}</span>
+            {Object.entries(e.motivos).map(([m, n]) => (
+              <span key={m} className="etiqueta etiqueta--cuidado">
+                {NOMBRES_MOTIVO[m as MotivoReporte]} ({n})
+              </span>
+            ))}
+          </div>
         )}
       </div>
       {visto ? (
@@ -50,8 +60,9 @@ function Elemento({ e, alResolver }: { e: ElementoCola; alResolver: (id: string)
       ) : (
         <div className="historia__plegada">
           <p>{e.sensible ? "Contenido sensible. " : ""}El texto está plegado para cuidarte.</p>
-          <button type="button" className="boton boton--secundario" onClick={() => setVisto(true)}>
-            Ver
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => setVisto(true)}>
+            <Icono nombre="ojo" tamano={16} />
+            Ver contenido
           </button>
         </div>
       )}
@@ -73,10 +84,12 @@ function Elemento({ e, alResolver }: { e: ElementoCola; alResolver: (id: string)
         </div>
       ) : (
         <div className="acciones historia__nota">
-          <button type="button" className="boton boton--secundario" onClick={() => setAccion("ocultar")}>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => setAccion("ocultar")}>
+            <Icono nombre="oculto" tamano={16} />
             Ocultar
           </button>
-          <button type="button" className="boton boton--secundario" onClick={() => setAccion("restaurar")}>
+          <button type="button" className="boton boton--terciario boton--compacto" onClick={() => setAccion("restaurar")}>
+            <Icono nombre="check" tamano={16} />
             Restaurar
           </button>
         </div>
@@ -97,10 +110,41 @@ export function Moderacion() {
   if (!yo) return <Navigate to="/entrar" replace />;
   if (yo.rol !== "admin" && yo.forosModerados.length === 0) return <Navigate to="/inicio" replace />;
 
+  const totalCola = cola?.length ?? 0;
+  const provisionales = cola?.filter((e) => e.estado === "oculta_provisional").length ?? 0;
+  const totalReportes = cola?.reduce((s, e) => s + e.reportes, 0) ?? 0;
+
   return (
-    <section className="foro">
-      <h1>Moderación</h1>
-      <p className="entradilla">Lo reportado u oculto en {yo.rol === "admin" ? "todos los foros" : "los foros que moderas"}. Cada decisión pide un motivo y queda registrada.</p>
+    <section className="panel-gestion">
+      <header className="panel-gestion__cabecera">
+        <div>
+          <span className="paso">Panel de cuidado comunitario</span>
+          <h1>Moderación</h1>
+          <p className="entradilla">
+            Lo reportado u oculto en {yo.rol === "admin" ? "todos los foros" : "los foros que moderas"}. Cada decisión pide un motivo y queda registrada.
+          </p>
+        </div>
+        <span className="estado-en-linea">
+          <span className="estado-en-linea__punto" aria-hidden="true" />
+          Moderación activa · {yo.alias}
+        </span>
+      </header>
+
+      <div className="kpi-rejilla" aria-label="Resumen de la cola">
+        <div className="kpi-tarjeta">
+          <span className="kpi-tarjeta__etiqueta">Pendientes en cola</span>
+          <strong className="kpi-tarjeta__valor">{totalCola}</strong>
+        </div>
+        <div className="kpi-tarjeta">
+          <span className="kpi-tarjeta__etiqueta">Ocultas provisionales</span>
+          <strong className="kpi-tarjeta__valor">{provisionales}</strong>
+        </div>
+        <div className="kpi-tarjeta">
+          <span className="kpi-tarjeta__etiqueta">Reportes acumulados</span>
+          <strong className="kpi-tarjeta__valor">{totalReportes}</strong>
+        </div>
+      </div>
+
       <div className="historias">
         {cola?.length === 0 && <p className="vacio">No hay nada pendiente. Gracias por cuidar este espacio.</p>}
         {cola?.map((e) => (

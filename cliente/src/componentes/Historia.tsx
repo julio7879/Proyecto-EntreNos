@@ -1,8 +1,10 @@
-// Historia publicada (RF-08) con reacciones (RF-12), respuestas (RF-10), reportes (RF-24)
-// y estados de moderación (RF-25, RF-26). El texto se muestra literal (RNF-03) y las
+// Historia publicada (RF-08) con gestos de apoyo en emoji (RF-12, D-65), comentarios con
+// respuestas de un nivel (RF-10, D-66) que llegan de 10 en 10 (D-67), reportes (RF-24) y
+// estados de moderación (RF-25, RF-26). El texto se muestra literal (RNF-03) y las
 // sensibles llegan plegadas (RN-08, RF-21).
 import { useId, useState } from "react";
 import {
+  EMOJIS_REACCION,
   MOTIVOS_REPORTE,
   NOMBRES_PREFERENCIA,
   PREFERENCIAS,
@@ -10,13 +12,17 @@ import {
   NOMBRES_MOTIVO,
   NOMBRES_REACCION,
   TIPOS_REACCION,
+  type ComentarioPublico,
   type HistoriaPublica,
   type MotivoReporte,
+  type PaginaComentarios,
   type ReaccionesPublicas,
   type RespuestaPublica,
 } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
+import { AvatarAlias } from "./AvatarAlias.tsx";
 import { EditorConFiltro } from "./EditorConFiltro.tsx";
+import { Icono } from "./Iconos.tsx";
 
 const formatoRelativo = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
 
@@ -41,6 +47,18 @@ function Total({ n }: { n: number }) {
   );
 }
 
+/** D-65: se ve el emoji; el lector de pantalla lee el nombre del gesto. */
+function Gesto({ tipo }: { tipo: (typeof TIPOS_REACCION)[number] }) {
+  return (
+    <>
+      <span className="reaccion__emoji" aria-hidden="true">
+        {EMOJIS_REACCION[tipo]}
+      </span>
+      <span className="visualmente-oculto">{NOMBRES_REACCION[tipo]}</span>
+    </>
+  );
+}
+
 function Reacciones({
   publicacionId,
   reacciones,
@@ -59,17 +77,17 @@ function Reacciones({
     if (r) alCambiar(r);
   }
   return (
-    <div className="reacciones" aria-label="Gestos de apoyo">
+    <div className="reacciones" role="group" aria-label="Gestos de apoyo">
       {TIPOS_REACCION.map((tipo) =>
         activas ? (
-          <button key={tipo} type="button" className="reaccion" aria-pressed={reacciones[tipo].mia} onClick={() => alternar(tipo)}>
-            {NOMBRES_REACCION[tipo]}
+          <button key={tipo} type="button" className="reaccion" aria-pressed={reacciones[tipo].mia} title={NOMBRES_REACCION[tipo]} onClick={() => alternar(tipo)}>
+            <Gesto tipo={tipo} />
             {reacciones[tipo].total > 0 && <Total n={reacciones[tipo].total} />}
           </button>
         ) : (
           reacciones[tipo].total > 0 && (
-            <span key={tipo} className="reaccion">
-              {NOMBRES_REACCION[tipo]}
+            <span key={tipo} className="reaccion" title={NOMBRES_REACCION[tipo]}>
+              <Gesto tipo={tipo} />
               <Total n={reacciones[tipo].total} />
             </span>
           )
@@ -104,7 +122,7 @@ function Reportar({ publicacionId }: { publicacionId: string }) {
       </select>
       <button
         type="button"
-        className="boton boton--secundario"
+        className="boton boton--secundario boton--compacto"
         onClick={async () => {
           try {
             const r = await api<{ yaReportado: boolean }>(`/publicaciones/${publicacionId}/reportes`, { metodo: "POST", cuerpo: { motivo } });
@@ -147,12 +165,16 @@ function CambiarPreferencia({ id, actual, alCambiar }: { id: string; actual: Pre
   );
 }
 
-function Autor({ p }: { p: RespuestaPublica }) {
+function Autor({ p, compacto = false }: { p: RespuestaPublica; compacto?: boolean }) {
   return (
-    <span>
-      <strong>{p.alias}</strong>
-      {p.esMia && <span className="ayuda-campo"> (tú)</span>}
-      {p.esPsicologo && <span className="insignia">Psicólogo/a verificado/a</span>}
+    <span className="historia__autor-bloque">
+      <AvatarAlias nombre={p.alias} tamano={compacto ? "xs" : "sm"} verificado={p.esPsicologo} esPropio={p.esMia} />
+      <span className="historia__autor-linea">
+        <strong>{p.alias}</strong>
+        {p.esMia && <span className="etiqueta etiqueta--tu">tú</span>}
+        {p.esPsicologo && <span className="insignia">Psicólogo/a verificado/a</span>}
+        {p.esEquipo && <span className="insignia insignia--equipo">Equipo EntreNos</span>}
+      </span>
     </span>
   );
 }
@@ -170,18 +192,29 @@ function Respuesta({
   r,
   activas,
   alCambiarReacciones,
+  accion,
+  enRespuestaA,
 }: {
   r: RespuestaPublica;
   activas: boolean;
   alCambiarReacciones: (id: string, rx: ReaccionesPublicas) => void;
+  /** Botón extra junto a los gestos (p. ej. «Responder» en un comentario). */
+  accion?: React.ReactNode;
+  enRespuestaA?: string;
 }) {
   const [abierta, setAbierta] = useState(!r.sensible || r.esMia);
   return (
-    <li className="respuesta-item">
+    <>
       <div className="historia__meta">
-        <Autor p={r} />
+        <Autor p={r} compacto />
         <time dateTime={r.creadoEn}>{fechaRelativa(r.creadoEn)}</time>
       </div>
+      {enRespuestaA && (
+        <p className="respuesta-item__referencia">
+          <Icono nombre="responder" tamano={13} />
+          En respuesta a <strong>{enRespuestaA}</strong>
+        </p>
+      )}
       {r.estado !== "visible" ? (
         <ContenidoOculto estado={r.estado} />
       ) : abierta ? (
@@ -192,7 +225,7 @@ function Respuesta({
         </>
       ) : (
         <div className="historia__plegada">
-          <p>Esta respuesta habla de un momento muy difícil.</p>
+          <p>Este comentario habla de un momento muy difícil.</p>
           <button type="button" className="boton boton--secundario" onClick={() => setAbierta(true)}>
             Leer
           </button>
@@ -201,37 +234,128 @@ function Respuesta({
       {r.estado === "visible" && (
         <div className="historia__pie">
           <Reacciones publicacionId={r.id} reacciones={r.reacciones} activas={activas} alCambiar={(rx) => alCambiarReacciones(r.id, rx)} />
-          {!r.esMia && <Reportar publicacionId={r.id} />}
+          <div className="acciones">
+            {accion}
+            {!r.esMia && <Reportar publicacionId={r.id} />}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Comentario con sus respuestas de un solo nivel (D-66). */
+function Comentario({
+  c,
+  historia,
+  foroId,
+  alResponder,
+  alCambiarReacciones,
+}: {
+  c: ComentarioPublico;
+  historia: HistoriaPublica;
+  foroId: string;
+  alResponder: (r: RespuestaPublica) => void;
+  alCambiarReacciones: (id: string, rx: ReaccionesPublicas) => void;
+}) {
+  const [respondiendo, setRespondiendo] = useState(false);
+  const puede = historia.puedeResponder && c.estado === "visible" && !respondiendo;
+  return (
+    <li className="respuesta-item">
+      <Respuesta
+        r={c}
+        activas={historia.puedeReaccionar}
+        alCambiarReacciones={alCambiarReacciones}
+        accion={
+          puede && (
+            <button type="button" className="boton-social" onClick={() => setRespondiendo(true)} aria-label={`Responder a ${c.alias}`}>
+              <Icono nombre="responder" tamano={17} />
+              Responder
+            </button>
+          )
+        }
+      />
+      {(c.respuestas.length > 0 || respondiendo) && (
+        <div className="respuestas respuestas--anidadas">
+          {c.respuestas.length > 0 && (
+            <ul className="respuestas__lista" aria-label={`Respuestas a ${c.alias}`}>
+              {c.respuestas.map((r) => (
+                <li key={r.id} className="respuesta-item respuesta-item--anidada">
+                  <Respuesta r={r} activas={historia.puedeReaccionar} alCambiarReacciones={alCambiarReacciones} enRespuestaA={c.alias} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {respondiendo && (
+            <EditorConFiltro
+              foroId={foroId}
+              padreId={historia.id}
+              respondeAId={c.id}
+              enfocar
+              etiqueta={`Responder a ${c.alias}`}
+              textoBoton="Responder"
+              filas={2}
+              alPublicar={(r) => {
+                alResponder(r as RespuestaPublica);
+                setRespondiendo(false);
+              }}
+              alCancelar={() => setRespondiendo(false)}
+            />
+          )}
         </div>
       )}
     </li>
   );
 }
 
-type Props = {
-  historia: HistoriaPublica;
-  foroId: string;
-  alResponder: (r: RespuestaPublica) => void;
-  alCambiarReacciones: (id: string, rx: ReaccionesPublicas) => void;
-};
+type Props = { historia: HistoriaPublica; foroId: string };
 
-export function Historia({ historia: inicial, foroId, alResponder, alCambiarReacciones }: Props) {
+export function Historia({ historia: inicial, foroId }: Props) {
   const [preferencia, setPreferencia] = useState(inicial.preferencia);
+  const [reacciones, setReacciones] = useState(inicial.reacciones);
+  const [comentarios, setComentarios] = useState<ComentarioPublico[]>(inicial.respuestas);
+  const [total, setTotal] = useState(inicial.totalComentarios);
+  // Cuántos comentarios ya trajimos del servidor (los propios recién publicados no cuentan).
+  const [cargados, setCargados] = useState(inicial.respuestas.length);
+  const [cargando, setCargando] = useState(false);
   const historia: HistoriaPublica = {
     ...inicial,
     preferencia,
+    reacciones,
     puedeResponder: inicial.esMia ? !inicial.sensible && preferencia === "todo" && inicial.estado === "visible" : inicial.puedeResponder,
   };
   // Quien la escribió la ve abierta; el resto decide si la abre (RF-21).
   const [abierta, setAbierta] = useState(!historia.sensible || historia.esMia);
-  const [respondiendo, setRespondiendo] = useState(false);
+  const [comentando, setComentando] = useState(false);
   const visible = historia.estado === "visible";
+  const hayMas = cargados < total;
+  const restantes = total - cargados;
+
+  function cambiarReacciones(id: string, rx: ReaccionesPublicas) {
+    if (id === historia.id) return setReacciones(rx);
+    setComentarios((cs) =>
+      cs.map((c) => (c.id === id ? { ...c, reacciones: rx } : { ...c, respuestas: c.respuestas.map((r) => (r.id === id ? { ...r, reacciones: rx } : r)) })),
+    );
+  }
+
+  async function verMas() {
+    setCargando(true);
+    const pagina = await api<PaginaComentarios>(`/publicaciones/${historia.id}/comentarios?desde=${cargados}`).catch(() => null);
+    setCargando(false);
+    if (!pagina) return;
+    setComentarios((cs) => {
+      const ya = new Set(cs.map((c) => c.id));
+      return [...cs, ...pagina.comentarios.filter((c) => !ya.has(c.id))];
+    });
+    setCargados((n) => n + pagina.comentarios.length);
+    if (!pagina.hayMas) setTotal(cargados + pagina.comentarios.length);
+  }
 
   return (
     <article className="historia historia--foro">
       <div className="historia__meta">
         <Autor p={historia} />
-        <span>
+        <span className="historia__tiempo">
           {historia.esEjemplo && <span className="etiqueta">Ejemplo</span>}{" "}
           <time dateTime={historia.creadoEn}>{fechaRelativa(historia.creadoEn)}</time>
         </span>
@@ -256,16 +380,18 @@ export function Historia({ historia: inicial, foroId, alResponder, alCambiarReac
 
       {visible && abierta && (
         <div className="historia__pie">
-          <Reacciones
-            publicacionId={historia.id}
-            reacciones={historia.reacciones}
-            activas={historia.puedeReaccionar}
-            alCambiar={(rx) => alCambiarReacciones(historia.id, rx)}
-          />
+          <Reacciones publicacionId={historia.id} reacciones={reacciones} activas={historia.puedeReaccionar} alCambiar={setReacciones} />
           <div className="acciones">
-            {historia.puedeResponder && !respondiendo && (
-              <button type="button" className="boton boton--texto" onClick={() => setRespondiendo(true)}>
-                Responder
+            {historia.puedeResponder && (
+              <button type="button" className="boton-social" aria-expanded={comentando} onClick={() => setComentando(true)}>
+                <Icono nombre="comentar" tamano={18} />
+                Comentar
+                {total > 0 && (
+                  <span className="boton-social__total">
+                    <span className="visualmente-oculto">: </span>
+                    {total}
+                  </span>
+                )}
               </button>
             )}
             {!historia.esMia && <Reportar publicacionId={historia.id} />}
@@ -281,30 +407,43 @@ export function Historia({ historia: inicial, foroId, alResponder, alCambiarReac
       )}
       {visible && historia.esMia && <CambiarPreferencia id={historia.id} actual={preferencia} alCambiar={setPreferencia} />}
       {visible && abierta && historia.sensible && historia.preferencia === "todo" && !historia.puedeResponder && (
-        <p className="ayuda-campo historia__nota">Para cuidar a quien la escribió, esta historia solo recibe gestos de apoyo y respuestas de psicólogos verificados.</p>
+        <p className="ayuda-campo historia__nota">Para cuidar a quien la escribió, esta historia solo recibe gestos de apoyo y comentarios de psicólogos verificados.</p>
       )}
 
-      {(historia.respuestas.length > 0 || respondiendo) && abierta && (
+      {(comentarios.length > 0 || comentando) && abierta && (
         <div className="respuestas">
-          {historia.respuestas.length > 0 && (
-            <ul className="respuestas__lista" aria-label="Respuestas">
-              {historia.respuestas.map((r) => (
-                <Respuesta key={r.id} r={r} activas={historia.puedeReaccionar} alCambiarReacciones={alCambiarReacciones} />
+          {comentarios.length > 0 && (
+            <ul className="respuestas__lista" aria-label="Comentarios">
+              {comentarios.map((c) => (
+                <Comentario
+                  key={c.id}
+                  c={c}
+                  historia={historia}
+                  foroId={foroId}
+                  alCambiarReacciones={cambiarReacciones}
+                  alResponder={(r) => setComentarios((cs) => cs.map((x) => (x.id === c.id ? { ...x, respuestas: [...x.respuestas, r] } : x)))}
+                />
               ))}
             </ul>
           )}
-          {respondiendo && (
+          {hayMas && (
+            <button type="button" className="boton boton--texto ver-mas" onClick={verMas} disabled={cargando}>
+              {cargando ? "Cargando…" : `Ver más comentarios (${restantes})`}
+            </button>
+          )}
+          {comentando && (
             <EditorConFiltro
               foroId={foroId}
               padreId={historia.id}
-              etiqueta={`Responder a ${historia.alias}`}
-              textoBoton="Responder"
+              enfocar
+              etiqueta={`Comentar la historia de ${historia.alias}`}
+              textoBoton="Comentar"
               filas={3}
               alPublicar={(r) => {
-                alResponder(r as RespuestaPublica);
-                setRespondiendo(false);
+                setComentarios((cs) => [...cs, { ...(r as RespuestaPublica), respuestas: [] }]);
+                setComentando(false);
               }}
-              alCancelar={() => setRespondiendo(false)}
+              alCancelar={() => setComentando(false)}
             />
           )}
         </div>

@@ -9,6 +9,7 @@ import { Evento } from "./paginas/Evento.tsx";
 import { Eventos } from "./paginas/Eventos.tsx";
 import { Directorio } from "./paginas/Directorio.tsx";
 import { Recuperar } from "./paginas/Recuperar.tsx";
+import { PerfilPsicologo } from "./paginas/PerfilPsicologo.tsx";
 import { SolicitudPsicologo } from "./paginas/SolicitudPsicologo.tsx";
 import { Entrar } from "./paginas/Entrar.tsx";
 import { Moderacion } from "./paginas/Moderacion.tsx";
@@ -41,6 +42,7 @@ createRoot(document.getElementById("raiz")!).render(
             <Route path="recuperar" element={<Recuperar />} />
             <Route path="psicologos" element={<Directorio />} />
             <Route path="psicologos/solicitud" element={<SolicitudPsicologo />} />
+            <Route path="psicologos/:alias" element={<PerfilPsicologo />} />
             <Route path="inicio" element={<Inicio />} />
             <Route path="foro/:slug" element={<Foro />} />
             <Route path="solo-para-mi" element={<SoloParaMi />} />

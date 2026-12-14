@@ -1,9 +1,11 @@
-// Detalle de una charla (RF-42) con «Me apunto» anónimo (RF-43).
+// Detalle de una charla (RF-42) con portada editorial y «Me apunto» anónimo (RF-43).
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import type { EventoPublico } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
-import { fechaEvento } from "../componentes/Eventos.tsx";
+import { AvatarAlias } from "../componentes/AvatarAlias.tsx";
+import { fechaEvento, portadaDeEvento } from "../componentes/Eventos.tsx";
+import { Icono } from "../componentes/Iconos.tsx";
 import { useSesion } from "../sesion.tsx";
 
 export function Evento() {
@@ -42,47 +44,70 @@ export function Evento() {
   }
 
   return (
-    <article className="lectura evento">
+    <article className="lectura evento evento-detalle">
       <nav className="migas" aria-label="Estás en">
         <Link to="/eventos">Charlas y encuentros</Link>
       </nav>
-      {evento.esEjemplo && <span className="etiqueta">Ejemplo</span>}
-      <h1>{evento.titulo}</h1>
-      <p className="evento__apoyo">Con el apoyo de {evento.patrocinador}</p>
-      <dl className="evento__datos">
-        <dt>Cuándo</dt>
-        <dd>{fechaEvento(evento.iniciaEn)}</dd>
-        <dt>Duración</dt>
-        <dd>{evento.duracionMin} minutos</dd>
-        {evento.ponente && (
-          <>
-            <dt>Con</dt>
-            <dd>
-              {evento.ponente} {evento.ponenteEsPsicologo && <span className="insignia">Psicólogo/a verificado/a</span>}
-            </dd>
-          </>
-        )}
-        {evento.categoria && (
-          <>
-            <dt>Tema</dt>
-            <dd>{evento.categoria}</dd>
-          </>
-        )}
-      </dl>
-      <p className="evento__descripcion">{evento.descripcion}</p>
-      <div className="en-vivo" role="note">
-        <strong>Transmisión en vivo</strong>
-        <p>La transmisión en vivo estará disponible en una próxima versión de EntreNos.</p>
+
+      <div className="evento-detalle__tarjeta">
+        <div className="evento-detalle__portada">
+          <img src={portadaDeEvento(evento.categoria, evento.titulo)} alt="" aria-hidden="true" className="evento-detalle__imagen" />
+          <div className="evento-detalle__etiquetas">
+            {evento.categoria && <span className="etiqueta">{evento.categoria}</span>}
+            {evento.esEjemplo && <span className="etiqueta">Ejemplo</span>}
+          </div>
+        </div>
+
+        <div className="evento-detalle__cuerpo">
+          {evento.ponente && (
+            <div className="evento-detalle__ponente">
+              <AvatarAlias nombre={evento.ponente} tamano="md" verificado={evento.ponenteEsPsicologo} />
+              <div>
+                <strong>{evento.ponente}</strong>
+                {evento.ponenteEsPsicologo && <span className="insignia">Psicólogo/a verificado/a</span>}
+                <span className="mini-lista__detalle">Con el apoyo de {evento.patrocinador}</span>
+              </div>
+            </div>
+          )}
+
+          <h1>{evento.titulo}</h1>
+          {!evento.ponente && <p className="evento__apoyo">Con el apoyo de {evento.patrocinador}</p>}
+
+          <dl className="evento__datos evento-detalle__datos">
+            <dt>Cuándo</dt>
+            <dd>{fechaEvento(evento.iniciaEn)}</dd>
+            <dt>Duración</dt>
+            <dd>{evento.duracionMin} minutos</dd>
+            {evento.categoria && (
+              <>
+                <dt>Tema</dt>
+                <dd>{evento.categoria}</dd>
+              </>
+            )}
+          </dl>
+
+          <p className="evento__descripcion">{evento.descripcion}</p>
+
+          <div className="en-vivo" role="note">
+            <Icono nombre="info" tamano={18} />
+            <div>
+              <strong>Transmisión en vivo</strong>
+              <p>La transmisión en vivo estará disponible en una próxima versión de EntreNos.</p>
+            </div>
+          </div>
+
+          <div className="evento__apuntarse">
+            {yo.rol === "usuario" && (
+              <button type="button" className={evento.meApunte ? "boton boton--secundario" : "boton"} aria-pressed={evento.meApunte} disabled={enviando} onClick={alternar}>
+                <Icono nombre={evento.meApunte ? "check" : "charlas"} tamano={17} />
+                {evento.meApunte ? "Te apuntaste" : "Me apunto"}
+              </button>
+            )}
+            <span className="etiqueta">{evento.apuntados === 1 ? "1 persona se apuntó" : `${evento.apuntados} personas se apuntaron`}</span>
+          </div>
+          <p className="ayuda-campo">Nadie ve quién se apuntó; solo el total.</p>
+        </div>
       </div>
-      <div className="evento__apuntarse">
-        {yo.rol === "usuario" && (
-          <button type="button" className={evento.meApunte ? "boton boton--secundario" : "boton"} aria-pressed={evento.meApunte} disabled={enviando} onClick={alternar}>
-            {evento.meApunte ? "Te apuntaste" : "Me apunto"}
-          </button>
-        )}
-        <span>{evento.apuntados === 1 ? "1 persona se apuntó" : `${evento.apuntados} personas se apuntaron`}</span>
-      </div>
-      <p className="ayuda-campo">Nadie ve quién se apuntó; solo el total.</p>
     </article>
   );
 }
