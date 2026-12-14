@@ -316,3 +316,30 @@ export const cartasFuturo = sqliteTable(
   },
   (t) => [index("cartas_futuro_autor_entrega").on(t.autorId, t.entregada, t.entregarEn)],
 );
+
+// D-84 a D-86, RF-58: progreso de cada juego (estado propio en JSON) y mejor marca histórica.
+export const progresoJuegos = sqliteTable(
+  "progreso_juegos",
+  {
+    usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    juego: text("juego").notNull(),
+    estado: text("estado").notNull(),
+    mejorMarca: integer("mejor_marca").notNull().default(0),
+    actualizadoEn: text("actualizado_en").notNull().default(ahora),
+  },
+  (t) => [primaryKey({ columns: [t.usuarioId, t.juego] })],
+);
+
+// D-85, RF-59: puntaje de cada partida; el ranking semanal toma la mejor de cada cuenta.
+export const partidas = sqliteTable(
+  "partidas",
+  {
+    id: text("id").primaryKey(),
+    usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    juego: text("juego").notNull(),
+    puntaje: integer("puntaje").notNull(),
+    semana: text("semana").notNull(),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [index("partidas_juego_semana").on(t.juego, t.semana, t.puntaje)],
+);

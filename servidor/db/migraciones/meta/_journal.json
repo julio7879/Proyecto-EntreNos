@@ -57,6 +57,13 @@
       "when": 1797263612863,
       "tag": "0007_diario_y_cartas_futuro",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797265375029,
+      "tag": "0008_juegos",
+      "breakpoints": true
     }
   ]
 }
