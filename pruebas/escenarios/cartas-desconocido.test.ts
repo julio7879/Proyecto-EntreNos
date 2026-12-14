@@ -147,6 +147,25 @@ describe("Gesto y una sola respuesta (RF-57)", () => {
   });
 });
 
+describe("Leyenda de los psicólogos (RN-12, J17)", () => {
+  it("la respuesta de un psicólogo verificado viene marcada para mostrar la leyenda; la de una persona, no", async () => {
+    const e = crearEntorno();
+    const brisa = await agenteConCuenta(e);
+    await escribir(brisa).expect(201);
+    await escribir(brisa, `${carta} Otra.`).expect(201);
+    const { psi } = await psicologa(e);
+    const id = (await psi.post("/api/cartas/recibir")).body.carta.id;
+    await psi.post(`/api/cartas/${id}/respuesta`).send({ texto: respuesta }).expect(201);
+    const lago = await agenteConCuenta(e, "LagoTranquilo88");
+    const id2 = (await lago.post("/api/cartas/recibir")).body.carta.id;
+    await lago.post(`/api/cartas/${id2}/respuesta`).send({ texto: respuesta }).expect(201);
+    const mias = (await brisa.get("/api/cartas/mias")).body as { id: string; respuestaDePsicologo: boolean }[];
+    expect(mias.find((m) => m.id === id)!.respuestaDePsicologo).toBe(true);
+    expect(mias.find((m) => m.id === id2)!.respuestaDePsicologo).toBe(false);
+    expect(JSON.stringify(mias)).not.toContain("DraMarta");
+  });
+});
+
 describe("Red team de las cartas", () => {
   it("detecta invitaciones a hablar por fuera, con o sin tildes", () => {
     for (const t of ["búscame en insta como luna_23", "Escríbeme por Discord", "agrégame", "mi número te lo paso", "sigamos hablando por otro lado", "hablemos por wpp"]) expect(invitaAContacto(t), t).toBe(true);

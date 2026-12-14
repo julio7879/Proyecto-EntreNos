@@ -35,12 +35,22 @@ type Grupo = "menor" | "adulto" | "psicologo";
 const INVITACION_CONTACTO = [
   /\b(insta|instagram|ig|tiktok|snap|snapchat|discord|telegram|whatsapp|wasap|wpp|facebook|face|twitter|threads|kik|line|signal)\b/,
   /\b(escribeme|buscame|agregame|sigueme|contactame|hablame|llamame|textea(me)?)\b/,
-  /\b(mi (numero|cel|celular|correo|usuario|perfil|cuenta))\b/,
+  /\b(mi (numero|cel|celular|correo|usuario|user))\b/,
   /\b(hablemos|sigamos hablando|nos escribimos|nos vemos|veamonos|conozcamonos)\b/,
 ];
+/** Plataformas con nombre largo y distintivo: se buscan también en el texto «pegado» («i n s t a g r a m», «d1sc0rd»). */
+const PLATAFORMAS_PEGADAS = ["instagram", "tiktok", "snapchat", "discord", "telegram", "whatsapp", "facebook", "twitter"];
+const LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s" };
+/** Une las letras sueltas: «b u s c a m e» → «buscame». */
+const unirLetrasSueltas = (t: string) => t.replace(/(?:\b[a-z]\b[\s.\-_*]*){3,}/g, (m) => `${m.replace(/[^a-z]/g, "")} `);
 export function invitaAContacto(texto: string) {
   const t = texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  return INVITACION_CONTACTO.some((r) => r.test(t));
+  const sinLeet = t.replace(/[01345@$7]/g, (c) => LEET[c] ?? c);
+  const variantes = [t, sinLeet, unirLetrasSueltas(sinLeet)];
+  if (variantes.some((v) => INVITACION_CONTACTO.some((r) => r.test(v)))) return true;
+  // Panel de usuarios (J17): quien quiere evadir la regla separa las letras, usa números o alude a la red sin nombrarla.
+  const pegado = sinLeet.replace(/[^a-z]/g, "");
+  return PLATAFORMAS_PEGADAS.some((p) => pegado.includes(p)) || /\b(mi )?(user|usuario)\b.{0,30}\b(red|app|aplicacion)\b/.test(sinLeet);
 }
 
 /** RN-23: quién puede recibir cartas de quién. */
@@ -124,6 +134,7 @@ export function rutasCartas(ctx: Contexto) {
     const { yo } = yoYGrupo(res);
     const filas = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.autorId, yo.id)).orderBy(desc(cartasDesconocido.creadoEn)).all();
     const lista: CartaEscrita[] = filas.map((c) => ({
+      respuestaDePsicologo: c.respuesta !== null && c.destinatarioId !== null && esPsicologoVerificado(ctx, c.destinatarioId),
       id: c.id,
       contenido: c.contenido,
       creadoEn: c.creadoEn,

@@ -248,6 +248,39 @@ function CartasAlFuturo() {
   );
 }
 
+/** Panel de usuarios (J17): tres días seguidos difíciles merecen una mano tendida, sin alarma ni reproche. */
+function diasDificilesSeguidos(registros: RegistroDiario[], hoy: string) {
+  const porDia = new Map(registros.map((r) => [r.dia, r.animo]));
+  let n = 0;
+  const d = new Date(`${hoy}T12:00:00Z`);
+  // Si hoy aún no hay registro, se cuenta desde ayer.
+  if (!porDia.has(hoy)) d.setUTCDate(d.getUTCDate() - 1);
+  for (;;) {
+    const animo = porDia.get(d.toISOString().slice(0, 10));
+    if (animo !== "mal" && animo !== "muy_mal") return n;
+    n++;
+    d.setUTCDate(d.getUTCDate() - 1);
+  }
+}
+
+function CuidadoDiasDificiles() {
+  const abrirAyuda = useAbrirAyuda();
+  return (
+    <section className="aviso diario__cuidado" aria-labelledby="diario-cuidado">
+      <strong id="diario-cuidado">Llevas varios días difíciles</strong>
+      <p>Gracias por seguir anotándolo; eso ya es cuidarte. No tienes que pasar por esto sin compañía: hablar con alguien puede aliviar un poco el peso.</p>
+      <div className="acciones">
+        <button type="button" className="boton boton--compacto" onClick={abrirAyuda}>
+          Ver líneas de ayuda
+        </button>
+        <Link to="/psicologos" className="boton boton--secundario boton--compacto">
+          Psicólogos verificados
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 export function Diario() {
   const { yo, cargando } = useSesion();
   const [mes, setMes] = useState<string | null>(null);
@@ -268,8 +301,10 @@ export function Diario() {
     <section className="lectura pila diario">
       <header>
         <h1>Mi diario</h1>
-        <p className="entradilla">Un registro de cómo te sientes, día a día. Solo lo ves tú: ni el equipo de EntreNos puede leerlo.</p>
+        <p className="entradilla">Un registro de cómo te sientes, día a día. Nadie más lo ve en EntreNos: ni otras personas ni quienes moderan.</p>
       </header>
+
+      {datos.mes === mesActual && diasDificilesSeguidos(datos.registros, datos.hoy) >= 3 && <CuidadoDiasDificiles />}
 
       {registroHoy !== undefined && (
         <Hoy

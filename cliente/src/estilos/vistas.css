@@ -1988,3 +1988,6 @@ button.reaccion:hover { border-color: var(--en-brand-800); background: var(--en-
 .cartas__respuesta { padding: var(--space-3); border-left: 4px solid var(--en-brand-500); background: var(--en-brand-tint); border-radius: var(--radius-sm); }
 .cartas__respuesta p { margin: 4px 0 0; white-space: pre-wrap; }
 .cartas__sugerencia { font-style: italic; }
+.cartas__leyenda { margin: 0; font-size: var(--t-small); font-style: italic; color: var(--en-text-secondary); }
+.diario__cuidado { display: grid; gap: var(--space-2); justify-items: start; }
+.diario__cuidado p { margin: 0; }

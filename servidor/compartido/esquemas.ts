@@ -451,6 +451,8 @@ export type CartaEscrita = {
   /** Vacía si todavía no hay respuesta o si está oculta. */
   respuesta: string | null;
   respuestaEstado: EstadoTextoCarta | null;
+  /** RN-12: la respuesta de un psicólogo lleva la leyenda de orientación general. */
+  respuestaDePsicologo: boolean;
 };
 /** Vista de quien recibió: nunca el alias de quien la escribió. */
 export type CartaRecibida = {

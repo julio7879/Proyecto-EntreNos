@@ -1,17 +1,19 @@
 // Pensamientos de Luciérnaga (D-84, RF-61). Las nubes son pensamientos automáticos negativos;
 // la luz dorada los reencuadra, como en la terapia cognitiva: no se niegan, se dicen de otra forma.
+// Panel de usuarios (J17): sin pensamientos ligados a señales de riesgo («soy una carga», «no valgo nada»,
+// «nadie está para mí»), que leídos flotando en una mala noche pueden reforzar en vez de aliviar.
 
 export const NUBES: { pensamiento: string; reencuadre: string }[] = [
   { pensamiento: "Nunca lo logro", reencuadre: "Todavía estoy aprendiendo" },
   { pensamiento: "Soy un desastre", reencuadre: "Tuve un mal día; no soy un mal día" },
   { pensamiento: "Nadie me entiende", reencuadre: "Puedo buscar a quien me escuche" },
   { pensamiento: "Todo me sale mal", reencuadre: "Algunas cosas me salen bien, aunque hoy no las vea" },
-  { pensamiento: "No valgo nada", reencuadre: "Mi valor no depende de un tropiezo" },
+  { pensamiento: "Todos lo hacen mejor que yo", reencuadre: "Cada quien va a su ritmo, y el mío vale" },
   { pensamiento: "Es demasiado para mí", reencuadre: "Puedo ir paso a paso" },
   { pensamiento: "Debería poder con todo", reencuadre: "Pedir ayuda también es valentía" },
   { pensamiento: "Siempre lo arruino", reencuadre: "Me equivoqué, y puedo reparar" },
   { pensamiento: "No sirvo para esto", reencuadre: "Aún no lo domino, y está bien" },
-  { pensamiento: "Nadie está para mí", reencuadre: "Hay personas que quieren acompañarme" },
+  { pensamiento: "Nunca me salen las cosas", reencuadre: "Algunas cosas ya me salen, aunque cueste verlo" },
   { pensamiento: "Ya es tarde para cambiar", reencuadre: "Cada día trae una oportunidad nueva" },
   { pensamiento: "Tiene que ser perfecto", reencuadre: "Hacerlo bien es suficiente" },
   { pensamiento: "Me van a juzgar", reencuadre: "No controlo lo que piensan; sí cómo me trato" },
@@ -19,7 +21,7 @@ export const NUBES: { pensamiento: string; reencuadre: string }[] = [
   { pensamiento: "Nada va a mejorar", reencuadre: "Las cosas cambian, aunque sea poco a poco" },
   { pensamiento: "Todo es mi culpa", reencuadre: "Hice lo que pude con lo que sabía" },
   { pensamiento: "No merezco descansar", reencuadre: "Descansar también es avanzar" },
-  { pensamiento: "Soy una carga", reencuadre: "Quienes me quieren eligen estar" },
+  { pensamiento: "Debería estar más avanzado", reencuadre: "No hay un calendario correcto para la vida" },
 ];
 
 export const LUCES: string[] = [

@@ -187,6 +187,7 @@ function TarjetaRecibida({ c, alCambiar }: { c: CartaRecibida; alCambiar: (c: Ca
         {c.esDePsicologo ? "Una carta de un psicólogo verificado de EntreNos" : "Alguien de EntreNos te escribió"} · <time dateTime={c.entregadaEn}>{fechaRelativa(c.entregadaEn)}</time>
       </p>
       <p className="cartas__texto">{c.contenido}</p>
+      {c.esDePsicologo && <p className="cartas__leyenda">Orientación general, no es una consulta clínica.</p>}
       <div className="acciones">
         <button
           type="button"
@@ -289,8 +290,9 @@ function Mias() {
           <p className="cartas__texto">{c.contenido}</p>
           {c.respuesta && (
             <div className="cartas__respuesta">
-              <strong>Te respondieron</strong>
+              <strong>{c.respuestaDePsicologo ? "Te respondió un psicólogo verificado" : "Te respondieron"}</strong>
               <p>{c.respuesta}</p>
+              {c.respuestaDePsicologo && <p className="cartas__leyenda">Orientación general, no es una consulta clínica.</p>}
               <Reportar id={c.id} objeto="respuesta" alReportar={() => setMias((l) => (l ?? []).map((x) => (x.id === c.id ? { ...x, respuesta: null, respuestaEstado: "oculta_provisional" } : x)))} />
             </div>
           )}
