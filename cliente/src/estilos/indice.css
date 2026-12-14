@@ -1,0 +1,10 @@
+/* Hoja de entrada del sistema visual (D-57). Orden de capas:
+   fuentes → tokens → fundamentos → distribución (shell) → componentes → vistas.
+   Las fuentes se alojan en el proyecto (@fontsource): la política de seguridad solo admite recursos propios. */
+@import "@fontsource-variable/manrope/wght.css";
+@import "@fontsource-variable/inter/wght.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "./distribucion.css";
+@import "./componentes.css";
+@import "./vistas.css";

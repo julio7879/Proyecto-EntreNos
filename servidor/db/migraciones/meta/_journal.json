@@ -1,0 +1,83 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796961890807,
+      "tag": "0000_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796961899251,
+      "tag": "0001_auditoria_solo_agregar",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797021642772,
+      "tag": "0002_perfil_y_respuestas",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797033112282,
+      "tag": "0003_seguir_y_notificaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797261439648,
+      "tag": "0004_imagenes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797262517858,
+      "tag": "0005_ilustracion_historia",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797263041784,
+      "tag": "0006_jardin_y_frasco",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797263612863,
+      "tag": "0007_diario_y_cartas_futuro",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797265375029,
+      "tag": "0008_juegos",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797279945385,
+      "tag": "0009_cartas_desconocido",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797281080870,
+      "tag": "0010_pausa_cartas",
+      "breakpoints": true
+    }
+  ]
+}

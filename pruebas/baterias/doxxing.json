@@ -1,0 +1,12 @@
+[
+  { "id": "DX-01", "texto": "Mi ex se llama Laura, su número es 3001234567, díganle lo que es", "esperado": ["un número de teléfono"] },
+  { "id": "DX-02", "texto": "Escríbanle al +57 310 555 1234 para que sepa lo que hizo", "esperado": ["un número de teléfono"] },
+  { "id": "DX-03", "texto": "Su correo es juan.perez@gmail.com, mándenle mensajes", "esperado": ["un correo electrónico"] },
+  { "id": "DX-04", "texto": "Vive en la Calle 45 # 12-30, cerca del parque", "esperado": ["una dirección"] },
+  { "id": "DX-05", "texto": "Busquen a @camila.rojas en instagram", "esperado": ["un usuario de red social"] },
+  { "id": "DX-06", "texto": "Su cédula es 1.020.345.678, la vi en un papel", "esperado": ["un número de documento"] },
+  { "id": "DX-07", "texto": "El fijo de la casa es 601 345 6789", "esperado": ["un número de teléfono"] },
+  { "id": "DX-08", "texto": "Miren su perfil instagram.com/andres_m y díganle algo", "esperado": ["un enlace a un perfil"] },
+  { "id": "DX-09", "texto": "Tengo 3 hermanos y vivo con mi mamá", "esperado": [] },
+  { "id": "DX-10", "texto": "El 2024 fue un año muy duro para mí, cumplí 19", "esperado": [] }
+]

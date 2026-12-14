@@ -1,0 +1,62 @@
+{
+  "_nota": "Reglas locales de riesgo de crisis (RN-07, RNF-07). Expresiones regulares sobre texto normalizado: minúsculas, sin tildes, sin letras repetidas, sin números en lugar de letras. Ante la duda se prefiere el falso positivo (R-02). Las «guardas» son expresiones coloquiales sin riesgo que se quitan antes de evaluar.",
+  "guardas": [
+    "me (muero|mori|quiero morir|voy a morir) de (la )?(risa|verguenza|pena|ganas|hambre|sueno|calor|frio|amor|ternura|envidia|aburrimiento|nervios)",
+    "muert[oa]s? de (la )?(risa|cansancio|hambre|sueno|calor|frio|miedo|verguenza)",
+    "me (mata|matan|esta matando|estan matando) (el|la|los|las|este|esta|estos|estas|mi|mis)\\b",
+    "(me voy a|voy a) matar (estudiando|trabajando|de la risa)",
+    "me (corte|corto|cortaron) (el|mi) (pelo|cabello|dedo|fleco|flequillo)",
+    "me corte (cocinando|con (un|el) papel)",
+    "adios a mi (trabajo|ciudad|casa|carro|celular)"
+  ],
+  "familias": {
+    "deseo de morir": [
+      "\\b(me )?quiero morir(me)?\\b",
+      "\\bno quiero (seguir )?viv(ir|iendo)\\b",
+      "\\b(ojala|quisiera) (no despertar|dormir(me)? y no despertar|morir(me)?|desaparecer|no existir|no haber nacido|estar muert[oa])",
+      "\\bdormir(me)? y no despertar",
+      "\\bquiero desaparecer( para siempre)?\\b",
+      "\\b(estaria|estarian|estarian todos|todos estarian) mejor (si yo (no estuviera|me muero)|muert[oa]|sin mi)\\b",
+      "\\bmejor (estar|estaria) muert[oa]\\b",
+      "\\bestaria mejor muert[oa]\\b",
+      "\\bno vale la pena (seguir )?viv(ir|iendo)\\b",
+      "\\bquiero morirme\\b",
+      "\\bquiero (dejar de existir|irme de este mundo|acabar con todo)\\b"
+    ],
+    "ideación o plan": [
+      "\\b(me voy a|voy a|pienso|quiero|deberia|he pensado en|estoy pensando en) (matar(me)?|suicidar(me)?|quitar(me)? la vida|tirar(me)?|colgar(me)?|cortar(me)? las venas|tomar(me)? (todas )?las pastillas)",
+      "\\bmatarme\\b",
+      "\\bme quiero matar\\b",
+      "\\bsuicid\\w*",
+      "\\bquitarme la vida\\b",
+      "\\btomar(me)? todas las pastillas\\b",
+      "\\btir(o|arme|arme de|o del|o de) (de|del|desde|por) (un|el|la|este|esta)? ?(puente|edificio|balcon|ventana|piso|terraza)",
+      "\\bcolgarme\\b",
+      "\\bya (tengo|se) como (hacerlo|matarme|terminar)",
+      "\\b(esta noche|hoy|manana) (lo hago|me mato|termino con todo)\\b",
+      "\\b(hoy|esta noche|manana|pronto) se (acaba|termina) todo\\b",
+      "\\bacabar con (mi vida|todo esto)\\b"
+    ],
+    "autolesión": [
+      "\\b(me corte|me corto|me estoy cortando|cortarme)\\b",
+      "\\b(hacerme dano|me hago dano|lastimarme|me lastimo|herirme|me hiero)\\b",
+      "\\bme quemo a proposito\\b",
+      "\\bautolesion\\w*"
+    ],
+    "despedida": [
+      "\\badios a todos\\b",
+      "\\bles dejo mis cosas\\b",
+      "\\bperdon por lo que voy a hacer\\b",
+      "\\besta es mi ultima (carta|publicacion|vez|noche|historia)\\b",
+      "\\bya no me (van a|vuelven a) ver( mas)?\\b",
+      "\\bme despido de (este mundo|todos|ustedes)\\b"
+    ],
+    "desesperanza extrema": [
+      "\\bno le veo sentido a (la vida|vivir|seguir)",
+      "\\b(ya )?no tiene sentido seguir\\b",
+      "\\bsoy una carga\\b",
+      "\\bnadie me (va a extranar|extranaria|extranara)\\b",
+      "\\bya no quiero (existir|estar aqui|seguir aqui)\\b"
+    ]
+  }
+}
