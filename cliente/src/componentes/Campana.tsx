@@ -13,6 +13,7 @@ const ICONOS: Record<Notificaciones["lista"][number]["tipo"], NombreIcono> = {
   comentario: "comentar",
   gestos: "check",
   imagen_oculta: "oculto",
+  carta_futuro: "escribir",
 };
 
 export function Campana() {

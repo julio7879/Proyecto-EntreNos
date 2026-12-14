@@ -50,6 +50,13 @@
       "when": 1797263041784,
       "tag": "0006_jardin_y_frasco",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797263612863,
+      "tag": "0007_diario_y_cartas_futuro",
+      "breakpoints": true
     }
   ]
 }

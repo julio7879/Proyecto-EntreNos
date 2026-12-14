@@ -332,7 +332,7 @@ export const EsquemaEliminarCuenta = z.object({ contrasena: z.string().min(1).ma
 export type EstadoSeguimiento = { siguiendo: boolean; seguidores: number };
 export type PsicologoSeguido = { alias: string; nombre: string; especialidad: string; ciudad: string };
 
-export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta";
+export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta" | "carta_futuro";
 export type NotificacionPublica = { id: string; tipo: TipoNotificacion; texto: string; enlace: string; leida: boolean; creadoEn: string };
 export type Notificaciones = { lista: NotificacionPublica[]; sinLeer: number };
 
@@ -399,3 +399,28 @@ export type RankingJardin = {
   foros: { slug: string; titulo: string }[];
 };
 export const EsquemaRanking = z.object({ visible: z.boolean() });
+
+// ---------- Mi diario (D-80, RF-54) ----------
+export const ANIMOS = ["bien", "mas_o_menos", "cansado", "mal", "muy_mal", "no_decir"] as const;
+export type Animo = (typeof ANIMOS)[number];
+export const NOTA_DIARIO_MAX = 500;
+export const EsquemaDiario = z.object({
+  animo: z.enum(ANIMOS),
+  nota: z.string().trim().max(NOTA_DIARIO_MAX).optional(),
+});
+export type RegistroDiario = { dia: string; animo: Animo; nota: string | null };
+export type MesDiario = { mes: string; hoy: string; registros: RegistroDiario[] };
+export type RespuestaDiario = { estado: "guardado" | "crisis"; registro: RegistroDiario };
+
+// ---------- Carta a mi yo del futuro (D-80, RF-55) ----------
+export const CARTA_FUTURO_MAX = 2000;
+export const CARTAS_FUTURO_PENDIENTES = 5;
+export const PLAZOS_CARTA = [1, 3, 6] as const;
+export const EsquemaCartaFuturo = z.object({
+  texto: z.string().trim().min(10).max(CARTA_FUTURO_MAX),
+  meses: z.union([z.literal(1), z.literal(3), z.literal(6)]),
+});
+/** Pendiente: sin el texto, para que sea una sorpresa. */
+export type CartaFuturoResumen = { id: string; escritaEl: string; entregarEl: string; entregada: boolean };
+export type CartaFuturo = CartaFuturoResumen & { contenido: string; sensible: boolean };
+export type RespuestaCartaFuturo = { estado: "guardada" | "crisis"; carta: CartaFuturoResumen };

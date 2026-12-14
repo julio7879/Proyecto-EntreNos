@@ -8,6 +8,7 @@ import type { EstadoSeguimiento, Notificaciones, PsicologoSeguido } from "../../
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { claveAlias } from "../identidad/alias.ts";
 import { crearRecordatorios, seguidoresDe } from "./avisar.ts";
+import { entregarCartasFuturo } from "../diario/rutas.ts";
 
 const LIMITE = 50;
 
@@ -63,12 +64,14 @@ export function rutasNotificaciones(ctx: Contexto) {
   r.get("/notificaciones/sin-leer", exigirSesion, (_req, res) => {
     const yo = usuarioDe(res)!;
     crearRecordatorios(ctx, yo.id);
+    entregarCartasFuturo(ctx, yo.id);
     res.json({ sinLeer: sinLeer(yo.id) });
   });
 
   r.get("/notificaciones", exigirSesion, (_req, res) => {
     const yo = usuarioDe(res)!;
     crearRecordatorios(ctx, yo.id);
+    entregarCartasFuturo(ctx, yo.id);
     const lista = ctx.bd
       .select({
         id: notificaciones.id,

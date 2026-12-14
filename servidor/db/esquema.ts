@@ -211,7 +211,7 @@ export const notificaciones = sqliteTable(
   {
     id: text("id").primaryKey(),
     usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
-    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos", "imagen_oculta"] }).notNull(),
+    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos", "imagen_oculta", "carta_futuro"] }).notNull(),
     // Agrupa o evita repetir avisos: «gestos:<publicación>», «charla:<evento>», «recordatorio:<evento>».
     clave: text("clave"),
     texto: text("texto").notNull(),
@@ -284,4 +284,35 @@ export const gratitudes = sqliteTable(
     creadoEn: text("creado_en").notNull().default(ahora),
   },
   (t) => [index("gratitudes_autor_dia").on(t.autorId, t.dia)],
+);
+
+// D-80, RF-54: «Mi diario». Un ánimo por día y cuenta (hora de Colombia); solo lo ve su dueño.
+export const diario = sqliteTable(
+  "diario",
+  {
+    id: text("id").primaryKey(),
+    usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    dia: text("dia").notNull(),
+    animo: text("animo", { enum: ["bien", "mas_o_menos", "cansado", "mal", "muy_mal", "no_decir"] }).notNull(),
+    nota: text("nota"),
+    creadoEn: text("creado_en").notNull().default(ahora),
+    actualizadoEn: text("actualizado_en").notNull().default(ahora),
+  },
+  (t) => [uniqueIndex("diario_usuario_dia").on(t.usuarioId, t.dia)],
+);
+
+// D-80, RF-55: Carta a mi yo del futuro. Se entrega en la campana sin copiar su texto.
+export const cartasFuturo = sqliteTable(
+  "cartas_futuro",
+  {
+    id: text("id").primaryKey(),
+    autorId: text("autor_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    contenido: text("contenido").notNull(),
+    // Si al escribirla el filtro vio señales de crisis: al abrirla se ofrece la ayuda con cuidado.
+    sensible: integer("sensible", { mode: "boolean" }).notNull().default(false),
+    entregarEn: text("entregar_en").notNull(),
+    entregada: integer("entregada", { mode: "boolean" }).notNull().default(false),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [index("cartas_futuro_autor_entrega").on(t.autorId, t.entregada, t.entregarEn)],
 );
