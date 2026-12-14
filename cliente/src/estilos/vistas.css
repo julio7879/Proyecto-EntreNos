@@ -1794,3 +1794,12 @@ button.reaccion:hover { border-color: var(--en-brand-800); background: var(--en-
 .juego-detalle__gota { min-height: 1.5em; }
 /* Las listas en cuadrícula no llevan el margen entre elementos de las listas de texto. */
 .ponle-nombre__rueda li, .ponle-nombre__matices li, .memoria__tablero li, .juegos__lista li, .frasco__lista li, .anclaje__progreso li { margin: 0; }
+
+/* ---------- Mi diario y Carta a mi yo del futuro (D-80) ---------- */
+.diario__animos { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.diario__animo[aria-pressed="true"] { border-color: var(--en-brand-800); background: var(--en-brand-tint); font-weight: 700; }
+.diario__mes { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.diario__mes h2 { margin: 0; }
+.diario__grafica { width: 100%; height: auto; display: block; }
+.carta-futuro__papel { background: #fffaf5; border-color: #f3dcc9; }
+.carta-futuro__texto { white-space: pre-wrap; font-size: 1.1rem; line-height: 1.7; margin: 0; }

@@ -42,6 +42,9 @@ export function PonleNombre({ alCompletar }: { alCompletar?: () => void }) {
         <p>Ponerle nombre a una emoción ya la hace un poco más manejable. No es buena ni mala: es información sobre lo que necesitas.</p>
         <ul className="ponle-nombre__siguiente">
           <li>
+            <Link to={`/diario?nota=${encodeURIComponent(`Hoy sentí ${matiz.toLowerCase()}.`)}`}>Anotarlo en mi diario</Link>
+          </li>
+          <li>
             <Link to="/juegos/respira">Respirar un momento</Link>
           </li>
           <li>

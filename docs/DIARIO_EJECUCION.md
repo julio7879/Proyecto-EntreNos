@@ -417,3 +417,25 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 
 **Siguiente:** J11, «Mi diario» (el check-in pasa a guardar el ánimo del día), Carta a mi yo del futuro y la ampliación de «Eliminar mi cuenta».
 - Nada se subió a GitHub (D-53).
+
+---
+
+## J11 — Mi diario y Carta a mi yo del futuro · 2026-12-14 (fase 2)
+
+**Hecho, en `develop`:**
+- **Mi diario (RF-54):** tabla `diario` (migración 0007), un ánimo por día y cuenta en hora de Colombia, que se corrige durante el día, con nota opcional de hasta 500 caracteres que pasa por el filtro. El check-in del inicio ahora guarda en el diario (su texto dice «Queda en tu diario, que solo ves tú») y suma la gota del día una sola vez. La página «Mi diario» tiene una gráfica del mes con resumen accesible y una tabla equivalente, y se puede navegar por meses. Ponle nombre ofrece «Anotarlo en mi diario» con la nota prellenada.
+- **Carta a mi yo del futuro (RF-55):** a 1, 3 o 6 meses de calendario (el 31 pasa al último día del mes), con un máximo de 5 esperando. Se entrega a medianoche de Colombia al consultar la campana, como los recordatorios, sin proceso aparte. El aviso no copia el texto. Antes de llegar no se puede leer, ni siquiera su autora. Una carta escrita en crisis queda marcada: al abrirla se ofrece la ayuda con cuidado.
+- **Crisis:** una nota del diario o una carta con señales de crisis, o el ánimo «Muy mal», abren primero el panel de ayuda. Se guarda igual, solo para la persona, y la auditoría registra el hecho sin el texto.
+- **Eliminar mi cuenta (RF-38):** borra en cascada diario, frasco, cartas, gotas, avisos e imágenes (G-41).
+- **«Tus datos»:** lista lo nuevo que se guarda. Sigue siendo borrador pendiente de revisión jurídica.
+
+**Verificación:** 313 pruebas en verde (10 nuevas en `diario-y-cartas-futuro.test.ts`: G-37, G-38 con la hora exacta de entrega, crisis, gota única, validaciones, tope de 5, fechas de fin de mes y G-41), `typecheck` y `build` sin errores. En el navegador: nota prellenada desde Ponle nombre, registro del día, gráfica con 14 días sembrados en la base de prueba, carta vencida que llega a la campana y se abre, y carta nueva para el 14 de marzo de 2027. axe-core: 0 infracciones en «Mi diario» (con la tabla abierta), la carta recibida y el inicio a 1280 px, y en «Mi diario» y la carta a 375 px sin desborde.
+
+**Corregido al verificar:** las etiquetas de la gráfica eran muy pequeñas en móvil.
+
+**Nota del entorno:** el servidor de otra sesión en `localhost:5173` pisa la cookie de sesión de la base de prueba (las cookies no distinguen puertos). No es un defecto de la app.
+
+**Horas:** estimadas 8. No se midieron horas reales. Colchón de la fase intacto (4 h).
+
+**Siguiente:** J12, Cartas a un desconocido. Antes: ¿un gesto dado a una carta suma gota? (plan, sección 6).
+- Nada se subió a GitHub (D-53).

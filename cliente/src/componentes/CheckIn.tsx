@@ -1,4 +1,5 @@
-// Check-in de ánimo (RF-06, D-11, Etapa 3 §2.2): una pregunta opcional por sesión, sin historial.
+// Check-in de ánimo (RF-06, D-11, Etapa 3 §2.2): una pregunta opcional por sesión. Desde la fase 2
+// (RF-54, D-82) queda en «Mi diario», que solo ve su dueño.
 // «Muy mal» abre el panel de ayuda; «Mal» ofrece la ayuda junto a las sugerencias.
 import { useState } from "react";
 import { Link } from "react-router";
@@ -27,8 +28,8 @@ export function CheckIn({ categorias }: { categorias: CategoriaConForos[] }) {
   function elegir(o: (typeof OPCIONES)[number]) {
     sessionStorage.setItem(CLAVE_SESION, "hecho");
     setEleccion(o);
-    // RN-22: el check-in riega el jardín una vez al día (el servidor evita repetirla).
-    void api("/jardin/gotas", { metodo: "POST", cuerpo: { origen: "checkin" } }).catch(() => null);
+    // RF-54: queda en «Mi diario»; el servidor suma la gota del día una sola vez (RN-22).
+    void api("/diario/hoy", { metodo: "PUT", cuerpo: { animo: o.clave } }).catch(() => null);
     if (o.clave === "muy_mal") abrirAyuda();
   }
 
@@ -45,7 +46,7 @@ export function CheckIn({ categorias }: { categorias: CategoriaConForos[] }) {
           </span>
           <div>
             <h2 id="titulo-checkin">¿Cómo llegas hoy?</h2>
-            <p className="ayuda-campo">Solo es para orientarte ahora; no guardamos un historial.</p>
+            <p className="ayuda-campo">Queda en tu diario, que solo ves tú.</p>
           </div>
         </div>
         <button
@@ -78,6 +79,9 @@ export function CheckIn({ categorias }: { categorias: CategoriaConForos[] }) {
               </button>
             </div>
           )}
+          <p className="ayuda-campo">
+            Lo guardamos en <Link to="/diario">tu diario</Link>; ahí puedes añadir una nota.
+          </p>
           {sugeridas.length > 0 ? (
             <>
               <p className="checkin__sub">Quizás te acompañen estos espacios:</p>

@@ -27,6 +27,11 @@ export function Datos() {
       </p>
       <h2>Qué guardamos</h2>
       <p>Tu alias, tu rango de edad, tu contraseña y tu frase de recuperación (guardadas de forma que nadie puede leerlas), tus textos y tus reacciones.</p>
+      <p>
+        Si los usas, también guardamos tu diario (el ánimo de cada día y sus notas), tu frasco de gratitud, tus cartas a tu yo del futuro y las gotas con las
+        que riegas el jardín. Solo tú puedes verlos. Tu alias aparece en el ranking del jardín únicamente si lo activas en «Mi cuenta». Los psicólogos verificados
+        pueden subir una foto de perfil, que guardamos sin datos de ubicación ni del dispositivo.
+      </p>
       <h2>Qué no guardamos</h2>
       <p>Tu nombre, correo, teléfono, documento ni tu dirección de red (esta última solo se usa unas horas para evitar abusos, y nunca junto a tus textos).</p>
       <h2>Para qué</h2>
