@@ -12,7 +12,7 @@
 .logo-entrenos__isotipo {
   display: block;
   flex: none;
-  border-radius: 10px;
+  border-radius: 26%; object-fit: cover; box-shadow: 0 4px 12px rgb(35 38 94 / 0.24); } .logo-entrenos--claro .logo-entrenos__isotipo { border: 1.5px solid rgb(255 255 255 / 0.45); box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
 }
 .logo-entrenos__texto {
   display: flex;
@@ -36,7 +36,7 @@
   color: var(--en-text-secondary);
   letter-spacing: 0.01em;
 }
-.logo-entrenos--lg .logo-entrenos__nombre { font-size: 1.65rem; }
+.logo-entrenos--lg .logo-entrenos__nombre { font-size: 1.75rem; }
 .logo-entrenos--claro .logo-entrenos__nombre,
 .logo-entrenos--claro .logo-entrenos__nombre strong { color: #fff; }
 .logo-entrenos--claro .logo-entrenos__lema { color: var(--en-accent-soft); }
@@ -473,4 +473,17 @@
   .shell--con-sesion { max-width: none; padding: 0 var(--space-8); }
   /* Cada página queda centrada en el espacio libre; :where() deja que las páginas con ancho propio (lectura, foro) lo conserven. */
   :where(.shell--con-sesion .contenido) > :where(:not(.inicio3)) { max-width: 1240px; margin-left: auto; margin-right: auto; }
+}
+
+/* ---------- Pantallas sin sesión ----------
+   Las páginas de una sola columna (solicitud de psicólogo, condiciones, política de datos) se centran:
+   antes quedaban pegadas a la izquierda y al alejar el zoom parecían una columna perdida. */
+.shell:not(.shell--con-sesion):not(.shell--acceso) .contenido > .lectura { margin-left: auto; margin-right: auto; }
+@media (min-width: 1600px) {
+  :root { --ancho-max: 1480px; }
+}
+/* Celulares muy angostos: el lema no cabe junto al botón «Menú». */
+@media (max-width: 400px) {
+  .barra-superior .marca { min-width: 0; }
+  .barra-superior .logo-entrenos__lema { display: none; }
 }
