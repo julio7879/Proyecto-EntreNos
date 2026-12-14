@@ -1,0 +1,124 @@
+// Avisos de la campana (D-70, D-71). Solo alias, foro o charla: nunca se copia el texto de nadie (RN-01).
+// Nunca se avisa a alguien de sus propias acciones.
+import { randomUUID } from "node:crypto";
+import { and, count, eq, gte, inArray, lte } from "drizzle-orm";
+import type { Contexto } from "../../contexto.ts";
+import { eventos, foros, inscripcionesEvento, notificaciones, perfilesPsicologo, publicaciones, seguimientos } from "../../db/esquema.ts";
+import type { TipoNotificacion } from "../../compartido/esquemas.ts";
+
+type Aviso = { usuarioId: string; tipo: TipoNotificacion; texto: string; enlace: string; clave?: string };
+
+function insertar(ctx: Contexto, a: Aviso) {
+  ctx.bd
+    .insert(notificaciones)
+    .values({ id: randomUUID(), usuarioId: a.usuarioId, tipo: a.tipo, texto: a.texto, enlace: a.enlace, clave: a.clave ?? null, creadoEn: ctx.ahora().toISOString() })
+    .run();
+}
+
+const yaExiste = (ctx: Contexto, usuarioId: string, clave: string) =>
+  ctx.bd
+    .select({ id: notificaciones.id })
+    .from(notificaciones)
+    .where(and(eq(notificaciones.usuarioId, usuarioId), eq(notificaciones.clave, clave)))
+    .get() !== undefined;
+
+const foroDe = (ctx: Contexto, foroId: string) => ctx.bd.select({ slug: foros.slug, titulo: foros.titulo }).from(foros).where(eq(foros.id, foroId)).get()!;
+
+/** Comentario nuevo (D-71): avisa a quien escribió la historia y, si es una respuesta, a quien escribió el comentario. */
+export function avisarComentario(
+  ctx: Contexto,
+  p: { foroId: string; padreId: string; respondeAId: string | null; autorId: string; alias: string },
+) {
+  const foro = foroDe(ctx, p.foroId);
+  const enlace = `/foro/${foro.slug}`;
+  const autorDe = (id: string) => ctx.bd.select({ autorId: publicaciones.autorId }).from(publicaciones).where(eq(publicaciones.id, id)).get()?.autorId;
+  const autorHistoria = autorDe(p.padreId);
+  const autorComentario = p.respondeAId ? autorDe(p.respondeAId) : undefined;
+  if (autorComentario && autorComentario !== p.autorId) {
+    insertar(ctx, { usuarioId: autorComentario, tipo: "comentario", texto: `${p.alias} respondió tu comentario en «${foro.titulo}».`, enlace });
+  }
+  if (autorHistoria && autorHistoria !== p.autorId && autorHistoria !== autorComentario) {
+    const texto = p.respondeAId ? `${p.alias} respondió un comentario en tu historia de «${foro.titulo}».` : `${p.alias} comentó tu historia en «${foro.titulo}».`;
+    insertar(ctx, { usuarioId: autorHistoria, tipo: "comentario", texto, enlace });
+  }
+}
+
+/** Gesto de apoyo (D-71): se agrupa por publicación mientras el aviso no se haya leído. */
+export function avisarGesto(ctx: Contexto, publicacionId: string, actorId: string) {
+  const pub = ctx.bd
+    .select({ autorId: publicaciones.autorId, padreId: publicaciones.padreId, foroId: publicaciones.foroId })
+    .from(publicaciones)
+    .where(eq(publicaciones.id, publicacionId))
+    .get();
+  if (!pub || pub.autorId === actorId) return;
+  const foro = foroDe(ctx, pub.foroId);
+  const clave = `gestos:${publicacionId}`;
+  const queEs = pub.padreId ? "tu comentario" : "tu historia";
+  const texto = (n: number) => `${n} ${n === 1 ? "gesto" : "gestos"} de apoyo en ${queEs} de «${foro.titulo}».`;
+  const pendiente = ctx.bd
+    .select({ id: notificaciones.id, cantidad: notificaciones.cantidad })
+    .from(notificaciones)
+    .where(and(eq(notificaciones.usuarioId, pub.autorId), eq(notificaciones.clave, clave), eq(notificaciones.leida, false)))
+    .get();
+  if (pendiente) {
+    const n = pendiente.cantidad + 1;
+    ctx.bd.update(notificaciones).set({ cantidad: n, texto: texto(n), creadoEn: ctx.ahora().toISOString() }).where(eq(notificaciones.id, pendiente.id)).run();
+    return;
+  }
+  insertar(ctx, { usuarioId: pub.autorId, tipo: "gestos", texto: texto(1), enlace: `/foro/${foro.slug}`, clave });
+}
+
+/** Charla publicada de un psicólogo (D-71): avisa a quienes lo siguen. */
+export function avisarCharlaNueva(ctx: Contexto, eventoId: string) {
+  const ev = ctx.bd.select().from(eventos).where(eq(eventos.id, eventoId)).get();
+  if (!ev || ev.estado !== "PUBLICADO" || !ev.ponentePsicologoId) return;
+  const psi = ctx.bd.select({ nombre: perfilesPsicologo.nombre }).from(perfilesPsicologo).where(eq(perfilesPsicologo.usuarioId, ev.ponentePsicologoId)).get();
+  if (!psi) return;
+  const seguidores = ctx.bd.select({ id: seguimientos.seguidorId }).from(seguimientos).where(eq(seguimientos.psicologoId, ev.ponentePsicologoId)).all();
+  const clave = `charla:${ev.id}`;
+  for (const { id } of seguidores) {
+    if (id === ev.ponentePsicologoId || yaExiste(ctx, id, clave)) continue;
+    insertar(ctx, { usuarioId: id, tipo: "charla_nueva", texto: `${psi.nombre} publicó una charla: «${ev.titulo}».`, enlace: `/eventos/${ev.id}`, clave });
+  }
+}
+
+const fechaColombia = (iso: string) =>
+  new Date(iso).toLocaleString("es-CO", { timeZone: "America/Bogota", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+
+/**
+ * Recordatorios (D-71): en las 24 h previas a una charla en la que la persona marcó «Me apunto».
+ * Se crean al consultar la campana; no hace falta un proceso en segundo plano.
+ */
+export function crearRecordatorios(ctx: Contexto, usuarioId: string) {
+  const ahora = ctx.ahora();
+  const hasta = new Date(ahora.getTime() + 24 * 3600_000).toISOString();
+  const desde = new Date(ahora.getTime() - 8 * 3600_000).toISOString();
+  const proximas = ctx.bd
+    .select({ id: eventos.id, titulo: eventos.titulo, iniciaEn: eventos.iniciaEn, duracionMin: eventos.duracionMin })
+    .from(inscripcionesEvento)
+    .innerJoin(eventos, eq(eventos.id, inscripcionesEvento.eventoId))
+    .where(and(eq(inscripcionesEvento.usuarioId, usuarioId), eq(eventos.estado, "PUBLICADO"), gte(eventos.iniciaEn, desde), lte(eventos.iniciaEn, hasta)))
+    .all()
+    .filter((e) => new Date(e.iniciaEn).getTime() + e.duracionMin * 60_000 > ahora.getTime());
+  for (const e of proximas) {
+    const clave = `recordatorio:${e.id}`;
+    if (yaExiste(ctx, usuarioId, clave)) continue;
+    const yaEmpezo = new Date(e.iniciaEn).getTime() <= ahora.getTime();
+    const texto = yaEmpezo ? `La charla «${e.titulo}» ya empezó.` : `Recordatorio: «${e.titulo}» es el ${fechaColombia(e.iniciaEn)}.`;
+    insertar(ctx, { usuarioId, tipo: "recordatorio_charla", texto, enlace: `/eventos/${e.id}`, clave });
+  }
+}
+
+/** Total de seguidores de varios psicólogos (D-69: solo el número). */
+export function seguidoresDe(ctx: Contexto, ids: string[]): Map<string, number> {
+  if (ids.length === 0) return new Map();
+  return new Map(
+    ctx.bd
+      .select({ id: seguimientos.psicologoId, n: count() })
+      .from(seguimientos)
+      .where(inArray(seguimientos.psicologoId, ids))
+      .groupBy(seguimientos.psicologoId)
+      .all()
+      .map((f) => [f.id, f.n]),
+  );
+}

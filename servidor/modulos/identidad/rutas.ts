@@ -128,7 +128,15 @@ export function rutasIdentidad(ctx: Contexto) {
       throw new ErrorApi(401, "CREDENCIALES", "El alias o la contraseña no coinciden.");
     }
     ponerCookie(res, crearSesion(ctx, u.id, datos.recordar));
-    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad, forosModerados: forosModeradosDe(ctx, u.id), estadoPsicologo: estadoPsicologoDe(u.id) };
+    const creadoEn = ctx.bd.select({ creadoEn: usuarios.creadoEn }).from(usuarios).where(eq(usuarios.id, u.id)).get()!.creadoEn;
+    const yo: Yo = {
+      alias: u.alias,
+      rol: u.rol,
+      rangoEdad: u.rangoEdad,
+      forosModerados: forosModeradosDe(ctx, u.id),
+      estadoPsicologo: estadoPsicologoDe(u.id),
+      creadoEn,
+    };
     res.json({ yo });
   });
 
@@ -172,7 +180,15 @@ export function rutasIdentidad(ctx: Contexto) {
 
   r.get("/yo", exigirSesion, (_req, res) => {
     const u = usuarioDe(res)!;
-    const yo: Yo = { alias: u.alias, rol: u.rol, rangoEdad: u.rangoEdad, forosModerados: forosModeradosDe(ctx, u.id), estadoPsicologo: estadoPsicologoDe(u.id) };
+    const creadoEn = ctx.bd.select({ creadoEn: usuarios.creadoEn }).from(usuarios).where(eq(usuarios.id, u.id)).get()!.creadoEn;
+    const yo: Yo = {
+      alias: u.alias,
+      rol: u.rol,
+      rangoEdad: u.rangoEdad,
+      forosModerados: forosModeradosDe(ctx, u.id),
+      estadoPsicologo: estadoPsicologoDe(u.id),
+      creadoEn,
+    };
     res.json(yo);
   });
 

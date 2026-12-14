@@ -23,6 +23,8 @@ const Esquema = z.object({
       especialidad: z.string(),
       contacto: z.string(),
       estado: z.enum(["PENDIENTE", "VERIFICADO"]),
+      presentacion: z.string().max(600).optional(),
+      aniosExperiencia: z.number().int().optional(),
     }),
   ),
   historias: z.array(
@@ -56,8 +58,9 @@ function sembrarEventosEjemplo(bd: Bd, ahora: Date) {
     const inicio = new Date(ahora);
     inicio.setDate(inicio.getDate() + ev.diasDesdeHoy);
     inicio.setHours(ev.hora, 0, 0, 0);
-    // Si la hora de hoy ya pasó, se corre una hora hacia adelante desde ahora.
-    if (inicio.getTime() <= ahora.getTime()) inicio.setTime(ahora.getTime() + 2 * 3600_000);
+    // Si la hora de hoy ya pasó, se corre hacia adelante desde ahora. Las de días anteriores
+    // son charlas pasadas del perfil del psicólogo (D-64) y se dejan como están.
+    if (ev.diasDesdeHoy >= 0 && inicio.getTime() <= ahora.getTime()) inicio.setTime(ahora.getTime() + 2 * 3600_000);
     const ponente = bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(ev.ponente))).get();
     const categoria = bd.select({ id: categorias.id }).from(categorias).where(eq(categorias.slug, ev.categoria)).get();
     bd.insert(eventos)
@@ -124,6 +127,8 @@ export async function sembrarEjemplos(bd: Bd, ahora = new Date()) {
           ciudad: p.ciudad,
           especialidad: p.especialidad,
           contacto: p.contacto,
+          presentacion: p.presentacion ?? null,
+          aniosExperiencia: p.aniosExperiencia ?? null,
           estado: p.estado,
           motivoEstado: p.estado === "VERIFICADO" ? "Perfil de ejemplo para la demostración" : null,
         })

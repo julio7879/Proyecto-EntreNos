@@ -11,6 +11,7 @@ import { exigirRol, exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { esPsicologoVerificado } from "../comunidad/permisos.ts";
 import { detectarDatos } from "../filtro/datos.ts";
+import { avisarCharlaNueva } from "../notificaciones/avisar.ts";
 
 type FilaEvento = typeof eventos.$inferSelect;
 
@@ -180,6 +181,7 @@ export function rutasEventos(ctx: Contexto) {
     const f = ctx.bd.select().from(eventos).where(and(eq(eventos.id, String(req.params.id)), eq(eventos.estado, "PENDIENTE"))).get();
     if (!f) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa propuesta pendiente.");
     ctx.bd.update(eventos).set({ estado, motivoEstado: motivo, revisadoPor: yo.id }).where(eq(eventos.id, f.id)).run();
+    if (estado === "PUBLICADO") avisarCharlaNueva(ctx, f.id);
     registrarEvento(ctx, {
       tipo: estado === "PUBLICADO" ? "propuesta aprobada" : "propuesta rechazada",
       actor: yo.alias,

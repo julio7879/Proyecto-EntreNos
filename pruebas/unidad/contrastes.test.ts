@@ -46,6 +46,7 @@ const COMBINACIONES: [string, string, number, string][] = [
   ["#ffffff", "--en-brand-700", TEXTO, "botón principal al pasar el cursor"],
   ["--en-bg", "--en-brand-800", TEXTO, "texto claro sobre paneles de marca"],
   ["--en-brand-900", "--en-accent", TEXTO, "texto sobre el acento"],
+  ["--en-brand-900", "--en-accent-hover", TEXTO, "botón cálido «Nueva historia» al pasar el cursor"],
   ["--en-text", "--en-accent-soft", TEXTO, "texto sobre selección suave"],
   // Estados (D-60)
   ["--en-success", "--en-success-bg", TEXTO, "éxito"],
@@ -83,13 +84,13 @@ describe("Contrastes del sistema visual (RNF-09)", () => {
     expect(contraste(primero, fondo)).toBeGreaterThanOrEqual(minimo);
   });
 
-  it("el turquesa de marca #00FFC5 nunca lleva texto blanco (DS §3.1)", () => {
+  it("el acento durazno nunca lleva texto blanco (DS §3.1, D-73)", () => {
     expect(contraste("#ffffff", "--en-accent")).toBeLessThan(TEXTO);
   });
 
-  it("los valores del documento coinciden con el cálculo (DS §10.1)", () => {
-    expect(contraste("--en-text", "--en-bg")).toBeCloseTo(12.34, 1);
-    expect(contraste("#ffffff", "--en-brand-800")).toBeCloseTo(8.55, 1);
-    expect(contraste("--en-brand-900", "--en-accent")).toBeCloseTo(8.95, 1);
+  it("los valores de D-73 coinciden con el cálculo", () => {
+    expect(contraste("--en-text", "--en-bg")).toBeCloseTo(14.58, 1);
+    expect(contraste("#ffffff", "--en-brand-800")).toBeCloseTo(8.91, 1);
+    expect(contraste("--en-brand-900", "--en-accent")).toBeCloseTo(9.32, 1);
   });
 });

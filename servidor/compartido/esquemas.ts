@@ -35,6 +35,8 @@ export type Yo = {
   forosModerados: string[];
   /** Solo para cuentas de psicólogo (RF-29). */
   estadoPsicologo: "PENDIENTE" | "VERIFICADO" | "RECHAZADO" | null;
+  /** Fecha de alta de la cuenta (D-62). */
+  creadoEn: string;
 }
 
 export type LineaAyudaPublica = {
@@ -57,6 +59,8 @@ export const TEXTO_MAX = 2000;
 export const EsquemaPublicar = z.object({
   foroId: z.string().min(1),
   padreId: z.string().min(1).optional(),
+  /** D-66: comentario de la historia al que se responde (exige padreId). */
+  respondeAId: z.string().min(1).optional(),
   texto: z.string().trim().min(TEXTO_MIN).max(TEXTO_MAX),
   preferencia: z.enum(["todo", "solo_reacciones", "solo_lectura"]).optional(),
   confirmacion: z.enum(["usar_sugerencia", "publicar_con_aviso"]).optional(),
@@ -69,6 +73,12 @@ export const NOMBRES_REACCION: Record<TipoReaccion, string> = {
   me_identifico: "Me identifico",
   te_apoyo: "Te apoyo",
   gracias: "Gracias por compartir",
+};
+/** D-65: el emoji se ve; el nombre queda como nombre accesible y al pasar el mouse. */
+export const EMOJIS_REACCION: Record<TipoReaccion, string> = {
+  me_identifico: "🫂",
+  te_apoyo: "💚",
+  gracias: "🌱",
 };
 
 export const MOTIVOS_REPORTE = ["falta_de_respeto", "datos_de_otra_persona", "spam", "riesgo", "otro"] as const;
@@ -98,6 +108,8 @@ export type RespuestaPublica = {
   estado: EstadoPublicacion;
   esMia: boolean;
   esPsicologo: boolean;
+  /** Lo escribió la cuenta de administración (D-72): insignia «Equipo EntreNos». */
+  esEquipo: boolean;
   /** Se publicó usando la sugerencia del filtro: se marca como redactada con ayuda de IA (D-56). */
   reescrita: boolean;
   reacciones: ReaccionesPublicas;
@@ -112,13 +124,24 @@ export const NOMBRES_PREFERENCIA: Record<Preferencia, string> = {
 };
 export const EsquemaPreferencia = z.object({ preferencia: z.enum(PREFERENCIAS) });
 
+/** Comentario a una historia con sus respuestas de un solo nivel (D-66). */
+export type ComentarioPublico = RespuestaPublica & { respuestas: RespuestaPublica[] };
+
+/** D-67: los comentarios llegan de 10 en 10. */
+export const COMENTARIOS_POR_PAGINA = 10;
+export const HISTORIAS_POR_PAGINA = 10;
+
 export type HistoriaPublica = RespuestaPublica & {
   esEjemplo: boolean;
   preferencia: Preferencia;
-  respuestas: RespuestaPublica[];
+  /** Los primeros comentarios (D-67); el resto se pide con «Ver más comentarios». */
+  respuestas: ComentarioPublico[];
+  totalComentarios: number;
   puedeResponder: boolean;
   puedeReaccionar: boolean;
 };
+
+export type PaginaComentarios = { comentarios: ComentarioPublico[]; hayMas: boolean };
 
 export type ForoDetalle = {
   foro: { id: string; slug: string; titulo: string; descripcion: string; categoria: { slug: string; nombre: string } };
@@ -127,7 +150,7 @@ export type ForoDetalle = {
 };
 
 export type RespuestaPublicar =
-  | { estado: "publicada"; historia: HistoriaPublica | RespuestaPublica; padreId: string | null }
+  | { estado: "publicada"; historia: HistoriaPublica | RespuestaPublica; padreId: string | null; respondeAId: string | null }
   | { estado: "requiere_decision"; motivo: string; sugerencia: string | null; idSugerencia: string | null }
   | { estado: "datos_identificables"; tipos: string[] }
   | { estado: "crisis"; lineas: LineasAyuda };
@@ -188,6 +211,51 @@ export type PsicologoPublico = {
 
 export type SolicitudPsicologo = PsicologoPublico & { usuarioId: string; creadoEn: string };
 
+// ---------- Perfil del psicólogo (D-64) ----------
+export const PRESENTACION_MAX = 600;
+export const EsquemaPerfilPsicologo = z.object({
+  presentacion: z.string().trim().max(PRESENTACION_MAX),
+  aniosExperiencia: z.number().int().min(0).max(70).nullable(),
+});
+export type DatosPerfilPsicologo = z.infer<typeof EsquemaPerfilPsicologo>;
+
+export type CharlaResumen = { id: string; titulo: string; iniciaEn: string; duracionMin: number; patrocinador: string };
+
+/** D-68 y D-69: en el directorio y el perfil se ve solo el total de seguidores. */
+export type PsicologoDirectorio = PsicologoPublico & { seguidores: number; siguiendo: boolean; puedoSeguir: boolean };
+
+export type PerfilPsicologo = PsicologoDirectorio & {
+  presentacion: string | null;
+  aniosExperiencia: number | null;
+  charlasProximas: CharlaResumen[];
+  charlasPasadas: CharlaResumen[];
+};
+
+// ---------- Mi actividad (D-63) y cuentas para el admin (D-62) ----------
+export type ElementoActividad = {
+  id: string;
+  tipo: "historia" | "comentario" | "respuesta";
+  foro: { slug: string; titulo: string };
+  /** Vacío si está ocultado o en revisión. */
+  contenido: string;
+  estado: EstadoPublicacion;
+  sensible: boolean;
+  creadoEn: string;
+  gestos: number;
+  /** Solo historias: cuántos comentarios y respuestas recibió. */
+  comentarios: number;
+};
+
+export type CuentaAdmin = {
+  alias: string;
+  rol: "usuario" | "psicologo" | "admin";
+  rangoEdad: "14_17" | "18_mas" | null;
+  estadoPsicologo: EstadoPsicologo | null;
+  creadoEn: string;
+  historias: number;
+  comentarios: number;
+};
+
 export const EsquemaDecision = z.object({ motivo: z.string().trim().min(5).max(255) });
 
 // ---------- Auditoría (RF-33, RF-34) ----------
@@ -243,3 +311,11 @@ export type Novedad = {
 
 // ---------- Eliminar mi cuenta (RF-38) ----------
 export const EsquemaEliminarCuenta = z.object({ contrasena: z.string().min(1).max(CONTRASENA_MAX), confirmo: z.literal(true) });
+
+// ---------- Seguir y notificaciones (D-68 a D-71) ----------
+export type EstadoSeguimiento = { siguiendo: boolean; seguidores: number };
+export type PsicologoSeguido = { alias: string; nombre: string; especialidad: string; ciudad: string };
+
+export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos";
+export type NotificacionPublica = { id: string; tipo: TipoNotificacion; texto: string; enlace: string; leida: boolean; creadoEn: string };
+export type Notificaciones = { lista: NotificacionPublica[]; sinLeer: number };

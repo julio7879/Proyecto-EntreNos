@@ -1,7 +1,7 @@
 // Foros, publicación con filtro, respuestas, reacciones y reportes.
 // RF-07, RF-08, RF-09, RF-10, RF-12, RF-13 a RF-15, RF-19, RF-21, RF-24, RF-25, RF-35.
 import { randomUUID } from "node:crypto";
-import { and, asc, count, countDistinct, desc, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import { Router } from "express";
 import type { Contexto } from "../../contexto.ts";
 import { categorias, foros, perfilesPsicologo, publicaciones, reacciones, reportes, usuarios } from "../../db/esquema.ts";
@@ -10,8 +10,12 @@ import {
   EsquemaPreferencia,
   EsquemaPublicar,
   EsquemaReporte,
+  COMENTARIOS_POR_PAGINA,
+  HISTORIAS_POR_PAGINA,
   TIPOS_REACCION,
   type CategoriaConForos,
+  type ComentarioPublico,
+  type PaginaComentarios,
   type Novedad,
   type ForoDetalle,
   type HistoriaPublica,
@@ -23,19 +27,21 @@ import {
 import { DIA, HORA, mensajePublicar, mensajeReportes } from "../../middleware/limites.ts";
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
-import { esPsicologoVerificado, puedeParticipar } from "../comunidad/permisos.ts";
+import { esPsicologoVerificado, puedeParticipar, respondeSensibles } from "../comunidad/permisos.ts";
 import { lineasAyuda } from "../crisis/lineas.ts";
 import { detectarDatos } from "../filtro/datos.ts";
 import { evaluarLocal } from "../filtro/reglasLocales.ts";
+import { avisarComentario, avisarGesto } from "../notificaciones/avisar.ts";
 import type { UsuarioSesion } from "../identidad/sesiones.ts";
 
-const POR_PAGINA = 20;
+const POR_PAGINA = HISTORIAS_POR_PAGINA;
 const VIGENCIA_SUGERENCIA_MS = 10 * 60 * 1000;
 
-type SugerenciaPendiente = { autorId: string; foroId: string; padreId: string | null; texto: string; vence: number };
+type SugerenciaPendiente = { autorId: string; foroId: string; padreId: string | null; respondeAId: string | null; texto: string; vence: number };
 type Fila = {
   id: string;
   padreId: string | null;
+  respondeAId: string | null;
   contenido: string;
   creadoEn: string;
   sensible: boolean;
@@ -65,6 +71,7 @@ export function rutasContenido(ctx: Contexto) {
   const seleccionFila = {
     id: publicaciones.id,
     padreId: publicaciones.padreId,
+    respondeAId: publicaciones.respondeAId,
     contenido: publicaciones.contenido,
     creadoEn: publicaciones.creadoEn,
     sensible: publicaciones.sensible,
@@ -116,12 +123,48 @@ export function rutasContenido(ctx: Contexto) {
       estado: f.estado,
       esMia: f.autorId === yo.id,
       esPsicologo: f.rol === "psicologo" && f.estadoPsicologo === "VERIFICADO",
+      esEquipo: f.rol === "admin",
       reescrita: f.reescrita,
       reacciones: rx.get(f.id) ?? reaccionesVacias(),
     };
   }
 
-  /** RN-08: en una historia sensible solo responden psicólogos verificados. */
+  /**
+   * D-66 y D-67: comentarios de varias historias, cada uno con sus respuestas, desde la posición `desde`.
+   * Una respuesta cuyo comentario ya no existe se muestra como comentario.
+   */
+  function comentariosDe(historiaIds: string[], yo: UsuarioSesion, desde = 0) {
+    const resultado = new Map<string, { comentarios: ComentarioPublico[]; total: number; hayMas: boolean }>();
+    if (historiaIds.length === 0) return resultado;
+    const filas = consultaFilas()
+      .where(inArray(publicaciones.padreId, historiaIds))
+      .orderBy(asc(publicaciones.creadoEn), asc(publicaciones.id))
+      .all() as Fila[];
+    const ids = new Set(filas.map((f) => f.id));
+    const esComentario = (f: Fila) => !f.respondeAId || !ids.has(f.respondeAId);
+    const paginas = new Map<string, { pagina: Fila[]; total: number }>();
+    for (const hid of historiaIds) {
+      const todos = filas.filter((f) => f.padreId === hid && esComentario(f));
+      paginas.set(hid, { pagina: todos.slice(desde, desde + COMENTARIOS_POR_PAGINA), total: todos.length });
+    }
+    const incluidas = [...paginas.values()].flatMap((p) => p.pagina);
+    const idsPagina = new Set(incluidas.map((f) => f.id));
+    const respuestas = filas.filter((f) => !esComentario(f) && idsPagina.has(f.respondeAId!));
+    const rx = reaccionesDe([...incluidas, ...respuestas].map((f) => f.id), yo.id);
+    for (const [hid, { pagina, total }] of paginas) {
+      resultado.set(hid, {
+        total,
+        hayMas: desde + pagina.length < total,
+        comentarios: pagina.map((c) => ({
+          ...aRespuesta(c, yo, rx),
+          respuestas: respuestas.filter((x) => x.respondeAId === c.id).map((x) => aRespuesta(x, yo, rx)),
+        })),
+      });
+    }
+    return resultado;
+  }
+
+  /** RN-08 (D-72): en una historia sensible solo responden psicólogos verificados y el equipo de EntreNos. */
   function puedeResponderA(historia: { estado: string; sensible: boolean; preferencia: string }, participa: boolean, esPsiVerificado: boolean) {
     if (historia.estado !== "visible" || !participa) return false;
     // RF-11, RN-09: el autor decidió no recibir respuestas.
@@ -163,23 +206,24 @@ export function rutasContenido(ctx: Contexto) {
       .get();
     if (!foro) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos este foro.");
 
+    // Cursor (fecha, id): dos historias con la misma fecha no se saltan entre páginas (D-67).
     const antesDe = typeof req.query.antesDe === "string" ? req.query.antesDe : undefined;
+    const antesId = typeof req.query.antesId === "string" ? req.query.antesId : undefined;
+    const cursor = antesDe
+      ? antesId
+        ? or(lt(publicaciones.creadoEn, antesDe), and(eq(publicaciones.creadoEn, antesDe), lt(publicaciones.id, antesId)))
+        : lt(publicaciones.creadoEn, antesDe)
+      : undefined;
     const raices = consultaFilas()
-      .where(and(eq(publicaciones.foroId, foro.id), isNull(publicaciones.padreId), antesDe ? lt(publicaciones.creadoEn, antesDe) : undefined))
-      .orderBy(desc(publicaciones.creadoEn))
+      .where(and(eq(publicaciones.foroId, foro.id), isNull(publicaciones.padreId), cursor))
+      .orderBy(desc(publicaciones.creadoEn), desc(publicaciones.id))
       .limit(POR_PAGINA + 1)
       .all() as Fila[];
     const pagina = raices.slice(0, POR_PAGINA);
-    const respuestas =
-      pagina.length === 0
-        ? []
-        : (consultaFilas()
-            .where(inArray(publicaciones.padreId, pagina.map((p) => p.id)))
-            .orderBy(asc(publicaciones.creadoEn))
-            .all() as Fila[]);
-    const rx = reaccionesDe([...pagina, ...respuestas].map((f) => f.id), yo.id);
+    const comentarios = comentariosDe(pagina.map((p) => p.id), yo);
+    const rx = reaccionesDe(pagina.map((f) => f.id), yo.id);
     const participa = puedeParticipar(ctx, yo);
-    const esPsiVerificado = yo.rol === "psicologo" && esPsicologoVerificado(ctx, yo.id);
+    const esPsiVerificado = respondeSensibles(ctx, yo);
 
     const respuesta: ForoDetalle = {
       foro: { id: foro.id, slug: foro.slug, titulo: foro.titulo, descripcion: foro.descripcion, categoria: { slug: foro.catSlug, nombre: foro.catNombre } },
@@ -187,12 +231,24 @@ export function rutasContenido(ctx: Contexto) {
         ...aRespuesta(h, yo, rx),
         esEjemplo: h.esEjemplo,
         preferencia: h.preferencia,
-        respuestas: respuestas.filter((x) => x.padreId === h.id).map((x) => aRespuesta(x, yo, rx)),
+        respuestas: comentarios.get(h.id)!.comentarios,
+        totalComentarios: comentarios.get(h.id)!.total,
         puedeResponder: puedeResponderA(h, participa, esPsiVerificado),
         puedeReaccionar: h.estado === "visible" && participa && h.preferencia !== "solo_lectura",
       })),
       hayMas: raices.length > POR_PAGINA,
     };
+    res.json(respuesta);
+  });
+
+  // ---------- «Ver más comentarios» (D-67) ----------
+  r.get("/publicaciones/:id/comentarios", exigirSesion, (req, res) => {
+    const yo = usuarioDe(res)!;
+    const historia = ctx.bd.select({ id: publicaciones.id, padreId: publicaciones.padreId }).from(publicaciones).where(eq(publicaciones.id, String(req.params.id))).get();
+    if (!historia || historia.padreId !== null) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esta historia.");
+    const desde = Math.max(0, Math.min(10_000, Number.parseInt(String(req.query.desde ?? "0"), 10) || 0));
+    const { comentarios, hayMas } = comentariosDe([historia.id], yo, desde).get(historia.id)!;
+    const respuesta: PaginaComentarios = { comentarios, hayMas };
     res.json(respuesta);
   });
 
@@ -208,13 +264,23 @@ export function rutasContenido(ctx: Contexto) {
       : null;
     if (datos.padreId) {
       if (!padre || padre.padreId !== null) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos la historia a la que respondes.");
-      const esPsiVerificado = yo.rol === "psicologo" && esPsicologoVerificado(ctx, yo.id);
+      const esPsiVerificado = respondeSensibles(ctx, yo);
       if (!puedeResponderA(padre, puedeParticipar(ctx, yo), esPsiVerificado)) {
         throw new ErrorApi(403, "SIN_PERMISO", "Esta historia no recibe respuestas de tu cuenta.");
       }
     } else if (yo.rol !== "usuario") {
       throw new ErrorApi(403, "SIN_PERMISO", "Esta acción no está disponible para tu cuenta.");
     }
+    // D-66: se responde a un comentario visible de la misma historia; no se anida más.
+    if (datos.respondeAId) {
+      const comentario = padre
+        ? ctx.bd.select().from(publicaciones).where(and(eq(publicaciones.id, datos.respondeAId), eq(publicaciones.padreId, padre.id))).get()
+        : undefined;
+      if (!comentario || comentario.respondeAId !== null || comentario.estado !== "visible") {
+        throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos el comentario al que respondes.");
+      }
+    }
+    const respondeAId = datos.respondeAId ?? null;
 
     // RF-35: límites de publicaciones y de análisis por cuenta.
     limitador.comprobar(`publicar:${yo.id}`, limites.publicacionesPorHora, HORA, mensajePublicar);
@@ -232,6 +298,7 @@ export function rutasContenido(ctx: Contexto) {
           foroId: foro.id,
           autorId: yo.id,
           padreId,
+          respondeAId,
           contenido: datos.texto,
           fuenteClasificacion: opciones.fuente,
           sensible,
@@ -241,6 +308,7 @@ export function rutasContenido(ctx: Contexto) {
         })
         .run();
       limitador.registrar(`publicar:${yo.id}`);
+      if (padreId) avisarComentario(ctx, { foroId: foro.id, padreId, respondeAId, autorId: yo.id, alias: yo.alias });
       const base: RespuestaPublica = {
         id,
         alias: yo.alias,
@@ -250,6 +318,7 @@ export function rutasContenido(ctx: Contexto) {
         estado: "visible",
         esMia: true,
         esPsicologo: yo.rol === "psicologo",
+        esEquipo: yo.rol === "admin",
         reescrita: opciones.reescrita ?? false,
         reacciones: reaccionesVacias(),
       };
@@ -260,10 +329,12 @@ export function rutasContenido(ctx: Contexto) {
             esEjemplo: false,
             preferencia: datos.preferencia ?? "todo",
             respuestas: [],
+            totalComentarios: 0,
             puedeResponder: !sensible && (datos.preferencia ?? "todo") === "todo",
             puedeReaccionar: (datos.preferencia ?? "todo") !== "solo_lectura",
           };
-      const respuesta: RespuestaPublicar = { estado: "publicada", historia, padreId };
+      const historiaOComentario: HistoriaPublica | RespuestaPublica | ComentarioPublico = padreId && !respondeAId ? { ...base, respuestas: [] } : historia;
+      const respuesta: RespuestaPublicar = { estado: "publicada", historia: historiaOComentario, padreId, respondeAId };
       res.status(201).json(respuesta);
     };
 
@@ -275,6 +346,7 @@ export function rutasContenido(ctx: Contexto) {
         pendiente.autorId === yo.id &&
         pendiente.foroId === foro.id &&
         pendiente.padreId === padreId &&
+        pendiente.respondeAId === respondeAId &&
         pendiente.vence > ctx.ahora().getTime() &&
         pendiente.texto === datos.texto;
       if (!valida) {
@@ -329,6 +401,7 @@ export function rutasContenido(ctx: Contexto) {
             autorId: yo.id,
             foroId: foro.id,
             padreId,
+            respondeAId,
             texto: resultado.reescritura,
             vence: ctx.ahora().getTime() + VIGENCIA_SUGERENCIA_MS,
           });
@@ -387,7 +460,8 @@ export function rutasContenido(ctx: Contexto) {
     if (!puedeParticipar(ctx, yo)) throw new ErrorApi(403, "SIN_PERMISO", "Esta acción no está disponible para tu cuenta.");
     const raiz = pub.padreId ? ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, pub.padreId)).get() : pub;
     if (raiz?.preferencia === "solo_lectura") throw new ErrorApi(403, "SIN_PERMISO", "Quien la escribió solo quiere que la lean.");
-    ctx.bd.insert(reacciones).values({ publicacionId: pub.id, usuarioId: yo.id, tipo }).onConflictDoNothing().run();
+    const nueva = ctx.bd.insert(reacciones).values({ publicacionId: pub.id, usuarioId: yo.id, tipo }).onConflictDoNothing().run();
+    if (nueva.changes > 0) avisarGesto(ctx, pub.id, yo.id);
     res.json(responderReacciones(pub.id, yo.id));
   });
 

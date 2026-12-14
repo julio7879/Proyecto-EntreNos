@@ -45,6 +45,9 @@ export const perfilesPsicologo = sqliteTable(
     ciudad: text("ciudad").notNull(),
     especialidad: text("especialidad").notNull(),
     contacto: text("contacto").notNull(),
+    // D-64: presentación y experiencia que el psicólogo edita desde «Mi cuenta».
+    presentacion: text("presentacion"),
+    aniosExperiencia: integer("anios_experiencia"),
     estado: text("estado", { enum: ["PENDIENTE", "VERIFICADO", "RECHAZADO"] }).notNull().default("PENDIENTE"),
     motivoEstado: text("motivo_estado"),
     revisadoPor: text("revisado_por"),
@@ -92,6 +95,9 @@ export const publicaciones = sqliteTable(
     foroId: text("foro_id").notNull().references(() => foros.id),
     autorId: text("autor_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
     padreId: text("padre_id"),
+    // D-66: si es la respuesta a un comentario, el comentario al que responde (un solo nivel).
+    // padreId sigue apuntando a la historia, así las reglas de la historia aplican igual.
+    respondeAId: text("responde_a_id"),
     contenido: text("contenido").notNull(),
     preferencia: text("preferencia", { enum: ["todo", "solo_reacciones", "solo_lectura"] }).notNull().default("todo"),
     sensible: integer("sensible", { mode: "boolean" }).notNull().default(false),
@@ -182,4 +188,33 @@ export const inscripcionesEvento = sqliteTable(
     creadoEn: text("creado_en").notNull().default(ahora),
   },
   (t) => [primaryKey({ columns: [t.eventoId, t.usuarioId] })],
+);
+
+// D-68 y D-69: seguir a psicólogos verificados. Nadie ve los alias de quienes siguen, solo el total.
+export const seguimientos = sqliteTable(
+  "seguimientos",
+  {
+    seguidorId: text("seguidor_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    psicologoId: text("psicologo_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [primaryKey({ columns: [t.seguidorId, t.psicologoId] }), index("seguimientos_psicologo").on(t.psicologoId)],
+);
+
+// D-70 y D-71: avisos dentro de EntreNos (campana). El texto no copia lo que escribió nadie.
+export const notificaciones = sqliteTable(
+  "notificaciones",
+  {
+    id: text("id").primaryKey(),
+    usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos"] }).notNull(),
+    // Agrupa o evita repetir avisos: «gestos:<publicación>», «charla:<evento>», «recordatorio:<evento>».
+    clave: text("clave"),
+    texto: text("texto").notNull(),
+    enlace: text("enlace").notNull(),
+    cantidad: integer("cantidad").notNull().default(1),
+    leida: integer("leida", { mode: "boolean" }).notNull().default(false),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [index("notificaciones_usuario_fecha").on(t.usuarioId, t.creadoEn), index("notificaciones_usuario_clave").on(t.usuarioId, t.clave)],
 );

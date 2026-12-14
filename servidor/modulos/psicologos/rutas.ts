@@ -1,19 +1,26 @@
 // Psicólogos verificados: solicitud (RF-29), verificación por el admin (RF-30) y directorio (RF-31).
 import { randomUUID } from "node:crypto";
 import { hash } from "@node-rs/argon2";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { Router } from "express";
 import type { Contexto } from "../../contexto.ts";
-import { perfilesPsicologo, usuarios } from "../../db/esquema.ts";
+import { eventos, perfilesPsicologo, seguimientos, usuarios } from "../../db/esquema.ts";
 import { ErrorApi } from "../../errores.ts";
 import {
   EsquemaDecision,
+  EsquemaPerfilPsicologo,
   EsquemaSolicitudPsicologo,
-  type PsicologoPublico,
+  type CharlaResumen,
+  type DatosPerfilPsicologo,
+  type PerfilPsicologo,
+  type PsicologoDirectorio,
   type SolicitudPsicologo,
 } from "../../compartido/esquemas.ts";
 import { HORA, mensajeRegistros } from "../../middleware/limites.ts";
 import { exigirRol, usuarioDe } from "../../middleware/sesion.ts";
+import { detectarDatos } from "../filtro/datos.ts";
+import { evaluarLocal } from "../filtro/reglasLocales.ts";
+import { seguidoresDe } from "../notificaciones/avisar.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { claveAlias, problemaDeAlias } from "../identidad/alias.ts";
 import { crearSesion, NOMBRE_COOKIE } from "../identidad/sesiones.ts";
@@ -38,19 +45,92 @@ export function rutasPsicologos(ctx: Contexto) {
     creadoEn: usuarios.creadoEn,
   };
 
+  /** D-68 y D-69: total de seguidores y si yo lo sigo (sin sesión: no). */
+  function datosSeguimiento(res: import("express").Response, ids: string[]) {
+    const yo = usuarioDe(res);
+    const totales = seguidoresDe(ctx, ids);
+    const mios = new Set(
+      yo ? ctx.bd.select({ id: seguimientos.psicologoId }).from(seguimientos).where(eq(seguimientos.seguidorId, yo.id)).all().map((s) => s.id) : [],
+    );
+    return (id: string) => ({ seguidores: totales.get(id) ?? 0, siguiendo: mios.has(id), puedoSeguir: !!yo && yo.rol !== "admin" && yo.id !== id });
+  }
+
   // ---------- Directorio público (RF-31): solo VERIFICADO ----------
   r.get("/psicologos", (req, res) => {
     const ciudad = typeof req.query.ciudad === "string" ? sinTildes(req.query.ciudad) : "";
-    const lista: PsicologoPublico[] = ctx.bd
+    const filas = ctx.bd
       .select(seleccionPublica)
       .from(perfilesPsicologo)
       .innerJoin(usuarios, eq(usuarios.id, perfilesPsicologo.usuarioId))
       .where(eq(perfilesPsicologo.estado, "VERIFICADO"))
       .orderBy(asc(perfilesPsicologo.nombre))
       .all()
-      .filter((p) => !ciudad || sinTildes(p.ciudad).includes(ciudad))
-      .map(({ usuarioId: _u, estado: _e, creadoEn: _c, ...p }) => ({ ...p, esEjemplo: esEjemplo(p.tarjetaProfesional) }));
+      .filter((p) => !ciudad || sinTildes(p.ciudad).includes(ciudad));
+    const seg = datosSeguimiento(res, filas.map((f) => f.usuarioId));
+    const lista: PsicologoDirectorio[] = filas.map(({ usuarioId, estado: _e, creadoEn: _c, ...p }) => ({
+      ...p,
+      esEjemplo: esEjemplo(p.tarjetaProfesional),
+      ...seg(usuarioId),
+    }));
     res.json(lista);
+  });
+
+  // ---------- Perfil público (D-64): solo VERIFICADO ----------
+  r.get("/psicologos/:alias", (req, res) => {
+    const fila = ctx.bd
+      .select({ ...seleccionPublica, presentacion: perfilesPsicologo.presentacion, aniosExperiencia: perfilesPsicologo.aniosExperiencia })
+      .from(perfilesPsicologo)
+      .innerJoin(usuarios, eq(usuarios.id, perfilesPsicologo.usuarioId))
+      .where(and(eq(usuarios.aliasClave, claveAlias(String(req.params.alias))), eq(perfilesPsicologo.estado, "VERIFICADO")))
+      .get();
+    if (!fila) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos a ese psicólogo verificado.");
+    const ahora = ctx.ahora().getTime();
+    const charlas = ctx.bd
+      .select({ id: eventos.id, titulo: eventos.titulo, iniciaEn: eventos.iniciaEn, duracionMin: eventos.duracionMin, patrocinador: eventos.patrocinador })
+      .from(eventos)
+      .where(and(eq(eventos.ponentePsicologoId, fila.usuarioId), eq(eventos.estado, "PUBLICADO")))
+      .orderBy(desc(eventos.iniciaEn))
+      .all();
+    const termino = (c: CharlaResumen) => new Date(c.iniciaEn).getTime() + c.duracionMin * 60_000 <= ahora;
+    const { usuarioId: _u, estado: _e, creadoEn: _c, ...p } = fila;
+    const perfil: PerfilPsicologo = {
+      ...p,
+      esEjemplo: esEjemplo(p.tarjetaProfesional),
+      ...datosSeguimiento(res, [fila.usuarioId])(fila.usuarioId),
+      charlasProximas: charlas.filter((c) => !termino(c)).reverse(),
+      charlasPasadas: charlas.filter(termino),
+    };
+    res.json(perfil);
+  });
+
+  // ---------- El psicólogo edita su presentación (D-64) ----------
+  r.get("/yo/perfil-psicologo", exigirRol("psicologo"), (_req, res) => {
+    const yo = usuarioDe(res)!;
+    const p = ctx.bd
+      .select({ presentacion: perfilesPsicologo.presentacion, aniosExperiencia: perfilesPsicologo.aniosExperiencia })
+      .from(perfilesPsicologo)
+      .where(eq(perfilesPsicologo.usuarioId, yo.id))
+      .get();
+    const datos: DatosPerfilPsicologo = { presentacion: p?.presentacion ?? "", aniosExperiencia: p?.aniosExperiencia ?? null };
+    res.json(datos);
+  });
+
+  r.put("/yo/perfil-psicologo", exigirRol("psicologo"), (req, res) => {
+    const yo = usuarioDe(res)!;
+    const datos = EsquemaPerfilPsicologo.parse(req.body);
+    // Es texto público: sin insultos ni datos de terceros (el contacto profesional ya tiene su campo).
+    if (datos.presentacion && evaluarLocal(datos.presentacion).dano.length > 0) {
+      throw new ErrorApi(422, "PRESENTACION_NO_VALIDA", "Revisa tu presentación: tiene palabras que pueden herir a alguien.");
+    }
+    if (datos.presentacion && detectarDatos(datos.presentacion).length > 0) {
+      throw new ErrorApi(422, "PRESENTACION_NO_VALIDA", "Deja los datos de contacto en el campo «Contacto»; la presentación no debe llevarlos.");
+    }
+    ctx.bd
+      .update(perfilesPsicologo)
+      .set({ presentacion: datos.presentacion || null, aniosExperiencia: datos.aniosExperiencia })
+      .where(eq(perfilesPsicologo.usuarioId, yo.id))
+      .run();
+    res.json(datos);
   });
 
   // ---------- Solicitud (RF-29): queda PENDIENTE ----------

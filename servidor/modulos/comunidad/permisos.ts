@@ -22,9 +22,14 @@ export function esPsicologoVerificado(ctx: Contexto, usuarioId: string): boolean
   return perfil?.estado === "VERIFICADO";
 }
 
-/** Responder y reaccionar: usuarios y psicólogos verificados (SRS §3). */
+/** Responder y reaccionar: usuarios, psicólogos verificados y el admin (SRS §3, D-72). */
 export function puedeParticipar(ctx: Contexto, u: UsuarioSesion): boolean {
-  return u.rol === "usuario" || (u.rol === "psicologo" && esPsicologoVerificado(ctx, u.id));
+  return u.rol === "usuario" || u.rol === "admin" || (u.rol === "psicologo" && esPsicologoVerificado(ctx, u.id));
+}
+
+/** RN-08 (D-72): quién puede responder en una historia sensible. */
+export function respondeSensibles(ctx: Contexto, u: UsuarioSesion): boolean {
+  return u.rol === "admin" || (u.rol === "psicologo" && esPsicologoVerificado(ctx, u.id));
 }
 
 /** Moderar una publicación: admin, o moderador de su foro que no sea su autor (RN-13). */

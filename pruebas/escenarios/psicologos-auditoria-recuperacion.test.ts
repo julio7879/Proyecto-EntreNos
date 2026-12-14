@@ -74,6 +74,10 @@ describe("Psicólogos verificados (RF-29 a RF-32, RN-11, RN-12)", () => {
         especialidad: "Duelo y ansiedad",
         contacto: "consultorio@ejemplo.invalid",
         esEjemplo: false,
+        // D-69: solo el total; un visitante sin sesión no sigue ni puede seguir.
+        seguidores: 0,
+        siguiendo: false,
+        puedoSeguir: false,
       },
     ]);
     const evento = e.ctx.bd.select().from(eventosAuditoria).all().find((x) => x.tipo === "psicólogo aprobado")!;

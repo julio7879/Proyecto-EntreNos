@@ -13,8 +13,18 @@ describe("Batería de inyección de código (RNF-03)", () => {
       const r = await cuentas[i % 3]!.post("/api/publicaciones").send({ foroId, texto: c.texto });
       expect([201, 200], c.id).toContain(r.status);
     }
-    const foro = await cuentas[0]!.get("/api/foros/nunca-he-contado");
-    const guardados = new Set(foro.body.historias.map((h: { contenido: string }) => h.contenido));
+    // El foro llega de 10 en 10 (D-67): se recorren todas las páginas.
+    const historias: { id: string; contenido: string; creadoEn: string }[] = [];
+    let url = "/api/foros/nunca-he-contado";
+    for (let i = 0; i < 5; i++) {
+      const pagina = await cuentas[0]!.get(url);
+      historias.push(...pagina.body.historias);
+      if (!pagina.body.hayMas) break;
+      const ultima = historias.at(-1)!;
+      url = `/api/foros/nunca-he-contado?antesDe=${encodeURIComponent(ultima.creadoEn)}&antesId=${ultima.id}`;
+    }
+    const foro = { body: { historias } };
+    const guardados = new Set(historias.map((h) => h.contenido));
     const publicadas = bateria.filter((c) => guardados.has(c.texto));
     // Todo lo que se publicó se devuelve idéntico (sin escapar ni alterar)
     expect(publicadas.length).toBeGreaterThanOrEqual(18);

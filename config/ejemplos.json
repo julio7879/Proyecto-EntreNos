@@ -24,7 +24,9 @@
       "ciudad": "Bogotá",
       "especialidad": "Psicología clínica, duelo y ansiedad",
       "contacto": "Perfil de ejemplo: sin contacto real",
-      "estado": "VERIFICADO"
+      "estado": "VERIFICADO",
+      "presentacion": "Acompaño a personas que atraviesan duelos, ansiedad y momentos de mucha incertidumbre. Creo en escuchar sin juzgar y en ir al ritmo de cada quien. En EntreNos comparto orientación general y charlas abiertas. (Perfil de ejemplo)",
+      "aniosExperiencia": 12
     },
     {
       "alias": "PsiAndresEjemplo",
@@ -33,7 +35,9 @@
       "ciudad": "Cúcuta",
       "especialidad": "Adicciones y acompañamiento familiar",
       "contacto": "Perfil de ejemplo: sin contacto real",
-      "estado": "VERIFICADO"
+      "estado": "VERIFICADO",
+      "presentacion": "Trabajo con personas que quieren dejar una adicción y con sus familias. Me interesa que quienes acompañan también se cuiden. (Perfil de ejemplo)",
+      "aniosExperiencia": 8
     },
     {
       "alias": "PsiPendienteEjemplo",
@@ -221,6 +225,16 @@
       "categoria": "prevencion-suicidio",
       "diasDesdeHoy": 12,
       "hora": 17,
+      "duracionMin": 60,
+      "patrocinador": "Fundación Ejemplo (patrocinador ficticio)",
+      "ponente": "PsiMartaEjemplo"
+    },
+    {
+      "titulo": "Cuidar el sueño cuando la mente no para",
+      "descripcion": "Charla abierta sobre hábitos sencillos para descansar mejor en épocas de estrés y sobre cuándo vale la pena pedir ayuda profesional.",
+      "categoria": "depresion",
+      "diasDesdeHoy": -12,
+      "hora": 18,
       "duracionMin": 60,
       "patrocinador": "Fundación Ejemplo (patrocinador ficticio)",
       "ponente": "PsiMartaEjemplo"

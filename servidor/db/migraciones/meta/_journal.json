@@ -15,6 +15,20 @@
       "when": 1796961899251,
       "tag": "0001_auditoria_solo_agregar",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797021642772,
+      "tag": "0002_perfil_y_respuestas",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797033112282,
+      "tag": "0003_seguir_y_notificaciones",
+      "breakpoints": true
     }
   ]
 }
