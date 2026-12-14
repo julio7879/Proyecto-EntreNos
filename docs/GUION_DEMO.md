@@ -32,3 +32,20 @@
 - **No hay red o Render no responde:** hacer la demo en local (D-23).
 - **Claude tarda o falla:** seguir adelante; el respaldo local decide y la escena 5 lo convierte en una ventaja.
 - **Se pierde la sesión:** el alias y la contraseña de las cuentas de demo están en la hoja de preparación del equipo (nunca en el repositorio).
+
+---
+
+## Fase 2 (v1.1): bloque adicional de 10 minutos
+
+Va después de la escena 9 y antes del cierre. Preparación: la cuenta A con progreso en los juegos, la casilla de rankings activada y una carta ya escrita; la cuenta B (14–17) creada; una cuenta de psicóloga verificada con foto.
+
+| Minuto | Escena | Qué se hace | Qué debe verse | Respaldo |
+| :--- | :--- | :--- | :--- | :--- |
+| 0–1 | **11. Fotos profesionales** | «Psicólogos» → perfil de la psicóloga → «Reportar foto» (explicar el umbral) | Solo los psicólogos tienen foto; las personas anónimas nunca suben imágenes | G-30 a G-32 |
+| 1–2 | **12. Historia con ilustración** | En «Pequeños logros», escribir y elegir «Vela» en «Añadir una ilustración» | La historia publicada con su dibujo; ninguna foto personal | G-33 |
+| 2–4 | **13. Herramientas de calma** | «Calma» → Ponle nombre (Enojo → Frustración → «Anotarlo en mi diario») → «Mi diario» → Frasco con «no tengo nada que agradecer, quiero desaparecer» | La nota llega prellenada al diario; en el Frasco, el panel de ayuda aparece primero | G-34, G-37 |
+| 4–7 | **14. Juegos** | «Juegos» → Luciérnaga (atrapar una luz dorada: la nube se reencuadra) → Pesca (soltar una preocupación) → Memoria (un nivel) → Mi refugio (respirar y construir) | Pensamientos amables y reencuadres en pantalla; el ranking semanal con la casilla voluntaria | G-42 a G-44 |
+| 7–9 | **15. Cartas a un desconocido** | Con A: escribir «Búscame en insta como luna» → luego una carta amable. Con B (14–17): «Necesito una carta» | La invitación a contacto se bloquea; B recibe «Hoy no hay cartas para ti», porque A es adulta | G-39 |
+| 9–10 | **16. Una sola respuesta** | Con una tercera cuenta adulta: recibir la carta de A, dar 💚 y responder; intentar responder otra vez. Con A: ver la respuesta y la campana | La segunda respuesta no se puede; A ve «Alguien respondió tu carta», sin alias | G-40 |
+
+**Si algo falla:** las escenas 14 a 16 se pueden mostrar con las pruebas `juegos.test.ts` y `cartas-desconocido.test.ts`.
