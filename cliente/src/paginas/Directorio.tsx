@@ -148,9 +148,11 @@ export function Directorio() {
         <aside className="directorio-lateral" aria-labelledby="titulo-directorio">
           <div className="mapa-tarjeta">
             <img
-              src="/imagenes/directorio-mapa.jpg"
+              src="/imagenes/directorio-mapa.webp"
               alt="Mapa estilizado de red de psicólogos verificados"
               className="mapa-tarjeta__imagen"
+              loading="lazy"
+              decoding="async"
             />
             <div className="mapa-tarjeta__pie">
               <strong>Red de acompañamiento verificado</strong>

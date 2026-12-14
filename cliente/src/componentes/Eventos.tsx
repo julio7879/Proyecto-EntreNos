@@ -26,9 +26,9 @@ export const horaEvento = (iso: string) => new Date(iso).toLocaleTimeString("es-
 export function portadaDeEvento(categoria?: string | null, titulo = ""): string {
   const texto = `${categoria ?? ""} ${titulo}`.toLowerCase();
   if (texto.includes("ansiedad") || texto.includes("sueño") || texto.includes("depres") || texto.includes("duelo") || texto.includes("prevenc")) {
-    return "/imagenes/charla-calma.jpg";
+    return "/imagenes/charla-calma.webp";
   }
-  return "/imagenes/charla-comunidad.jpg";
+  return "/imagenes/charla-comunidad.webp";
 }
 
 function insigniaFecha(iso: string) {
@@ -49,7 +49,7 @@ export function TarjetaEvento({ e }: { e: EventoPublico }) {
     <li className="tarjeta-evento">
       <Link to={`/eventos/${e.id}`} className="tarjeta-evento__enlace tarjeta-evento__enlace--editorial">
         <div className="tarjeta-evento__portada">
-          <img src={e.portadaUrl ?? portadaDeEvento(e.categoria, e.titulo)} alt="" aria-hidden="true" className="tarjeta-evento__imagen" />
+          <img src={e.portadaUrl ?? portadaDeEvento(e.categoria, e.titulo)} alt="" aria-hidden="true" className="tarjeta-evento__imagen" loading="lazy" decoding="async" />
           <span className="fecha-insignia fecha-insignia--flotante" aria-hidden="true">
             <strong>{dia}</strong>
             <span>{mes}</span>
