@@ -469,3 +469,39 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 
 **Siguiente:** J13, Luciérnaga.
 - Nada se subió a GitHub (D-53).
+
+---
+
+## J13 — Luciérnaga · 2026-12-14 (fase 2, D-84)
+
+**Hecho, en `develop`:**
+- **Reglas compartidas (RF-61):** 20 niveles, luces y nubes por nivel, puntos y bonos en `servidor/compartido/juegos.ts`, así el máximo por partida (106.200) siempre cuadra con el juego. Esquema estricto del estado: destellos, mejoras con tope, colores y logros.
+- **Motor puro** (`luciernaga/motor.ts`), sin dibujo ni reloj:
+  - Tablero de 24 × 16 que da la vuelta por los bordes.
+  - Las luces suman y alargan la estela; las nubes derivan despacio.
+  - Chocar con una nube o con la propia estela cuesta un brillo, acorta la estela a la mitad y da 2 s de invulnerabilidad.
+  - Cada 5 luces aparece una luz dorada que transforma la nube más cercana en su reencuadre.
+  - Cada nivel es más rápido.
+- **Psicología en la mecánica:** 18 pensamientos automáticos negativos con su reencuadre (terapia cognitiva) y 20 luces con pensamientos amables. Las nubes muestran su pensamiento cuando la casilla es grande. Al terminar aparece una pregunta de reflexión.
+- **Progreso y recompensas (D-86):**
+  - Destellos (puntaje/10, +200 al completar los 20 niveles).
+  - 4 mejoras: brillo extra, imán, vuelo en calma y escudo de inicio.
+  - 6 colores (aurora cambia de tono) y 8 logros privados.
+  - Puntos de partida en los niveles 6, 11 y 16.
+  - Ranking semanal voluntario.
+- **Controles:** flechas o WASD, deslizar el dedo, cruceta táctil (oculta con mouse en pantallas anchas) y pausa con P, Escape o espacio. Si la pestaña se oculta, se pausa sola. Con «reducir movimiento» no hay brillos ni partículas.
+
+**Verificación:** 340 pruebas en verde: 3 de servidor (estado, topes, máximo exacto) y 4 del motor (60 partidas simuladas por un bot sin superar el máximo ni las nubes del nivel, subida de nivel, golpe con la propia estela, fin sin brillos). `typecheck` y `build` sin errores. En el navegador: partida completa hasta la pantalla final (récord, destellos, logro «Primera chispa», reflexión), compra de «Brillo extra» y del color lavanda, y pausa. axe-core: 0 infracciones en el menú, la partida y la pausa a 1280 px, y en el menú y la partida a 375 px sin desborde.
+
+**Corregido al verificar:**
+- El tablero no cabía en la pantalla; ahora la casilla también se ajusta a la altura.
+- «Te quedan 1 brillos».
+- Dos frases usaban «error», palabra que RNF-11 no permite («tropiezo» en su lugar).
+- La simulación de 200 partidas excedía el tiempo con la suite completa; ahora son 60.
+
+**Nota del entorno:** con el panel del navegador oculto, `requestAnimationFrame` baja a 2 cuadros por segundo. Para probar a velocidad real se sustituyó por un temporizador solo en la pestaña de prueba, sin cambiar el código.
+
+**Horas:** estimadas 8. No se midieron horas reales. Colchón intacto (4 h, en J17).
+
+**Siguiente:** J14, Pesca en calma.
+- Nada se subió a GitHub (D-53).

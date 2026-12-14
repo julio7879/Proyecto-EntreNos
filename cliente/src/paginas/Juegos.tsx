@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { rutaIlustracion, type IdIlustracion } from "../../../servidor/compartido/ilustraciones.ts";
 import { MemoriaNiveles } from "../componentes/juegos/MemoriaNiveles.tsx";
+import { Luciernaga } from "../componentes/juegos/luciernaga/Luciernaga.tsx";
 import { useSesion } from "../sesion.tsx";
 import { HERRAMIENTAS } from "./Calma.tsx";
 
@@ -29,10 +30,10 @@ const JUEGOS: Juego[] = [
   {
     slug: "luciernaga",
     nombre: "Luciérnaga",
-    resumen: "Guía una luciérnaga que crece atrapando luces y esquivando nubes grises.",
+    resumen: "20 niveles cada vez más rápidos: crece atrapando luces, esquiva nubes grises y mejora tu luciérnaga.",
     idea: "Atrapa pensamientos amables y esquiva los que te frenan.",
     ilustracion: "cielo-estrellado",
-    Componente: null,
+    Componente: Luciernaga,
   },
   {
     slug: "pesca",

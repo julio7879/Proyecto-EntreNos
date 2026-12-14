@@ -1,0 +1,53 @@
+// Pensamientos de Luciérnaga (D-84, RF-61). Las nubes son pensamientos automáticos negativos;
+// la luz dorada los reencuadra, como en la terapia cognitiva: no se niegan, se dicen de otra forma.
+
+export const NUBES: { pensamiento: string; reencuadre: string }[] = [
+  { pensamiento: "Nunca lo logro", reencuadre: "Todavía estoy aprendiendo" },
+  { pensamiento: "Soy un desastre", reencuadre: "Tuve un mal día; no soy un mal día" },
+  { pensamiento: "Nadie me entiende", reencuadre: "Puedo buscar a quien me escuche" },
+  { pensamiento: "Todo me sale mal", reencuadre: "Algunas cosas me salen bien, aunque hoy no las vea" },
+  { pensamiento: "No valgo nada", reencuadre: "Mi valor no depende de un tropiezo" },
+  { pensamiento: "Es demasiado para mí", reencuadre: "Puedo ir paso a paso" },
+  { pensamiento: "Debería poder con todo", reencuadre: "Pedir ayuda también es valentía" },
+  { pensamiento: "Siempre lo arruino", reencuadre: "Me equivoqué, y puedo reparar" },
+  { pensamiento: "No sirvo para esto", reencuadre: "Aún no lo domino, y está bien" },
+  { pensamiento: "Nadie está para mí", reencuadre: "Hay personas que quieren acompañarme" },
+  { pensamiento: "Ya es tarde para cambiar", reencuadre: "Cada día trae una oportunidad nueva" },
+  { pensamiento: "Tiene que ser perfecto", reencuadre: "Hacerlo bien es suficiente" },
+  { pensamiento: "Me van a juzgar", reencuadre: "No controlo lo que piensan; sí cómo me trato" },
+  { pensamiento: "No debería sentirme así", reencuadre: "Lo que siento es válido" },
+  { pensamiento: "Nada va a mejorar", reencuadre: "Las cosas cambian, aunque sea poco a poco" },
+  { pensamiento: "Todo es mi culpa", reencuadre: "Hice lo que pude con lo que sabía" },
+  { pensamiento: "No merezco descansar", reencuadre: "Descansar también es avanzar" },
+  { pensamiento: "Soy una carga", reencuadre: "Quienes me quieren eligen estar" },
+];
+
+export const LUCES: string[] = [
+  "Hice lo que pude",
+  "Hoy di un paso",
+  "Respiro y sigo",
+  "Merezco cariño",
+  "Puedo pedir ayuda",
+  "Estoy aprendiendo",
+  "Un día a la vez",
+  "Soy suficiente",
+  "Esto también pasará",
+  "Me trato con calma",
+  "Mi esfuerzo cuenta",
+  "Puedo empezar de nuevo",
+  "No estoy sola, no estoy solo",
+  "Me permito sentir",
+  "Celebro lo pequeño",
+  "Tengo fortalezas",
+  "Mi ritmo está bien",
+  "Hoy elijo cuidarme",
+  "Soy más que mis tropiezos",
+  "Hay luz, aunque sea poca",
+];
+
+export const REFLEXIONES: string[] = [
+  "¿Qué nube te pesa más hoy? ¿Cómo la dirías con más cariño?",
+  "¿Cuál de las luces que atrapaste te gustaría recordar esta semana?",
+  "Si un amigo pensara una de esas nubes, ¿qué le dirías?",
+  "¿Qué pensamiento amable te dirías ahora mismo?",
+];
