@@ -78,6 +78,8 @@ describe("Psicólogos verificados (RF-29 a RF-32, RN-11, RN-12)", () => {
         seguidores: 0,
         siguiendo: false,
         puedoSeguir: false,
+        // D-74: sin foto, el directorio muestra la inicial.
+        fotoUrl: null,
       },
     ]);
     const evento = e.ctx.bd.select().from(eventosAuditoria).all().find((x) => x.tipo === "psicólogo aprobado")!;

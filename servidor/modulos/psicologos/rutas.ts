@@ -21,6 +21,7 @@ import { exigirRol, usuarioDe } from "../../middleware/sesion.ts";
 import { detectarDatos } from "../filtro/datos.ts";
 import { evaluarLocal } from "../filtro/reglasLocales.ts";
 import { seguidoresDe } from "../notificaciones/avisar.ts";
+import { imagenesVisibles } from "../imagenes/rutas.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { claveAlias, problemaDeAlias } from "../identidad/alias.ts";
 import { crearSesion, NOMBRE_COOKIE } from "../identidad/sesiones.ts";
@@ -66,11 +67,14 @@ export function rutasPsicologos(ctx: Contexto) {
       .orderBy(asc(perfilesPsicologo.nombre))
       .all()
       .filter((p) => !ciudad || sinTildes(p.ciudad).includes(ciudad));
-    const seg = datosSeguimiento(res, filas.map((f) => f.usuarioId));
+    const ids = filas.map((f) => f.usuarioId);
+    const seg = datosSeguimiento(res, ids);
+    const fotos = imagenesVisibles(ctx, "foto_psicologo", ids);
     const lista: PsicologoDirectorio[] = filas.map(({ usuarioId, estado: _e, creadoEn: _c, ...p }) => ({
       ...p,
       esEjemplo: esEjemplo(p.tarjetaProfesional),
       ...seg(usuarioId),
+      fotoUrl: fotos.get(usuarioId) ?? null,
     }));
     res.json(lista);
   });
@@ -97,6 +101,7 @@ export function rutasPsicologos(ctx: Contexto) {
       ...p,
       esEjemplo: esEjemplo(p.tarjetaProfesional),
       ...datosSeguimiento(res, [fila.usuarioId])(fila.usuarioId),
+      fotoUrl: imagenesVisibles(ctx, "foto_psicologo", [fila.usuarioId]).get(fila.usuarioId) ?? null,
       charlasProximas: charlas.filter((c) => !termino(c)).reverse(),
       charlasPasadas: charlas.filter(termino),
     };

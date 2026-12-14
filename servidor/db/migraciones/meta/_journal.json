@@ -29,6 +29,13 @@
       "when": 1797033112282,
       "tag": "0003_seguir_y_notificaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797261439648,
+      "tag": "0004_imagenes",
+      "breakpoints": true
     }
   ]
 }

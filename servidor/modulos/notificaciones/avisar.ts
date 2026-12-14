@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { and, count, eq, gte, inArray, lte } from "drizzle-orm";
 import type { Contexto } from "../../contexto.ts";
-import { eventos, foros, inscripcionesEvento, notificaciones, perfilesPsicologo, publicaciones, seguimientos } from "../../db/esquema.ts";
+import { eventos, foros, imagenes, inscripcionesEvento, notificaciones, perfilesPsicologo, publicaciones, seguimientos } from "../../db/esquema.ts";
 import type { TipoNotificacion } from "../../compartido/esquemas.ts";
 
 type Aviso = { usuarioId: string; tipo: TipoNotificacion; texto: string; enlace: string; clave?: string };
@@ -107,6 +107,26 @@ export function crearRecordatorios(ctx: Contexto, usuarioId: string) {
     const texto = yaEmpezo ? `La charla «${e.titulo}» ya empezó.` : `Recordatorio: «${e.titulo}» es el ${fechaColombia(e.iniciaEn)}.`;
     insertar(ctx, { usuarioId, tipo: "recordatorio_charla", texto, enlace: `/eventos/${e.id}`, clave });
   }
+}
+
+/** D-75: la foto o portada de alguien quedó oculta; puede cambiarla cuando quiera. */
+export function avisarImagenOculta(ctx: Contexto, img: Pick<typeof imagenes.$inferSelect, "duenoId" | "uso" | "objetoId">) {
+  if (img.uso === "foto_psicologo") {
+    insertar(ctx, {
+      usuarioId: img.duenoId,
+      tipo: "imagen_oculta",
+      texto: "Tu foto de perfil quedó oculta tras revisión o reportes. Puedes cambiarla desde «Mi cuenta».",
+      enlace: "/cuenta",
+    });
+    return;
+  }
+  const ev = ctx.bd.select({ titulo: eventos.titulo }).from(eventos).where(eq(eventos.id, img.objetoId)).get();
+  insertar(ctx, {
+    usuarioId: img.duenoId,
+    tipo: "imagen_oculta",
+    texto: `La portada de «${ev?.titulo ?? "tu charla"}» quedó oculta tras revisión o reportes. Puedes cambiarla desde la charla.`,
+    enlace: `/eventos/${img.objetoId}`,
+  });
 }
 
 /** Total de seguidores de varios psicólogos (D-69: solo el número). */

@@ -12,6 +12,7 @@ const ICONOS: Record<Notificaciones["lista"][number]["tipo"], NombreIcono> = {
   recordatorio_charla: "pendiente",
   comentario: "comentar",
   gestos: "check",
+  imagen_oculta: "oculto",
 };
 
 export function Campana() {

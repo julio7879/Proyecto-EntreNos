@@ -2,7 +2,7 @@
 // Regla de oro (RN-01, RNF-01): ninguna columna guarda datos personales de un usuario anónimo.
 // Fechas en texto ISO 8601 UTC; identificadores UUID v4.
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const ahora = sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
 
@@ -207,7 +207,7 @@ export const notificaciones = sqliteTable(
   {
     id: text("id").primaryKey(),
     usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
-    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos"] }).notNull(),
+    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos", "imagen_oculta"] }).notNull(),
     // Agrupa o evita repetir avisos: «gestos:<publicación>», «charla:<evento>», «recordatorio:<evento>».
     clave: text("clave"),
     texto: text("texto").notNull(),
@@ -217,4 +217,37 @@ export const notificaciones = sqliteTable(
     creadoEn: text("creado_en").notNull().default(ahora),
   },
   (t) => [index("notificaciones_usuario_fecha").on(t.usuarioId, t.creadoEn), index("notificaciones_usuario_clave").on(t.usuarioId, t.clave)],
+);
+
+// D-74, D-75 y RN-21: solo fotos de psicólogos y portadas de eventos. Se guardan ya recodificadas
+// a WebP, sin metadatos (ubicación, dispositivo, fecha). Una imagen por uso y objeto.
+export const imagenes = sqliteTable(
+  "imagenes",
+  {
+    id: text("id").primaryKey(),
+    duenoId: text("dueno_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    uso: text("uso", { enum: ["foto_psicologo", "portada_evento"] }).notNull(),
+    // usuarioId del psicólogo o id del evento.
+    objetoId: text("objeto_id").notNull(),
+    datos: blob("datos", { mode: "buffer" }).notNull(),
+    ancho: integer("ancho").notNull(),
+    alto: integer("alto").notNull(),
+    estado: text("estado", { enum: ["visible", "oculta_provisional", "oculta"] }).notNull().default("visible"),
+    motivoEstado: text("motivo_estado"),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [uniqueIndex("imagenes_uso_objeto").on(t.uso, t.objetoId)],
+);
+
+export const reportesImagen = sqliteTable(
+  "reportes_imagen",
+  {
+    id: text("id").primaryKey(),
+    imagenId: text("imagen_id").notNull().references(() => imagenes.id, { onDelete: "cascade" }),
+    reportanteId: text("reportante_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    motivo: text("motivo").notNull(),
+    creadoEn: text("creado_en").notNull().default(ahora),
+    resuelto: integer("resuelto", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [uniqueIndex("reportes_imagen_uno_por_cuenta").on(t.imagenId, t.reportanteId)],
 );

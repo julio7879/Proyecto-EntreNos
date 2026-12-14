@@ -222,7 +222,13 @@ export type DatosPerfilPsicologo = z.infer<typeof EsquemaPerfilPsicologo>;
 export type CharlaResumen = { id: string; titulo: string; iniciaEn: string; duracionMin: number; patrocinador: string };
 
 /** D-68 y D-69: en el directorio y el perfil se ve solo el total de seguidores. */
-export type PsicologoDirectorio = PsicologoPublico & { seguidores: number; siguiendo: boolean; puedoSeguir: boolean };
+export type PsicologoDirectorio = PsicologoPublico & {
+  seguidores: number;
+  siguiendo: boolean;
+  puedoSeguir: boolean;
+  /** D-74: foto de perfil visible, o null para mostrar la inicial. */
+  fotoUrl: string | null;
+};
 
 export type PerfilPsicologo = PsicologoDirectorio & {
   presentacion: string | null;
@@ -293,9 +299,13 @@ export type EventoPublico = {
   esEjemplo: boolean;
   apuntados: number;
   meApunte: boolean;
+  /** D-74: portada visible, o null para la portada por defecto. */
+  portadaUrl: string | null;
+  /** Admin o ponente verificado: puede subir, cambiar o quitar la portada. */
+  puedoEditarPortada: boolean;
 };
 
-export type EventoPendiente = Omit<EventoPublico, "apuntados" | "meApunte"> & { propuestoPor: string };
+export type EventoPendiente = Omit<EventoPublico, "apuntados" | "meApunte" | "portadaUrl" | "puedoEditarPortada"> & { propuestoPor: string };
 
 // ---------- Novedades (RF-45) ----------
 export type Novedad = {
@@ -316,6 +326,24 @@ export const EsquemaEliminarCuenta = z.object({ contrasena: z.string().min(1).ma
 export type EstadoSeguimiento = { siguiendo: boolean; seguidores: number };
 export type PsicologoSeguido = { alias: string; nombre: string; especialidad: string; ciudad: string };
 
-export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos";
+export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta";
 export type NotificacionPublica = { id: string; tipo: TipoNotificacion; texto: string; enlace: string; leida: boolean; creadoEn: string };
 export type Notificaciones = { lista: NotificacionPublica[]; sinLeer: number };
+
+// ---------- Imágenes (D-74, D-75, RN-21) ----------
+export const IMAGEN_MAX_BYTES = 2 * 1024 * 1024;
+export const TIPOS_IMAGEN = ["image/jpeg", "image/png", "image/webp"] as const;
+export type UsoImagen = "foto_psicologo" | "portada_evento";
+export type EstadoImagen = "visible" | "oculta_provisional" | "oculta";
+export type ImagenSubida = { url: string; ancho: number; alto: number };
+export type ImagenReportada = {
+  id: string;
+  url: string;
+  uso: UsoImagen;
+  /** Nombre del psicólogo o título del evento. */
+  de: string;
+  estado: EstadoImagen;
+  reportes: number;
+  motivos: Partial<Record<MotivoReporte, number>>;
+  creadoEn: string;
+};

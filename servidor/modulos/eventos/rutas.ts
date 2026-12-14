@@ -12,15 +12,19 @@ import { registrarEvento } from "../auditoria/registrar.ts";
 import { esPsicologoVerificado } from "../comunidad/permisos.ts";
 import { detectarDatos } from "../filtro/datos.ts";
 import { avisarCharlaNueva } from "../notificaciones/avisar.ts";
+import { imagenesVisibles, puedeEditarPortada } from "../imagenes/rutas.ts";
+import type { UsuarioSesion } from "../identidad/sesiones.ts";
 
 type FilaEvento = typeof eventos.$inferSelect;
 
 export function rutasEventos(ctx: Contexto) {
   const r = Router();
 
-  function aPublico(filas: FilaEvento[], yoId: string): EventoPublico[] {
+  function aPublico(filas: FilaEvento[], yo: Pick<UsuarioSesion, "id" | "rol">): EventoPublico[] {
     if (filas.length === 0) return [];
+    const yoId = yo.id;
     const ids = filas.map((f) => f.id);
+    const portadas = imagenesVisibles(ctx, "portada_evento", ids);
     const totales = new Map(
       ctx.bd
         .select({ id: inscripcionesEvento.eventoId, n: count() })
@@ -61,6 +65,8 @@ export function rutasEventos(ctx: Contexto) {
         esEjemplo: f.esEjemplo,
         apuntados: totales.get(f.id) ?? 0,
         meApunte: mias.has(f.id),
+        portadaUrl: portadas.get(f.id) ?? null,
+        puedoEditarPortada: !!yoId && puedeEditarPortada(ctx, yo, f.ponentePsicologoId),
       };
     });
   }
@@ -82,18 +88,18 @@ export function rutasEventos(ctx: Contexto) {
 
   // ---------- Calendario y detalle (RF-41, RF-42) ----------
   r.get("/eventos", exigirSesion, (_req, res) => {
-    res.json(aPublico(proximos(), usuarioDe(res)!.id));
+    res.json(aPublico(proximos(), usuarioDe(res)!));
   });
 
   r.get("/eventos/:id", exigirSesion, (req, res) => {
     const f = publicado(String(req.params.id));
     if (!f) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa charla.");
-    res.json(aPublico([f], usuarioDe(res)!.id)[0]);
+    res.json(aPublico([f], usuarioDe(res)!)[0]);
   });
 
   // ---------- «Me apunto» (RF-43): solo el total es visible ----------
   const totalYMio = (eventoId: string, yoId: string) => {
-    const [p] = aPublico([publicado(eventoId)!], yoId);
+    const [p] = aPublico([publicado(eventoId)!], { id: yoId, rol: "usuario" });
     return { apuntados: p!.apuntados, meApunte: p!.meApunte };
   };
 
@@ -119,7 +125,7 @@ export function rutasEventos(ctx: Contexto) {
 
   r.get("/yo/eventos", exigirRol("usuario"), (_req, res) => {
     const yo = usuarioDe(res)!;
-    res.json(aPublico(proximos(), yo.id).filter((e) => e.meApunte));
+    res.json(aPublico(proximos(), yo).filter((e) => e.meApunte));
   });
 
   // ---------- Publicar (admin, RF-39) o proponer (psicólogo verificado, RF-40) ----------
@@ -168,7 +174,7 @@ export function rutasEventos(ctx: Contexto) {
   // ---------- Revisión de propuestas por el admin (RF-40) ----------
   r.get("/admin/eventos/pendientes", exigirRol("admin"), (_req, res) => {
     const filas = ctx.bd.select().from(eventos).where(eq(eventos.estado, "PENDIENTE")).orderBy(asc(eventos.creadoEn)).all();
-    const lista: EventoPendiente[] = aPublico(filas, "").map(({ apuntados: _a, meApunte: _m, ...e }) => ({
+    const lista: EventoPendiente[] = aPublico(filas, { id: "", rol: "usuario" }).map(({ apuntados: _a, meApunte: _m, portadaUrl: _p, puedoEditarPortada: _pe, ...e }) => ({
       ...e,
       propuestoPor: filas.find((f) => f.id === e.id)!.propuestoPor,
     }));
