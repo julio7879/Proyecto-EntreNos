@@ -18,15 +18,13 @@ import {
   type RespuestaFrasco,
   type RespuestaGota,
 } from "../../compartido/esquemas.ts";
-import { HORA, mensajePublicar } from "../../middleware/limites.ts";
+import { analizarConCupo } from "../filtro/cupo.ts";
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { diaColombia, gotasDeHoy, lunesColombia, mesColombia, sumarGota } from "./gotas.ts";
 
 export function rutasJardin(ctx: Contexto) {
   const r = Router();
-  const limitador = ctx.limitador!;
-  const { limites } = ctx.parametros;
 
   // ---------- Gotas por check-in y ejercicios (RF-52) ----------
   r.post("/jardin/gotas", exigirSesion, (req, res) => {
@@ -128,9 +126,13 @@ export function rutasJardin(ctx: Contexto) {
     if (deHoy(yo.id) >= GRATITUDES_POR_DIA) {
       throw new ErrorApi(422, "FRASCO_LLENO", "Hoy ya guardaste tres cosas buenas. Mañana hay espacio para más.");
     }
-    limitador.consumir(`analizar:${yo.id}`, limites.analisisPorHora, HORA, mensajePublicar);
     // Es privado, pero igual se revisa: ante una crisis, la ayuda aparece primero (RN-07, D-07).
-    const resultado = await ctx.filtro.analizar(texto, { menor: yo.rangoEdad === "14_17" });
+    // Sin cupo de análisis se revisa con las reglas locales y se guarda igual.
+    const resultado = await analizarConCupo(ctx, yo, texto, { exigirCupo: false });
+    // Otra vez justo antes de guardar, sin esperas en medio: peticiones simultáneas no pasan el tope.
+    if (deHoy(yo.id) >= GRATITUDES_POR_DIA) {
+      throw new ErrorApi(422, "FRASCO_LLENO", "Hoy ya guardaste tres cosas buenas. Mañana hay espacio para más.");
+    }
     const gratitud: Gratitud = { id: randomUUID(), contenido: texto, creadoEn: ctx.ahora().toISOString() };
     ctx.bd.insert(gratitudes).values({ ...gratitud, autorId: yo.id, dia: diaColombia(ctx.ahora()) }).run();
     const crisis = resultado.clasificacion === "RIESGO_DE_CRISIS";

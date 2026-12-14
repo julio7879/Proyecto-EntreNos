@@ -1,7 +1,7 @@
 // «Mi diario» (D-80, RF-54) y Carta a mi yo del futuro (RF-55): todo es privado.
 // El mes se ve en una gráfica y en una tabla equivalente para lector de pantalla.
 import { useEffect, useId, useState } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useParams } from "react-router";
 import {
   CARTA_FUTURO_MAX,
   NOTA_DIARIO_MAX,
@@ -38,9 +38,11 @@ const moverMes = (mes: string, delta: number) => {
 function Hoy({ inicial, alGuardar }: { inicial: RegistroDiario | null; alGuardar: (r: RegistroDiario) => void }) {
   const id = useId();
   const abrirAyuda = useAbrirAyuda();
-  const [params] = useSearchParams();
+  // «Ponle nombre» pasa la nota por el estado de la navegación: nunca por la dirección, que queda en el historial.
+  const estadoNav = useLocation().state as { nota?: unknown } | null;
+  const notaSugerida = typeof estadoNav?.nota === "string" ? estadoNav.nota.slice(0, NOTA_DIARIO_MAX) : "";
   const [elegido, setElegido] = useState<Animo | null>(inicial?.animo ?? null);
-  const [nota, setNota] = useState(inicial?.nota ?? params.get("nota")?.slice(0, NOTA_DIARIO_MAX) ?? "");
+  const [nota, setNota] = useState(inicial?.nota ?? notaSugerida);
   const [mensaje, setMensaje] = useState("");
   const [guardando, setGuardando] = useState(false);
 
@@ -49,7 +51,7 @@ function Hoy({ inicial, alGuardar }: { inicial: RegistroDiario | null; alGuardar
     setGuardando(true);
     setMensaje("");
     try {
-      const r = await api<RespuestaDiario>("/diario/hoy", { metodo: "PUT", cuerpo: { animo: elegido, nota: nota.trim() || undefined } });
+      const r = await api<RespuestaDiario>("/diario/hoy", { metodo: "PUT", cuerpo: { animo: elegido, nota: nota.trim() } }); // vacía = borrar la nota; el check-in no la envía y la conserva
       alGuardar(r.registro);
       if (r.estado === "crisis") {
         abrirAyuda();
@@ -167,6 +169,42 @@ function GraficaMes({ datos }: { datos: MesDiario }) {
   );
 }
 
+/** Retirar una carta que aún no llega: se borra sin abrirla, con una confirmación antes. */
+function RetirarCarta({ id, alRetirar }: { id: string; alRetirar: () => void }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const [fallo, setFallo] = useState("");
+  if (!confirmando)
+    return (
+      <button type="button" className="boton boton--texto boton--compacto" onClick={() => setConfirmando(true)}>
+        Retirar
+      </button>
+    );
+  return (
+    <span className="acciones">
+      <span>Se borrará sin abrirse y no se puede recuperar.</span>
+      <button
+        type="button"
+        className="boton boton--secundario boton--compacto"
+        onClick={async () => {
+          setFallo("");
+          try {
+            await api(`/cartas-futuro/${encodeURIComponent(id)}`, { metodo: "DELETE" });
+            alRetirar();
+          } catch (e) {
+            setFallo(e instanceof FalloApi ? e.message : "No pudimos retirarla ahora.");
+          }
+        }}
+      >
+        Sí, retirarla
+      </button>
+      <button type="button" className="boton boton--texto boton--compacto" onClick={() => setConfirmando(false)}>
+        Cancelar
+      </button>
+      {fallo && <span role="alert">{fallo}</span>}
+    </span>
+  );
+}
+
 function CartasAlFuturo() {
   const id = useId();
   const abrirAyuda = useAbrirAyuda();
@@ -186,7 +224,7 @@ function CartasAlFuturo() {
       setTexto("");
       if (r.estado === "crisis") {
         abrirAyuda();
-        setMensaje(`La guardamos para el ${fechaLarga(r.carta.entregarEl)}. Lo que escribiste suena muy difícil; la ayuda está aquí cuando la necesites.`);
+        setMensaje(`La guardamos para el ${fechaLarga(r.carta.entregarEl)}. Parece que estás pasando por algo difícil; la ayuda está aquí cuando la necesites.`);
       } else setMensaje(`Listo. Te llegará el ${fechaLarga(r.carta.entregarEl)} a la campana.`);
       await cargar();
     } catch (e) {
@@ -226,7 +264,8 @@ function CartasAlFuturo() {
           <ul className="mini-lista">
             {pendientes.map((c) => (
               <li key={c.id}>
-                Escrita el {fechaLarga(c.escritaEl)} · llega el {fechaLarga(c.entregarEl)}
+                Escrita el {fechaLarga(c.escritaEl)} · llega el {fechaLarga(c.entregarEl)}{" "}
+                <RetirarCarta id={c.id} alRetirar={() => void cargar().then(() => setMensaje("Retiramos la carta. Ya no te llegará."))} />
               </li>
             ))}
           </ul>
@@ -249,7 +288,7 @@ function CartasAlFuturo() {
 }
 
 /** Panel de usuarios (J17): tres días seguidos difíciles merecen una mano tendida, sin alarma ni reproche. */
-function diasDificilesSeguidos(registros: RegistroDiario[], hoy: string) {
+function diasDificilesSeguidos(registros: { dia: string; animo: Animo }[], hoy: string) {
   const porDia = new Map(registros.map((r) => [r.dia, r.animo]));
   let n = 0;
   const d = new Date(`${hoy}T12:00:00Z`);
@@ -304,7 +343,7 @@ export function Diario() {
         <p className="entradilla">Un registro de cómo te sientes, día a día. Nadie más lo ve en EntreNos: ni otras personas ni quienes moderan.</p>
       </header>
 
-      {datos.mes === mesActual && diasDificilesSeguidos(datos.registros, datos.hoy) >= 3 && <CuidadoDiasDificiles />}
+      {datos.mes === mesActual && diasDificilesSeguidos(datos.recientes, datos.hoy) >= 3 && <CuidadoDiasDificiles />}
 
       {registroHoy !== undefined && (
         <Hoy

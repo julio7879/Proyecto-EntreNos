@@ -2,6 +2,7 @@
 // la luz dorada los reencuadra, como en la terapia cognitiva: no se niegan, se dicen de otra forma.
 // Panel de usuarios (J17): sin pensamientos ligados a señales de riesgo («soy una carga», «no valgo nada»,
 // «nadie está para mí»), que leídos flotando en una mala noche pueden reforzar en vez de aliviar.
+// Revisión de seguridad emocional (post J17): tampoco desesperanza ni culpa total («nada va a mejorar», «todo es mi culpa»).
 
 export const NUBES: { pensamiento: string; reencuadre: string }[] = [
   { pensamiento: "Nunca lo logro", reencuadre: "Todavía estoy aprendiendo" },
@@ -18,8 +19,8 @@ export const NUBES: { pensamiento: string; reencuadre: string }[] = [
   { pensamiento: "Tiene que ser perfecto", reencuadre: "Hacerlo bien es suficiente" },
   { pensamiento: "Me van a juzgar", reencuadre: "No controlo lo que piensan; sí cómo me trato" },
   { pensamiento: "No debería sentirme así", reencuadre: "Lo que siento es válido" },
-  { pensamiento: "Nada va a mejorar", reencuadre: "Las cosas cambian, aunque sea poco a poco" },
-  { pensamiento: "Todo es mi culpa", reencuadre: "Hice lo que pude con lo que sabía" },
+  { pensamiento: "Hoy no avancé nada", reencuadre: "Descansar y sostenerme también cuenta" },
+  { pensamiento: "Debí hacerlo distinto", reencuadre: "Hice lo que pude con lo que sabía" },
   { pensamiento: "No merezco descansar", reencuadre: "Descansar también es avanzar" },
   { pensamiento: "Debería estar más avanzado", reencuadre: "No hay un calendario correcto para la vida" },
 ];

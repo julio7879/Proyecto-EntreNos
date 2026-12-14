@@ -3,7 +3,7 @@
 // una preocupación: se reconoce y se suelta (dejar ir). Escamas, mejoras, álbum de 40 especies,
 // logros (D-86) y ranking semanal voluntario (D-85). Sin castigos (RN-24): lo que escapa, escapa.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ProgresoJuego, RespuestaPartida } from "../../../../../servidor/compartido/juegos.ts";
+import type { RespuestaPartida } from "../../../../../servidor/compartido/juegos.ts";
 import {
   ESPECIES,
   LANZAMIENTOS_POR_JORNADA,
@@ -33,6 +33,7 @@ import {
   zonaPorFuerza,
   type Captura,
 } from "./motor.ts";
+import { CargaProgreso, useCargaProgreso } from "../progreso.tsx";
 
 const INICIAL: EstadoPesca = { escamas: 0, mejoras: { cana: 0, carrete: 0, cebo: 0, paciencia: 0 }, album: {}, preocupacionesSoltadas: 0, capturasNocturnas: 0, jornadas: 0, logros: [] };
 const NOMBRE_RAREZA: Record<Rareza, string> = { comun: "Común", poco_comun: "Poco común", rara: "Rara", legendaria: "Legendaria" };
@@ -519,11 +520,8 @@ export function Pesca() {
   estadoRef.current = estado;
   const nuevasJornada = useRef<string[]>([]);
 
-  useEffect(() => {
-    api<ProgresoJuego<EstadoPesca>>("/juegos/pesca/progreso")
-      .then((p) => setEstado(p.estado ?? INICIAL))
-      .catch(() => setEstado(INICIAL));
-  }, []);
+  // Si la carga falla no se arranca vacío: guardar pisaría el progreso real.
+  const carga = useCargaProgreso<EstadoPesca>("pesca", (p) => setEstado(p.estado ?? INICIAL));
   useEffect(() => {
     if (fin) tituloFin.current?.focus();
   }, [fin]);
@@ -600,7 +598,7 @@ export function Pesca() {
     [estado, guardar],
   );
 
-  if (!estado) return <p>Cargando…</p>;
+  if (!estado) return <CargaProgreso {...carga} />;
   if (jugando) return <Jornada key={jornadaId} estado={estado} alCapturar={capturar} alTerminar={(r) => void terminar(r)} />;
 
   const comprar = (id: Mejora) => {

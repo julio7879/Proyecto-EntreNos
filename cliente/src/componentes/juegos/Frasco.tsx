@@ -27,7 +27,7 @@ export function Frasco() {
       setTexto("");
       if (r.estado === "crisis") {
         abrirAyuda();
-        setMensaje("Guardamos tu nota solo para ti. Lo que escribiste suena muy pesado: no tienes que cargarlo en soledad.");
+        setMensaje("Guardamos tu nota solo para ti. Parece que hoy cargas algo difícil, y no tienes que llevarlo en soledad.");
       } else setMensaje(r.quedanHoy === 0 ? "Tu frasco de hoy está lleno. Gracias por mirarte con cariño." : "Guardado en tu frasco.");
       await cargar();
     } catch (e) {

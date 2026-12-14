@@ -9,7 +9,6 @@ import {
   lucesParaNivel,
   type ColorLuciernaga,
   type EstadoLuciernaga,
-  type ProgresoJuego,
   type RespuestaPartida,
 } from "../../../../../servidor/compartido/juegos.ts";
 import { api } from "../../../api.ts";
@@ -17,6 +16,7 @@ import { usarMenosMovimiento } from "../movimiento.ts";
 import { RankingJuego } from "../RankingJuego.tsx";
 import { NUBES, REFLEXIONES } from "./frases.ts";
 import { COLUMNAS, FILAS, avanzar, celdasDeNube, crearPartida, girar, msPorPaso, type Direccion, type Evento, type Partida } from "./motor.ts";
+import { CargaProgreso, useCargaProgreso } from "../progreso.tsx";
 
 const INICIAL: EstadoLuciernaga = {
   destellos: 0,
@@ -106,7 +106,7 @@ function Tablero({
           setDestacado({ texto: `«${e.pensamiento}» → «${e.reencuadre}»`, tipo: "reencuadre" });
           setAnuncio(`Transformaste una nube: «${e.pensamiento}» ahora es «${e.reencuadre}».`);
         } else if (e.tipo === "golpe") {
-          setDestacado({ texto: e.brillos > 1 ? `Te quedan ${e.brillos} brillos. Respira y sigue.` : e.brillos === 1 ? "Te queda 1 brillo. Respira y sigue." : "Se apagó el último brillo.", tipo: "golpe" });
+          setDestacado({ texto: e.brillos > 1 ? `Te quedan ${e.brillos} brillos. Respira y sigue.` : e.brillos === 1 ? "Te queda 1 brillo. Respira y sigue." : "Esta ronda terminó. Tu luz sigue aquí.", tipo: "golpe" });
           setAnuncio(`Golpe. ${e.brillos === 1 ? "Queda 1 brillo" : `Quedan ${e.brillos} brillos`}.`);
         } else if (e.tipo === "nivel") {
           setDestacado({ texto: `¡Nivel ${e.nivel} completo!${e.sinGolpes ? " Sin un solo golpe." : ""}`, tipo: "nivel" });
@@ -382,11 +382,8 @@ export function Luciernaga() {
   const [mensaje, setMensaje] = useState("");
   const tituloFin = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    api<ProgresoJuego<EstadoLuciernaga>>("/juegos/luciernaga/progreso")
-      .then((p) => setEstado(p.estado ?? INICIAL))
-      .catch(() => setEstado(INICIAL));
-  }, []);
+  // Si la carga falla no se arranca vacío: guardar pisaría el progreso real.
+  const carga = useCargaProgreso<EstadoLuciernaga>("luciernaga", (p) => setEstado(p.estado ?? INICIAL));
   useEffect(() => {
     if (fin) tituloFin.current?.focus();
   }, [fin]);
@@ -438,7 +435,7 @@ export function Luciernaga() {
     [estado, guardar],
   );
 
-  if (!estado) return <p>Cargando…</p>;
+  if (!estado) return <CargaProgreso {...carga} />;
 
   if (jugando !== null) return <Tablero key={partidaId} estado={estado} nivelInicial={jugando} alTerminar={(p) => void terminar(p)} />;
 

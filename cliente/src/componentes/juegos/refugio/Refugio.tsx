@@ -3,10 +3,10 @@
 // «momento de calma» con un ejercicio breve que duplica la producción un rato. El nuevo amanecer
 // reinicia el refugio a cambio de semillas de sol. Logros privados (D-86), ranking voluntario (D-85).
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ProgresoJuego } from "../../../../../servidor/compartido/juegos.ts";
 import { CONSTRUCCIONES, NIVEL_MAX_CONSTRUCCION, REFUGIO_LOGROS, type EstadoRefugio } from "../../../../../servidor/compartido/refugio.ts";
 import { api } from "../../../api.ts";
 import { usarMenosMovimiento } from "../movimiento.ts";
+import { CargaProgreso, useCargaProgreso } from "../progreso.tsx";
 import { RankingJuego } from "../RankingJuego.tsx";
 import {
   BONO_POR_SEMILLA,
@@ -186,19 +186,16 @@ export function Refugio() {
   }, []);
 
   // Al abrir: cargar y sumar lo que creció sin conexión.
-  useEffect(() => {
-    api<ProgresoJuego<EstadoRefugio>>("/juegos/refugio/progreso")
-      .then((p) => {
-        const ahora = new Date();
-        const base = p.estado ?? nuevoRefugio(ahora);
-        ultimoPuntaje.current = p.mejorMarca;
-        const fuera = sinConexion(base, ahora);
-        actualizar(sumarCalma({ ...base, ultimaVez: ahora.toISOString() }, fuera.calma));
-        if (fuera.calma >= 1)
-          setAviso(`Mientras no estabas (${fuera.segundos >= 3600 ? `${Math.floor(fuera.segundos / 3600)} h ${Math.floor((fuera.segundos % 3600) / 60)} min` : `${Math.max(1, Math.floor(fuera.segundos / 60))} min`}), tu refugio generó ${formatear(fuera.calma)} de calma.`);
-      })
-      .catch(() => actualizar(nuevoRefugio(new Date())));
-  }, [actualizar]);
+  // Si la carga falla no se arranca vacío: guardar pisaría el progreso real.
+  const carga = useCargaProgreso<EstadoRefugio>("refugio", (p) => {
+    const ahora = new Date();
+    const base = p.estado ?? nuevoRefugio(ahora);
+    ultimoPuntaje.current = p.mejorMarca;
+    const fuera = sinConexion(base, ahora);
+    actualizar(sumarCalma({ ...base, ultimaVez: ahora.toISOString() }, fuera.calma));
+    if (fuera.calma >= 1)
+      setAviso(`Mientras no estabas (${fuera.segundos >= 3600 ? `${Math.floor(fuera.segundos / 3600)} h ${Math.floor((fuera.segundos % 3600) / 60)} min` : `${Math.max(1, Math.floor(fuera.segundos / 60))} min`}), tu refugio generó ${formatear(fuera.calma)} de calma.`);
+  });
 
   // Producción continua.
   useEffect(() => {
@@ -250,7 +247,7 @@ export function Refugio() {
     return () => window.clearTimeout(t);
   }, [momento]);
 
-  if (!estado) return <p>Cargando…</p>;
+  if (!estado) return <CargaProgreso {...carga} />;
 
   const pps = produccionPorSegundo(estado) * (Date.now() < dobleHasta ? 2 : 1);
   const semillasNuevas = semillasPorAmanecer(estado.generadoCiclo);

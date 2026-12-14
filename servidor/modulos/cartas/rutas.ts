@@ -2,10 +2,10 @@
 // fuera de los foros, así que va muy cuidada: sin alias, reparto por grupo de edad, una sola respuesta,
 // filtro en todo lo que se escribe, nada de invitaciones a hablar por fuera y reporte con revisión del admin.
 import { randomUUID } from "node:crypto";
-import { and, asc, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import type { Contexto } from "../../contexto.ts";
-import { cartasDesconocido, notificaciones, reportesCarta } from "../../db/esquema.ts";
+import { cartasDesconocido, notificaciones, perfilesPsicologo, reportesCarta } from "../../db/esquema.ts";
 import { ErrorApi } from "../../errores.ts";
 import {
   CARTAS_ESCRITAS_POR_DIA,
@@ -22,10 +22,11 @@ import {
   type PermisoCartas,
   type RespuestaEnvioCarta,
 } from "../../compartido/esquemas.ts";
-import { DIA, HORA, mensajePublicar, mensajeReportes } from "../../middleware/limites.ts";
+import { DIA, mensajeReportes } from "../../middleware/limites.ts";
 import { exigirRol, exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { esPsicologoVerificado } from "../comunidad/permisos.ts";
+import { analizarConCupo } from "../filtro/cupo.ts";
 import type { UsuarioSesion } from "../identidad/sesiones.ts";
 import { diaColombia, sumarGota } from "../jardin/gotas.ts";
 
@@ -36,24 +37,51 @@ type Grupo = "menor" | "adulto" | "psicologo";
  * Se revisa sin tildes ni mayúsculas.
  */
 const INVITACION_CONTACTO = [
-  /\b(insta|instagram|ig|tiktok|snap|snapchat|discord|telegram|whatsapp|wasap|wpp|facebook|face|twitter|threads|kik|line|signal)\b/,
-  /\b(escribeme|buscame|agregame|sigueme|contactame|hablame|llamame|textea(me)?)\b/,
-  /\b(mi (numero|cel|celular|correo|usuario|user))\b/,
-  /\b(hablemos|sigamos hablando|nos escribimos|nos vemos|veamonos|conozcamonos)\b/,
+  /\b(insta|instagram|ig|tiktok|snap|snapchat|discord|telegram|whatsapp|wasap|wpp|wsp|wsap|whats|guasap|facebook|face|fb|twitter|threads|kik|line|signal|tlg|tg|dc)\b/,
+  /\b(escribeme|buscame|agregame|anademe|sigueme|contactame|hablame|llamame|textea(me)?)\b/,
+  /\b(mi (numero|cel|celular|correo|mail|usuario|user|nick|arroba|tlg|tg|wsp|wpp|ig|insta|snap|discord|telegram))\b/,
+  /\b(hablemos|sigamos hablando|sigamos en contacto|nos escribimos|nos vemos|veamonos|conozcamonos)\b/,
+  // Revisión de seguridad (post J17): mensajes directos y «pásame tu…».
+  /\b(dm|md|inbox)\b/,
+  /\b(al|por|x|en el) (priv|privado|dm|md|inbox|interno)\b/,
+  /\b(mandame|enviame|pasame|dame|escribeme)( un| una| tu| el)? (mensaje|mensajito|msj|numero|cel|correo|user|usuario|contacto)\b/,
+  /\b(cual es|tienes|tenes) (tu )?(numero|cel|correo|user|usuario|insta|ig|whatsapp|wsp|wpp|telegram|tlg|discord|snap)\b/,
+  // Alusiones a una red sin nombrarla: «la app del fantasmita amarillo», «el pajarito azul», «por otra app».
+  /\b(app|red|aplicacion)\b.{0,25}\b(fantasm|pajar|camarit|logo|amarill|azul)/,
+  /\bfantasm\w* amarill/,
+  /\b(por|en) (otra|otro) (app|red|aplicacion|chat|sitio|medio)\b/,
+  /\b(por fuera|fuera de (aqui|aca|entrenos|esta app|la app))\b/,
 ];
 /** Plataformas con nombre largo y distintivo: se buscan también en el texto «pegado» («i n s t a g r a m», «d1sc0rd»). */
 const PLATAFORMAS_PEGADAS = ["instagram", "tiktok", "snapchat", "discord", "telegram", "whatsapp", "facebook", "twitter"];
 const LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s" };
+/** Letras de otros alfabetos que se ven iguales a las latinas («іnstа» con і y а cirílicas). */
+const PARECIDAS: Record<string, string> = {
+  а: "a", в: "b", е: "e", ё: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", і: "i", ї: "i", ј: "j", ѕ: "s", ԁ: "d", ԛ: "q", ԝ: "w", г: "r",
+  α: "a", β: "b", ε: "e", η: "n", ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t", υ: "u", χ: "x", ω: "w", ѡ: "w",
+};
 /** Une las letras sueltas: «b u s c a m e» → «buscame». */
 const unirLetrasSueltas = (t: string) => t.replace(/(?:\b[a-z]\b[\s.\-_*]*){3,}/g, (m) => `${m.replace(/[^a-z]/g, "")} `);
+/** Usuarios de redes escritos tal cual: «juanito_23», «luna.23», «sol123». */
+const PARECE_USUARIO = [/\b[a-z][a-z0-9.]*_[a-z0-9_.]+\b/, /\b[a-z]{3,}[._]?\d{2,}\b/];
 export function invitaAContacto(texto: string) {
-  const t = texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const t = texto
+    .normalize("NFKC") // letras «decoradas» o de ancho completo: «𝐢𝐧𝐬𝐭𝐚», «ｉｎｓｔａ»
+    .replace(/[​-‍⁠﻿­]/g, "") // caracteres invisibles entre letras
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[Ͱ-ϿЀ-ԯ]/g, (c) => PARECIDAS[c] ?? c);
+  if (PARECE_USUARIO.some((r) => r.test(t))) return true;
   const sinLeet = t.replace(/[01345@$7]/g, (c) => LEET[c] ?? c);
   const variantes = [t, sinLeet, unirLetrasSueltas(sinLeet)];
   if (variantes.some((v) => INVITACION_CONTACTO.some((r) => r.test(v)))) return true;
   // Panel de usuarios (J17): quien quiere evadir la regla separa las letras, usa números o alude a la red sin nombrarla.
   const pegado = sinLeet.replace(/[^a-z]/g, "");
-  return PLATAFORMAS_PEGADAS.some((p) => pegado.includes(p)) || /\b(mi )?(user|usuario)\b.{0,30}\b(red|app|aplicacion)\b/.test(sinLeet);
+  if (PLATAFORMAS_PEGADAS.some((p) => pegado.includes(p))) return true;
+  // Un texto que mezcla letras latinas con otros alfabetos no es una carta normal: se trata como evasión.
+  if (/\p{Script=Latin}/u.test(texto) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(texto)) return true;
+  return /\b(mi )?(user|usuario)\b.{0,30}\b(red|app|aplicacion)\b/.test(sinLeet);
 }
 
 /** RN-23: quién puede recibir cartas de quién. */
@@ -81,8 +109,7 @@ export function rutasCartas(ctx: Contexto) {
 
   /** Revisa un texto que va a leer otra persona. Devuelve por qué no puede enviarse, o null si puede. */
   async function revisar(yo: UsuarioSesion, texto: string, objeto: string): Promise<Exclude<RespuestaEnvioCarta, { estado: "enviada" }> | null> {
-    limitador.consumir(`analizar:${yo.id}`, limites.analisisPorHora, HORA, mensajePublicar);
-    const r = await ctx.filtro.analizar(texto, { menor: yo.rangoEdad === "14_17" });
+    const r = await analizarConCupo(ctx, yo, texto, { exigirCupo: true });
     if (r.clasificacion === "RIESGO_DE_CRISIS") {
       // Una carta en crisis no se entrega a un desconocido: primero la ayuda (RN-07).
       registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo: objeto });
@@ -150,14 +177,19 @@ export function rutasCartas(ctx: Contexto) {
     const { yo, grupo } = yoYGrupo(res);
     const { texto } = EsquemaCarta.parse(req.body);
     exigirPermiso(yo.id);
-    if (escritasHoy(yo.id) >= CARTAS_ESCRITAS_POR_DIA) {
-      throw new ErrorApi(429, "LIMITE", "Hoy ya escribiste tres cartas. Mañana puedes escribir más.");
-    }
+    const exigirTope = () => {
+      if (escritasHoy(yo.id) >= CARTAS_ESCRITAS_POR_DIA) throw new ErrorApi(429, "LIMITE", "Hoy ya escribiste tres cartas. Mañana puedes escribir más.");
+    };
+    exigirTope();
     const problema = await revisar(yo, texto, "carta");
     if (problema) {
       res.json(problema satisfies RespuestaEnvioCarta);
       return;
     }
+    // Se comprueba otra vez justo antes de guardar: entre la revisión y aquí pudieron llegar otras peticiones.
+    // Desde aquí hasta el insert no hay ninguna espera, así que nada se cuela en medio.
+    exigirTope();
+    exigirPermiso(yo.id);
     ctx.bd
       .insert(cartasDesconocido)
       .values({ id: randomUUID(), autorId: yo.id, grupoAutor: grupo, contenido: texto, diaEscrita: diaColombia(ctx.ahora()), creadoEn: ctx.ahora().toISOString() })
@@ -188,7 +220,8 @@ export function rutasCartas(ctx: Contexto) {
     id: c.id,
     contenido: c.estado === "visible" ? c.contenido : "",
     entregadaEn: c.entregadaEn!,
-    esDePsicologo: c.grupoAutor === "psicologo",
+    // Solo si sigue verificado: si el admin lo rechazó después, la etiqueta ya no sería cierta.
+    esDePsicologo: c.grupoAutor === "psicologo" && esPsicologoVerificado(ctx, c.autorId),
     estado: c.estado,
     gesto: c.gesto,
     respuesta: c.respuesta,
@@ -213,9 +246,19 @@ export function rutasCartas(ctx: Contexto) {
       .where(
         and(
           isNull(cartasDesconocido.destinatarioId),
+          // Ya entregada una vez: si quien la recibió eliminó su cuenta, no vuelve al reparto con su 💚 marcado.
+          isNull(cartasDesconocido.entregadaEn),
           eq(cartasDesconocido.estado, "visible"),
           ne(cartasDesconocido.autorId, yo.id),
           inArray(cartasDesconocido.grupoAutor, PUEDE_RECIBIR_DE[grupo]),
+          // Una carta «de psicólogo» solo se reparte si su autor sigue verificado (un rechazo posterior la detiene).
+          or(
+            ne(cartasDesconocido.grupoAutor, "psicologo"),
+            inArray(
+              cartasDesconocido.autorId,
+              ctx.bd.select({ id: perfilesPsicologo.usuarioId }).from(perfilesPsicologo).where(eq(perfilesPsicologo.estado, "VERIFICADO")),
+            ),
+          ),
         ),
       )
       .orderBy(asc(cartasDesconocido.creadoEn))

@@ -9,13 +9,13 @@ import {
   parejasDelNivel,
   type EstadoMemoria,
   type IdMazo,
-  type ProgresoJuego,
   type RespuestaPartida,
 } from "../../../../servidor/compartido/juegos.ts";
 import { api } from "../../api.ts";
 import { CARTAS, PREGUNTAS, type Carta } from "./mazos.ts";
 import { usarMenosMovimiento } from "./movimiento.ts";
 import { RankingJuego } from "./RankingJuego.tsx";
+import { CargaProgreso, useCargaProgreso } from "./progreso.tsx";
 
 type Modo = "zen" | "contrarreloj";
 const INICIAL: EstadoMemoria = { nivelMax: 1, estrellas: {}, mazo: "animo", pistas: 1, parejasTotales: 0, logros: [] };
@@ -242,16 +242,13 @@ export function MemoriaNiveles() {
   const [refrescar, setRefrescar] = useState(0);
   const titulo = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    api<ProgresoJuego<EstadoMemoria>>("/juegos/memoria/progreso")
-      .then((p) => setEstado(p.estado ?? INICIAL))
-      .catch(() => setEstado(INICIAL));
-  }, []);
+  // Si la carga falla no se arranca vacío: guardar pisaría el progreso real.
+  const carga = useCargaProgreso<EstadoMemoria>("memoria", (p) => setEstado(p.estado ?? INICIAL));
   useEffect(() => {
     if (resultado) titulo.current?.focus();
   }, [resultado]);
 
-  if (!estado) return <p>Cargando…</p>;
+  if (!estado) return <CargaProgreso {...carga} />;
 
   const guardar = (e: EstadoMemoria) => {
     setEstado(e);

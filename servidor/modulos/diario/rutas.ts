@@ -1,7 +1,7 @@
 // «Mi diario» (D-80, RF-54) y Carta a mi yo del futuro (D-80, RF-55). Todo es privado:
 // solo lo ve su dueño. Los textos pasan por el filtro para cuidar ante una crisis (RN-07).
 import { randomUUID } from "node:crypto";
-import { and, asc, count, eq, like, lte } from "drizzle-orm";
+import { and, asc, count, eq, gte, like, lte } from "drizzle-orm";
 import { Router } from "express";
 import type { Contexto } from "../../contexto.ts";
 import { cartasFuturo, diario, notificaciones } from "../../db/esquema.ts";
@@ -17,7 +17,7 @@ import {
   type RespuestaCartaFuturo,
   type RespuestaDiario,
 } from "../../compartido/esquemas.ts";
-import { HORA, mensajePublicar } from "../../middleware/limites.ts";
+import { analizarConCupo } from "../filtro/cupo.ts";
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { diaColombia, mesColombia, sumarGota } from "../jardin/gotas.ts";
@@ -64,13 +64,11 @@ export function entregarCartasFuturo(ctx: Contexto, usuarioId: string) {
 
 export function rutasDiario(ctx: Contexto) {
   const r = Router();
-  const limitador = ctx.limitador!;
-  const { limites } = ctx.parametros;
 
   /** Clasifica un texto privado: solo importa si hay riesgo de crisis. */
   async function hayCrisis(yo: UsuarioSesion, texto: string, objetoTipo: string) {
-    limitador.consumir(`analizar:${yo.id}`, limites.analisisPorHora, HORA, mensajePublicar);
-    const r = await ctx.filtro.analizar(texto, { menor: yo.rangoEdad === "14_17" });
+    // Sin cupo de análisis, igual se guarda y se revisa con las reglas locales: una nota en crisis nunca se pierde.
+    const r = await analizarConCupo(ctx, yo, texto, { exigirCupo: false });
     const crisis = r.clasificacion === "RIESGO_DE_CRISIS";
     // Se audita el hecho, nunca el texto (RN-15).
     if (crisis) registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo });
@@ -87,7 +85,15 @@ export function rutasDiario(ctx: Contexto) {
       .where(and(eq(diario.usuarioId, yo.id), like(diario.dia, `${mes}-%`)))
       .orderBy(asc(diario.dia))
       .all();
-    const respuesta: MesDiario = { mes, hoy: diaColombia(ctx.ahora()), registros };
+    const hoy = diaColombia(ctx.ahora());
+    const desde = new Date(`${hoy}T12:00:00Z`);
+    desde.setUTCDate(desde.getUTCDate() - 13);
+    const recientes = ctx.bd
+      .select({ dia: diario.dia, animo: diario.animo })
+      .from(diario)
+      .where(and(eq(diario.usuarioId, yo.id), gte(diario.dia, desde.toISOString().slice(0, 10)), lte(diario.dia, hoy)))
+      .all();
+    const respuesta: MesDiario = { mes, hoy, registros, recientes };
     res.json(respuesta);
   });
 
@@ -95,18 +101,20 @@ export function rutasDiario(ctx: Contexto) {
   r.put("/diario/hoy", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const { animo, nota } = EsquemaDiario.parse(req.body);
-    const texto = nota ? nota : null;
+    // Sin «nota» (el check-in del inicio) se conserva la que ya hubiera; «nota» vacía la borra a propósito.
+    const texto = nota === undefined ? undefined : nota || null;
     const crisis = texto ? await hayCrisis(yo, texto, "diario") : false;
     const dia = diaColombia(ctx.ahora());
     const ahora = ctx.ahora().toISOString();
     ctx.bd
       .insert(diario)
-      .values({ id: randomUUID(), usuarioId: yo.id, dia, animo, nota: texto, creadoEn: ahora, actualizadoEn: ahora })
-      .onConflictDoUpdate({ target: [diario.usuarioId, diario.dia], set: { animo, nota: texto, actualizadoEn: ahora } })
+      .values({ id: randomUUID(), usuarioId: yo.id, dia, animo, nota: texto ?? null, creadoEn: ahora, actualizadoEn: ahora })
+      .onConflictDoUpdate({ target: [diario.usuarioId, diario.dia], set: texto === undefined ? { animo, actualizadoEn: ahora } : { animo, nota: texto, actualizadoEn: ahora } })
       .run();
+    const guardada = ctx.bd.select({ nota: diario.nota }).from(diario).where(and(eq(diario.usuarioId, yo.id), eq(diario.dia, dia))).get()!.nota;
     // El check-in del día riega el jardín una vez (RN-22).
     sumarGota(ctx, yo, { origen: "checkin", referencia: `checkin:${dia}` });
-    const respuesta: RespuestaDiario = { estado: crisis || animo === "muy_mal" ? "crisis" : "guardado", registro: { dia, animo, nota: texto } };
+    const respuesta: RespuestaDiario = { estado: crisis || animo === "muy_mal" ? "crisis" : "guardado", registro: { dia, animo, nota: guardada } };
     res.json(respuesta);
   });
 
@@ -128,15 +136,20 @@ export function rutasDiario(ctx: Contexto) {
   r.post("/cartas-futuro", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const { texto, meses } = EsquemaCartaFuturo.parse(req.body);
-    const pendientes = ctx.bd
-      .select({ n: count() })
-      .from(cartasFuturo)
-      .where(and(eq(cartasFuturo.autorId, yo.id), eq(cartasFuturo.entregada, false)))
-      .get()!.n;
-    if (pendientes >= CARTAS_FUTURO_PENDIENTES) {
-      throw new ErrorApi(422, "MUCHAS_CARTAS", "Ya tienes cinco cartas esperando. Cuando llegue alguna, podrás escribir otra.");
-    }
+    const exigirTope = () => {
+      const pendientes = ctx.bd
+        .select({ n: count() })
+        .from(cartasFuturo)
+        .where(and(eq(cartasFuturo.autorId, yo.id), eq(cartasFuturo.entregada, false)))
+        .get()!.n;
+      if (pendientes >= CARTAS_FUTURO_PENDIENTES) {
+        throw new ErrorApi(422, "MUCHAS_CARTAS", "Ya tienes cinco cartas esperando. Cuando llegue alguna, podrás escribir otra.");
+      }
+    };
+    exigirTope();
     const crisis = await hayCrisis(yo, texto, "carta al futuro");
+    // Otra vez justo antes de guardar, sin esperas en medio: peticiones simultáneas no pasan el tope.
+    exigirTope();
     const fila = {
       id: randomUUID(),
       autorId: yo.id,

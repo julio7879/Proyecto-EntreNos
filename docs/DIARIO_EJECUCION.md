@@ -632,3 +632,40 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 2. Revisión jurídica de «Tus datos», que ya enumera lo nuevo.
 3. Lo pendiente del MVP: baterías contra el clasificador real, ensayos en vivo y la puerta de salida del piloto.
 4. Decidir la integración con GitHub (D-53).
+
+---
+
+## Correcciones tras las revisiones de cierre de la fase 2 · 2026-12-14
+
+Cuatro revisiones independientes (código, seguridad, seguridad emocional y funcional) encontraron problemas que bloqueaban el piloto. Se corrigieron los técnicos; dos quedan pendientes de una decisión del dueño del producto.
+
+**Corregido:**
+
+| # | Hallazgo | Corrección |
+| :---: | :--- | :--- |
+| 1 | En las cartas pasaban invitaciones a contactar: «Mándame DM a juanito_23», «mi tlg es…», «la app del fantasmita amarillo» y letras de otros alfabetos | El detector convierte las letras de otros alfabetos y las decoradas a letras normales y quita los caracteres invisibles. Ahora reconoce DM, MD, inbox y «al privado», las abreviaturas (tlg, wsp, fb, dc…), «pásame tu número» y «¿tienes insta?». También detecta alusiones a una red sin nombrarla, nombres de usuario escritos tal cual («juanito_23», «sol123») y textos que mezclan alfabetos. Batería `contacto_privado.json`: 37 intentos detectados y 0 de 32 frases amables bloqueadas |
+| 2 | Las cartas de un psicólogo rechazado después de verificado seguían llegando a menores con la etiqueta «psicólogo verificado» | Una carta de psicólogo solo se reparte si su autor sigue verificado. En las ya entregadas, la etiqueta desaparece si el psicólogo deja de estar verificado |
+| 3 | El check-in del inicio borraba la nota de «Mi diario» | Si la petición no trae nota, se conserva la que había. Si trae una nota vacía, esta se borra a propósito (desde «Mi diario») |
+| 5 | Los topes de cartas, frasco y cartas al futuro se saltaban con peticiones simultáneas (12 de 12 guardadas) | El tope se vuelve a comprobar justo antes de guardar, sin esperas entre la comprobación y el guardado |
+| 6 | Si la carga de un juego fallaba, el juego empezaba vacío y al guardar borraba el progreso real | Ahora aparece «No pudimos traer tu progreso» con «Intentar de nuevo» y no se guarda nada. Aplica a los 4 juegos (`juegos/progreso.tsx`) |
+| 7 | Una imagen liviana de muchos megapíxeles podía agotar la memoria | Las medidas se leen de la cabecera antes de abrir la imagen. El máximo es 24 MP y las imágenes se procesan una a la vez, sin caché de sharp |
+| 8 | Con el cupo de análisis agotado, una nota en crisis no se guardaba ni abría la ayuda | Sin cupo, el texto se revisa con las reglas locales. Lo privado se guarda igual, y una crisis abre la ayuda también en las cartas (`filtro/cupo.ts`) |
+| 9 | Textos que podían doler | Luciérnaga ya no muestra «Nada va a mejorar» ni «Todo es mi culpa», y al perder dice «Esta ronda terminó. Tu luz sigue aquí.». «Suena muy pesado» cambió a «Parece que hoy cargas algo difícil». En la respuesta a una carta, la sugerencia de la IA ahora se ofrece con «Usar la sugerencia» y no reemplaza el texto |
+| 11 | La prueba de D-91 fallaba al azar en aproximadamente la mitad de las corridas | La carta que se oculta se busca por su texto; ya no depende del reparto al azar |
+| — | La racha de días difíciles se cortaba al cambiar de mes | `GET /diario` devuelve `recientes`, con los últimos 14 días aunque crucen de mes |
+| — | Una carta entregada volvía al reparto si quien la recibió eliminaba su cuenta | Solo se reparten cartas que nunca se entregaron |
+| — | Las imágenes ocultadas seguían en la caché del navegador | La caché dura 5 minutos (`max-age=300`), ya no un año |
+| — | Una carta al futuro no se podía retirar desde la pantalla | Se agregó «Retirar», con confirmación |
+| — | La nota de «Ponle nombre» viajaba en la dirección de la página | Ahora pasa por el estado de la navegación |
+| — | El reporte y el gesto de las cartas se daban por hechos aunque fallaran | Solo cambian si el servidor responde bien; si falla, aparece un aviso |
+
+**Pendiente de decisión del dueño del producto:**
+- **#4:** el diario, el frasco y las cartas al futuro de cuentas adultas van a la IA externa, y «Tus datos» dice que los textos de menores nunca van a la IA, aunque con Claude sí van.
+- **#10:** cómo avisar a alguien que el admin le ocultó un texto, antes de que reciba una pausa de D-91.
+
+**Aceptado como límite:** el ranking de juegos acepta cualquier puntaje que no supere el máximo posible, porque el servidor no simula las partidas (D-85).
+
+**Verificación:** 399 pruebas en verde en tres corridas seguidas (11 nuevas en `revision-seguridad.test.ts`), `typecheck` y `build` sin errores. En el navegador, con una cuenta de prueba local:
+- El check-in conservó la nota del diario.
+- «Retirar» borró una carta al futuro.
+- Al simular una falla de red, Luciérnaga mostró el aviso y no guardó nada.

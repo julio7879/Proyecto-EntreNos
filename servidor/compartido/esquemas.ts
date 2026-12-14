@@ -409,7 +409,13 @@ export const EsquemaDiario = z.object({
   nota: z.string().trim().max(NOTA_DIARIO_MAX).optional(),
 });
 export type RegistroDiario = { dia: string; animo: Animo; nota: string | null };
-export type MesDiario = { mes: string; hoy: string; registros: RegistroDiario[] };
+export type MesDiario = {
+  mes: string;
+  hoy: string;
+  registros: RegistroDiario[];
+  /** Ánimo de los últimos 14 días, aunque crucen el cambio de mes (racha de días difíciles). */
+  recientes: { dia: string; animo: Animo }[];
+};
 export type RespuestaDiario = { estado: "guardado" | "crisis"; registro: RegistroDiario };
 
 // ---------- Carta a mi yo del futuro (D-80, RF-55) ----------

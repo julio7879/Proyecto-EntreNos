@@ -23,14 +23,14 @@ type Seccion = "escribir" | "recibir" | "mias";
 /** Explica con calma por qué un texto no se envió (o confirma que sí). */
 function useEnvio() {
   const abrirAyuda = useAbrirAyuda();
-  return (r: RespuestaEnvioCarta, alUsarSugerencia: (t: string) => void): { mensaje: string; sugerencia: string | null } => {
+  return (r: RespuestaEnvioCarta): { mensaje: string; sugerencia: string | null } => {
     switch (r.estado) {
       case "enviada":
         return { mensaje: "", sugerencia: null };
       case "crisis":
         abrirAyuda();
         return {
-          mensaje: "Lo que escribiste suena muy pesado. No lo enviamos a un desconocido: primero mereces que alguien te acompañe de verdad. Las líneas de ayuda atienden ahora mismo.",
+          mensaje: "Parece que estás pasando por algo muy difícil. Por eso no lo enviamos a un desconocido: primero mereces que alguien te acompañe de verdad. Las líneas de ayuda atienden ahora mismo.",
           sugerencia: null,
         };
       case "datos_identificables":
@@ -38,7 +38,7 @@ function useEnvio() {
       case "contacto_privado":
         return { mensaje: "Para cuidar a todas las personas, las cartas no pueden invitar a hablar por fuera de EntreNos. Quita esa parte y vuelve a intentarlo.", sugerencia: null };
       case "requiere_cambios":
-        if (r.sugerencia) alUsarSugerencia(r.sugerencia);
+        // La sugerencia se ofrece; nunca reemplaza el texto de la persona sin que lo pida.
         return { mensaje: r.motivo || "¿La decimos de una forma más amable?", sugerencia: r.sugerencia };
     }
   };
@@ -48,6 +48,7 @@ function Reportar({ id, objeto, alReportar }: { id: string; objeto: "carta" | "r
   const campo = useId();
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState<MotivoReporte>("falta_de_respeto");
+  const [fallo, setFallo] = useState("");
   if (!abierto)
     return (
       <button type="button" className="boton boton--texto boton--discreto" onClick={() => setAbierto(true)}>
@@ -68,12 +69,22 @@ function Reportar({ id, objeto, alReportar }: { id: string; objeto: "carta" | "r
         type="button"
         className="boton boton--secundario boton--compacto"
         onClick={async () => {
-          await api(`/cartas/${id}/reportes`, { metodo: "POST", cuerpo: { motivo, objeto } }).catch(() => null);
-          alReportar();
+          setFallo("");
+          try {
+            await api(`/cartas/${id}/reportes`, { metodo: "POST", cuerpo: { motivo, objeto } });
+            alReportar();
+          } catch (e) {
+            setFallo(e instanceof FalloApi ? e.message : "No pudimos enviar el reporte. Inténtalo de nuevo en un momento.");
+          }
         }}
       >
         Enviar reporte
       </button>
+      {fallo && (
+        <p className="ayuda-campo" role="alert">
+          {fallo}
+        </p>
+      )}
     </div>
   );
 }
@@ -97,7 +108,7 @@ function Escribir({ enPausa }: { enPausa: boolean }) {
         setTexto("");
         setMensaje(`Tu carta ya está en camino a alguien que la necesita. ${r.quedanHoy > 0 ? `Hoy puedes escribir ${r.quedanHoy} más.` : "Por hoy es todo; gracias."}`);
       } else {
-        const v = evaluar(r, () => undefined);
+        const v = evaluar(r);
         setMensaje(v.mensaje);
         setSugerencia(v.sugerencia);
       }
@@ -167,6 +178,7 @@ function TarjetaRecibida({ c, alCambiar }: { c: CartaRecibida; alCambiar: (c: Ca
   const [respondiendo, setRespondiendo] = useState(false);
   const [texto, setTexto] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [sugerencia, setSugerencia] = useState<string | null>(null);
 
   if (c.estado !== "visible")
     return (
@@ -177,6 +189,7 @@ function TarjetaRecibida({ c, alCambiar }: { c: CartaRecibida; alCambiar: (c: Ca
 
   async function responder() {
     setMensaje("");
+    setSugerencia(null);
     try {
       const r = await api<RespuestaEnvioCarta>(`/cartas/${c.id}/respuesta`, { metodo: "POST", cuerpo: { texto } });
       if (r.estado === "enviada") {
@@ -184,7 +197,9 @@ function TarjetaRecibida({ c, alCambiar }: { c: CartaRecibida; alCambiar: (c: Ca
         setRespondiendo(false);
         return;
       }
-      setMensaje(evaluar(r, setTexto).mensaje);
+      const v = evaluar(r);
+      setMensaje(v.mensaje);
+      setSugerencia(v.sugerencia);
     } catch (e) {
       setMensaje(e instanceof FalloApi ? e.message : "No pudimos enviar la respuesta ahora.");
     }
@@ -204,8 +219,12 @@ function TarjetaRecibida({ c, alCambiar }: { c: CartaRecibida; alCambiar: (c: Ca
           aria-pressed={c.gesto}
           disabled={c.gesto}
           onClick={async () => {
-            await api(`/cartas/${c.id}/gesto`, { metodo: "PUT" }).catch(() => null);
-            alCambiar({ ...c, gesto: true });
+            try {
+              await api(`/cartas/${c.id}/gesto`, { metodo: "PUT" });
+              alCambiar({ ...c, gesto: true });
+            } catch (e) {
+              setMensaje(e instanceof FalloApi ? e.message : "No pudimos enviar tu gesto. Inténtalo de nuevo en un momento.");
+            }
           }}
         >
           <span aria-hidden="true">💚</span> {c.gesto ? "Le diste tu gesto" : "Dar un gesto de apoyo"}
@@ -239,7 +258,29 @@ function TarjetaRecibida({ c, alCambiar }: { c: CartaRecibida; alCambiar: (c: Ca
           </div>
         </div>
       )}
-      <div role="status">{mensaje && <p className="aviso">{mensaje}</p>}</div>
+      <div role="status">
+        {mensaje && (
+          <div className="aviso pila">
+            <p>{mensaje}</p>
+            {sugerencia && (
+              <>
+                <p className="cartas__sugerencia">«{sugerencia}»</p>
+                <button
+                  type="button"
+                  className="boton boton--secundario boton--compacto"
+                  onClick={() => {
+                    setTexto(sugerencia);
+                    setSugerencia(null);
+                    setMensaje("Pusimos la sugerencia en tu respuesta. Puedes ajustarla antes de enviarla.");
+                  }}
+                >
+                  Usar la sugerencia
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </article>
   );
 }

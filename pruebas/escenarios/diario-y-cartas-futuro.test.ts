@@ -19,7 +19,12 @@ describe("Mi diario (RF-54)", () => {
     const r = await brisa.put("/api/diario/hoy").send({ animo: "bien", nota: "Dormí mejor." });
     expect(r.body).toEqual({ estado: "guardado", registro: { dia: "2026-12-10", animo: "bien", nota: "Dormí mejor." } });
     const mes = (await brisa.get("/api/diario")).body;
-    expect(mes).toEqual({ mes: "2026-12", hoy: "2026-12-10", registros: [{ dia: "2026-12-10", animo: "bien", nota: "Dormí mejor." }] });
+    expect(mes).toEqual({
+      mes: "2026-12",
+      hoy: "2026-12-10",
+      registros: [{ dia: "2026-12-10", animo: "bien", nota: "Dormí mejor." }],
+      recientes: [{ dia: "2026-12-10", animo: "bien" }],
+    });
     expect(e.ctx.bd.select().from(diario).all()).toHaveLength(1);
   });
 

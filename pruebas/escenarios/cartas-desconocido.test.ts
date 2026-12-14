@@ -325,10 +325,10 @@ describe("Pausa por textos ocultados (D-91)", () => {
     await troll.post(`/api/cartas/${id1}/respuesta`).send({ texto: respuesta }).expect(201);
     for (const a of autoras) await a.post(`/api/cartas/${id1}/reportes`).send({ motivo: "otro", objeto: "respuesta" }).catch(() => null);
     await admin.post(`/api/admin/cartas/${id1}/ocultar`).send({ motivo: "Respuesta hiriente, revisada", objeto: "respuesta" }).expect(200);
-    // Además escribe una carta que el admin oculta.
+    // Además escribe una carta que el admin oculta. Se busca por su texto: si otra cuenta la «recibiera»,
+    // el reparto podría darle al azar la carta de la otra autora y la prueba fallaría a veces.
     await escribir(troll, `${carta} Mía.`).expect(201);
-    const lectora = await agenteConCuenta(e, "LectoraUno11");
-    const id2 = (await lectora.post("/api/cartas/recibir")).body.carta.id;
+    const id2 = e.ctx.bd.select().from(cartasDesconocido).all().find((c) => c.contenido === `${carta} Mía.`)!.id;
     await admin.post(`/api/admin/cartas/${id2}/ocultar`).send({ motivo: "Mensaje hiriente, revisado", objeto: "carta" }).expect(200);
     expect((await troll.get("/api/cartas/permiso")).body.puedeEscribir).toBe(false);
 

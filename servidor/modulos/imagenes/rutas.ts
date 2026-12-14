@@ -97,8 +97,9 @@ export function rutasImagenes(ctx: Contexto) {
       .where(eq(imagenes.id, String(req.params.id)))
       .get();
     if (!img || img.estado !== "visible") throw new ErrorApi(404, "NO_ENCONTRADO", "Esta imagen ya no está disponible.");
-    // Cada cambio crea un id nuevo, así que la misma dirección nunca cambia de contenido.
-    res.set("Cache-Control", "public, max-age=31536000, immutable");
+    // El contenido de una dirección nunca cambia, pero el admin puede ocultarla: la caché dura poco
+    // para que una imagen ocultada deje de verse pronto también en los navegadores que ya la tenían.
+    res.set("Cache-Control", "public, max-age=300, must-revalidate");
     res.type("image/webp").send(img.datos);
   });
 

@@ -44,9 +44,12 @@ export class Filtro {
     return Promise.race([this.clasificador.clasificar(texto).catch(() => null), limite]).finally(() => clearTimeout(temporizador));
   }
 
-  /** menor: la cuenta es 14–17; si el proveedor exige mayores de edad, solo decide el respaldo local (D-55). */
-  async analizar(texto: string, opciones: { menor?: boolean } = {}): Promise<ResultadoFiltro> {
-    const soloLocal = Boolean(opciones.menor && this.clasificador?.exigeMayoresDeEdad);
+  /**
+   * menor: la cuenta es 14–17; si el proveedor exige mayores de edad, solo decide el respaldo local (D-55).
+   * soloLocal: sin consultar al clasificador (p. ej., cuando la cuenta agotó su cupo de análisis).
+   */
+  async analizar(texto: string, opciones: { menor?: boolean; soloLocal?: boolean } = {}): Promise<ResultadoFiltro> {
+    const soloLocal = Boolean(opciones.soloLocal || (opciones.menor && this.clasificador?.exigeMayoresDeEdad));
     const clave = createHash("sha256").update(texto).digest("hex") + (soloLocal ? ":local" : "");
     const enCache = this.cache.get(clave);
     if (enCache && enCache.vence > this.ahora().getTime()) return enCache.resultado;
