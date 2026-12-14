@@ -2,6 +2,7 @@
 // y envía el puntaje de cada partida; el servidor rechaza lo imposible (D-85).
 import { z } from "zod";
 import { EsquemaEstadoPesca, PESCA_MAX_PUNTAJE } from "./pesca.ts";
+import { EsquemaEstadoRefugio, REFUGIO_MAX_PUNTAJE } from "./refugio.ts";
 
 // ---------- Memoria amable con niveles (RF-60) ----------
 export const MEMORIA_NIVELES = 30;
@@ -90,6 +91,7 @@ export const JUEGOS = {
   memoria: { nombre: "Memoria amable", maxPuntaje: MEMORIA_MAX_PUNTAJE, esquema: EsquemaEstadoMemoria },
   luciernaga: { nombre: "Luciérnaga", maxPuntaje: LUCIERNAGA_MAX_PUNTAJE, esquema: EsquemaEstadoLuciernaga },
   pesca: { nombre: "Pesca en calma", maxPuntaje: PESCA_MAX_PUNTAJE, esquema: EsquemaEstadoPesca },
+  refugio: { nombre: "Mi refugio", maxPuntaje: REFUGIO_MAX_PUNTAJE, esquema: EsquemaEstadoRefugio },
 } as const;
 export type IdJuego = keyof typeof JUEGOS;
 export const IDS_JUEGO = Object.keys(JUEGOS) as IdJuego[];
