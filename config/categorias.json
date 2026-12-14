@@ -1,0 +1,7 @@
+[
+  { "slug": "prevencion-suicidio", "nombre": "Prevención del suicidio", "descripcion": "Para cuando todo pesa demasiado, para quien acompaña y para quien perdió a alguien.", "sensible": true, "orden": 1 },
+  { "slug": "depresion", "nombre": "Depresión", "descripcion": "Tristeza, cansancio, ansiedad y soledad, contados sin juicio.", "sensible": true, "orden": 2 },
+  { "slug": "adicciones", "nombre": "Adicciones", "descripcion": "Consumo, apuestas y pantallas, y quienes acompañan.", "sensible": true, "orden": 3 },
+  { "slug": "historias-anonimas", "nombre": "Historias anónimas", "descripcion": "Lo que vives en casa, en el estudio, en el trabajo o nunca has contado.", "sensible": false, "orden": 4 },
+  { "slug": "motivacion", "nombre": "Motivación", "descripcion": "Pequeños logros y lo que nos ha ayudado.", "sensible": false, "orden": 5 }
+]

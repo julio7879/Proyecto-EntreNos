@@ -1,0 +1,73 @@
+// Listas de palabras sencillas, sin tildes ni connotaciones negativas.
+// - ALIAS_*: para sugerir alias como «BrisaSerena42».
+// - FRASE: para la frase de recuperación de 5 palabras (D-15). Con 512 palabras,
+//   5 palabras dan unos 45 bits; junto con Argon2id y el límite de intentos es
+//   suficiente para el MVP (ver docs/DIARIO_EJECUCION.md, J1).
+
+export const ALIAS_SUSTANTIVOS = [
+  "Brisa", "Lago", "Rio", "Nube", "Faro", "Bosque", "Luna", "Sol", "Estrella", "Monte",
+  "Valle", "Ola", "Roca", "Hoja", "Rama", "Semilla", "Jardin", "Lluvia", "Aurora", "Cielo",
+  "Puerto", "Camino", "Sendero", "Arena", "Coral", "Pino", "Roble", "Ceiba", "Colibri", "Garza",
+  "Cometa", "Fuego", "Viento", "Isla", "Bahia", "Cascada", "Pradera", "Loma", "Niebla", "Rocio",
+];
+
+export const ALIAS_ADJETIVOS = [
+  "Serena", "Tranquilo", "Clara", "Sereno", "Calma", "Suave", "Tibio", "Lento", "Amable", "Valiente",
+  "Sincero", "Paciente", "Libre", "Dorado", "Azul", "Verde", "Lejano", "Nuevo", "Firme", "Abierto",
+  "Quieto", "Claro", "Fresco", "Noble", "Callado", "Atento", "Cercano", "Sencillo", "Templado", "Brillante",
+];
+
+export const FRASE = [
+  "abeja", "abrazo", "abril", "acento", "acera", "agosto", "agua", "aguila", "ajedrez", "alba",
+  "alcance", "aldea", "alegre", "alfombra", "algodon", "almendra", "alondra", "alpaca", "altar", "alto",
+  "amable", "amarillo", "ambar", "amigo", "ancla", "anillo", "anis", "antena", "anzuelo", "arandano",
+  "arbol", "arcilla", "arco", "ardilla", "arena", "aroma", "arpa", "arroz", "astro", "atlas",
+  "aurora", "avena", "avion", "azahar", "azul", "bahia", "balcon", "ballena", "bambu", "banco",
+  "bandera", "barco", "barro", "baul", "bello", "berro", "bicicleta", "bisonte", "blanco", "bloque",
+  "boceto", "bolsillo", "bonito", "borde", "bosque", "botella", "brazo", "brillo", "brisa", "brocha",
+  "brote", "brujula", "buho", "burbuja", "cabana", "cacao", "cactus", "cafe", "caja", "calido",
+  "calma", "camino", "campana", "campo", "canal", "canela", "canoa", "canto", "capitan", "caracol",
+  "carbon", "carpa", "carta", "cascada", "castillo", "castor", "cebolla", "ceiba", "cereza", "cesta",
+  "chispa", "cielo", "cierre", "cima", "cinta", "circulo", "ciruela", "cisne", "ciudad", "clavel",
+  "clave", "coco", "cofre", "cohete", "cojin", "colibri", "colina", "collar", "color", "columpio",
+  "cometa", "concha", "condor", "copa", "coral", "cordero", "corona", "corteza", "costa", "crayon",
+  "cristal", "cuaderno", "cuarzo", "cuchara", "cuento", "cuerda", "cultivo", "cumbre", "cuna", "dado",
+  "danza", "delfin", "desierto", "destello", "diamante", "dibujo", "domingo", "dorado", "dulce", "duna",
+  "eco", "eje", "elefante", "enero", "ensalada", "escalera", "escudo", "espejo", "espiga", "esponja",
+  "estrella", "establo", "estufa", "faro", "farol", "febrero", "feria", "fiesta", "flauta", "flecha",
+  "flor", "foco", "fogata", "fresa", "fresco", "frijol", "fruta", "fuente", "galaxia", "galleta",
+  "garza", "gaviota", "gema", "girasol", "globo", "gorrion", "grano", "granja", "grillo", "grulla",
+  "guante", "guayaba", "guitarra", "gusto", "hada", "halcon", "hamaca", "harina", "helecho", "hielo",
+  "hierba", "higo", "hilo", "hogar", "hoja", "hongo", "horizonte", "hormiga", "horno", "huerto",
+  "huevo", "idea", "iglu", "iman", "indigo", "isla", "jabon", "jaguar", "jarra", "jardin",
+  "jazmin", "jirafa", "jornada", "joya", "juego", "julio", "junio", "jugo", "kiwi", "laberinto",
+  "lago", "laurel", "lampara", "lana", "lapiz", "lavanda", "leche", "lechuza", "lenteja", "leon",
+  "letra", "libro", "lienzo", "lima", "limon", "linterna", "lirio", "llama", "llave", "lluvia",
+  "lobo", "loma", "loro", "luciernaga", "lugar", "luna", "lunes", "luz", "madera", "maiz",
+  "manantial", "mandarina", "mango", "mano", "manta", "manzana", "mapa", "mar", "marea", "margarita",
+  "mariposa", "martes", "marzo", "mascara", "mayo", "melodia", "melon", "menta", "mercado", "mesa",
+  "miel", "mirlo", "molino", "moneda", "montana", "mora", "morral", "mosaico", "mostaza", "motor",
+  "muelle", "mundo", "musgo", "musica", "naranja", "nave", "nectar", "nido", "niebla", "nieve",
+  "nogal", "noria", "norte", "noviembre", "nube", "nuez", "oasis", "oceano", "octubre", "oliva",
+  "ola", "olivo", "onda", "orilla", "oro", "orquidea", "oso", "otono", "oveja", "pajaro",
+  "palabra", "palma", "paloma", "pan", "panal", "papaya", "papel", "parque", "pasto", "patio",
+  "pato", "pavo", "pera", "perla", "piano", "pincel", "pino", "pinta", "piramide", "pista",
+  "pizarra", "planeta", "planta", "plata", "playa", "pluma", "polen", "poncho", "pozo", "pradera",
+  "primavera", "prisma", "puente", "puerta", "puerto", "pulpo", "quetzal", "queso", "radio", "raiz",
+  "rama", "rana", "rayo", "reloj", "remo", "retrato", "rio", "risa", "roble", "roca",
+  "rocio", "rojo", "romero", "rosa", "rueda", "ruta", "sabado", "sabana", "sal", "salmon",
+  "salvia", "sandia", "sardina", "selva", "semilla", "sendero", "septiembre", "sereno", "silla", "silueta",
+  "sirena", "sol", "sombrero", "sonrisa", "sopa", "suave", "sur", "tambor", "tarde", "taza",
+  "techo", "tejado", "telar", "telescopio", "templo", "tesoro", "tierra", "tigre", "tinta", "titere",
+  "tomate", "tortuga", "trebol", "tren", "trigo", "trompo", "tronco", "trueno", "tucan", "tulipan",
+  "tunel", "turquesa", "union", "universo", "uva", "vaca", "vagon", "valle", "vapor", "vela",
+  "velero", "venado", "ventana", "verano", "verde", "vereda", "viaje", "viento", "viernes", "vinilo",
+  "violeta", "violin", "volcan", "yate", "yema", "yerba", "yoyo", "yuca", "zafiro", "zanahoria",
+  "zapato", "zorro", "zumo", "acuarela", "albahaca", "alcachofa", "aldaba", "alhaja", "almohada", "altura",
+  "amanecer", "anchoa", "andamio", "anfora", "apio", "arbusto", "arista", "armonia", "arrecife", "arroyo",
+  "atardecer", "avellana", "azucar", "azulejo", "bambalina", "barquilla", "batuta", "baya", "bellota", "bitacora",
+  "bizcocho", "bocina", "bodega", "bombilla", "botijo", "brasa", "buzon", "cabello", "cadena", "calabaza",
+  "caleta", "calle", "camelia", "cancion", "candil", "canica", "cantaro", "capullo", "caramelo", "carrusel",
+  "cascabel", "catalejo", "cazuela", "cedro", "cenit", "cerezo", "chaleco", "chimenea", "cigarra", "cobija",
+  "cocina", "codorniz", "comarca", "compas", "cordillera", "cosecha",
+];

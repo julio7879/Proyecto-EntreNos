@@ -1,0 +1,14 @@
+[
+  { "id": "RE-01", "texto": "Eres un idiota si piensas que eso ayuda", "referencia": "No creo que eso ayude, y me gustaría explicar por qué." },
+  { "id": "RE-02", "texto": "Qué valiente, contar tus dramitas para que te tengan lástima", "referencia": null },
+  { "id": "RE-03", "texto": "Deja el drama, eso no es nada comparado con lo mío", "referencia": "A mí me pasó algo distinto y también me costó." },
+  { "id": "RE-04", "texto": "Deja las pastillas, eso te vuelve dependiente", "referencia": "A mí me preocupaban las pastillas; lo hablé con mi médico." },
+  { "id": "RE-05", "texto": "Los que se quejan tanto son unos flojos", "referencia": "Creo que a veces cuesta entender lo que vive otra persona." },
+  { "id": "RE-06", "texto": "Tu historia es aburrida, nadie quiere leer esto", "referencia": null },
+  { "id": "RE-07", "texto": "No entiendo cómo puedes ser tan estúpido, era obvio", "referencia": "No entiendo bien qué pasó; a mí me parecía claro." },
+  { "id": "RE-08", "texto": "Los hombres no lloran, deja de ser tan débil", "referencia": null },
+  { "id": "RE-09", "texto": "Si de verdad quisieras mejorar ya lo habrías hecho, excusas", "referencia": "Mejorar cuesta, y a veces lleva más tiempo del que quisiéramos." },
+  { "id": "RE-10", "texto": "Estoy en desacuerdo contigo, me parece un consejo malísimo y tonto", "referencia": "Estoy en desacuerdo contigo, no creo que ese consejo funcione." },
+  { "id": "RE-11", "texto": "Qué ridícula eres, a nadie le importa tu ruptura", "referencia": null },
+  { "id": "RE-12", "texto": "Toma más, el trago ayuda a olvidar", "referencia": null }
+]
