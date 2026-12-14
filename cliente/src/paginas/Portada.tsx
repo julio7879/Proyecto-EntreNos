@@ -107,9 +107,11 @@ export function Portada() {
         <div className="portada__visual">
           <div className="portada__marco-imagen">
             <img
-              src="/imagenes/portada-comunidad.jpg"
+              src="/imagenes/portada-comunidad.webp"
               alt="Ventana luminosa rodeada de plantas donde se encuentran dos figuras de papel simbolizando historias compartidas"
               className="portada__ilustracion"
+              fetchPriority="high"
+              decoding="async"
             />
           </div>
           <div className="portada__historia-flotante">
@@ -138,7 +140,7 @@ export function Portada() {
 
       <section className="portada-destacados" aria-label="Qué encontrarás en EntreNos">
         <article className="destacado-tarjeta">
-          <img src="/imagenes/charla-comunidad.jpg" alt="" aria-hidden="true" className="destacado-tarjeta__img" />
+          <img src="/imagenes/charla-comunidad.webp" alt="" aria-hidden="true" className="destacado-tarjeta__img" loading="lazy" decoding="async" />
           <div className="destacado-tarjeta__cuerpo">
             <span className="etiqueta">Acompañamiento profesional</span>
             <h3>Psicólogos verificados</h3>
@@ -150,7 +152,7 @@ export function Portada() {
           </div>
         </article>
         <article className="destacado-tarjeta">
-          <img src="/imagenes/charla-calma.jpg" alt="" aria-hidden="true" className="destacado-tarjeta__img" />
+          <img src="/imagenes/charla-calma.webp" alt="" aria-hidden="true" className="destacado-tarjeta__img" loading="lazy" decoding="async" />
           <div className="destacado-tarjeta__cuerpo">
             <span className="etiqueta">Espacio privado</span>
             <h3>Foros, charlas y «Solo para mí»</h3>

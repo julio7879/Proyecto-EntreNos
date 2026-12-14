@@ -167,7 +167,7 @@ export function Inicio() {
       {/* Centro: bienvenida ilustrada, barra rápida, check-in, novedades y foros */}
       <section className="inicio3__centro" aria-labelledby="titulo-inicio">
         <header className="hero-feed">
-          <img src="/imagenes/banner-comunidad.jpg" alt="" aria-hidden="true" className="hero-feed__img" />
+          <img src="/imagenes/banner-comunidad.webp" alt="" aria-hidden="true" className="hero-feed__img" fetchPriority="high" decoding="async" />
           <div className="hero-feed__velo" aria-hidden="true" />
           <div className="hero-feed__contenido">
             <span className="hero-feed__etiqueta">Tu comunidad anónima</span>

@@ -16,9 +16,10 @@ export function LogoEntreNos({ variante = "oscuro", tamano = "md", conLema = fal
     <span className={`logo-entrenos logo-entrenos--${tamano} ${claro ? "logo-entrenos--claro" : ""}`}>
       <img
         className="logo-entrenos__isotipo"
-        src="/imagenes/logo-entrenos.jpg"
+        src="/imagenes/logo-entrenos.webp"
         width={dim}
         height={dim}
+        decoding="async"
         alt=""
         aria-hidden="true"
       />
