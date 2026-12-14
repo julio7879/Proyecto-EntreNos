@@ -37,9 +37,57 @@ export const EsquemaEstadoMemoria = z.object({
 }).strict();
 export type EstadoMemoria = z.infer<typeof EsquemaEstadoMemoria>;
 
+// ---------- Luciérnaga (RF-61) ----------
+// Reglas que comparten el juego y el servidor: así el máximo posible siempre cuadra con el juego.
+export const LUCIERNAGA_NIVELES = 20;
+export const lucesParaNivel = (n: number) => 10 + 2 * n;
+export const nubesDelNivel = (n: number) => Math.min(2 + Math.floor(n / 2), 10);
+export const puntosPorLuz = (n: number) => 10 * n;
+export const PUNTOS_REENCUADRE = 50;
+export const bonoDeNivel = (n: number) => 100 * n;
+/** Todas las luces, todas las nubes transformadas y todos los bonos de los 20 niveles. */
+export const LUCIERNAGA_MAX_PUNTAJE = Array.from({ length: LUCIERNAGA_NIVELES }, (_, i) => i + 1).reduce(
+  (total, n) => total + lucesParaNivel(n) * puntosPorLuz(n) + nubesDelNivel(n) * PUNTOS_REENCUADRE + bonoDeNivel(n),
+  0,
+);
+export const LUCIERNAGA_COLORES = ["dorada", "durazno", "lavanda", "rosa", "menta", "aurora"] as const;
+export type ColorLuciernaga = (typeof LUCIERNAGA_COLORES)[number];
+export const LUCIERNAGA_LOGROS = [
+  { id: "primera-luz", nombre: "Primera chispa", descripcion: "Atrapa tu primera luz." },
+  { id: "nivel-5", nombre: "Vuelo firme", descripcion: "Llega al nivel 5." },
+  { id: "nivel-10", nombre: "Noche profunda", descripcion: "Llega al nivel 10." },
+  { id: "constelacion", nombre: "Constelación", descripcion: "Completa los 20 niveles." },
+  { id: "diez-nubes", nombre: "Cielo despejado", descripcion: "Transforma 10 nubes en total." },
+  { id: "mil-luces", nombre: "Mil luces", descripcion: "Atrapa 1.000 luces en total." },
+  { id: "sin-golpes", nombre: "Vuelo sereno", descripcion: "Completa un nivel sin perder brillo." },
+  { id: "todos-los-colores", nombre: "Todos los colores", descripcion: "Consigue todos los colores de luciérnaga." },
+] as const;
+export const EsquemaEstadoLuciernaga = z
+  .object({
+    destellos: z.number().int().min(0).max(10_000_000),
+    nivelMasAlto: z.number().int().min(1).max(LUCIERNAGA_NIVELES),
+    mejoras: z
+      .object({
+        brillo: z.number().int().min(0).max(2),
+        iman: z.number().int().min(0).max(3),
+        calma: z.number().int().min(0).max(2),
+        escudo: z.number().int().min(0).max(1),
+      })
+      .strict(),
+    colores: z.array(z.enum(LUCIERNAGA_COLORES)).max(LUCIERNAGA_COLORES.length),
+    color: z.enum(LUCIERNAGA_COLORES),
+    partidas: z.number().int().min(0).max(10_000_000),
+    lucesTotales: z.number().int().min(0).max(100_000_000),
+    reencuadres: z.number().int().min(0).max(10_000_000),
+    logros: z.array(z.enum(LUCIERNAGA_LOGROS.map((l) => l.id) as [string, ...string[]])).max(LUCIERNAGA_LOGROS.length),
+  })
+  .strict();
+export type EstadoLuciernaga = z.infer<typeof EsquemaEstadoLuciernaga>;
+
 // ---------- Registro de juegos ----------
 export const JUEGOS = {
   memoria: { nombre: "Memoria amable", maxPuntaje: MEMORIA_MAX_PUNTAJE, esquema: EsquemaEstadoMemoria },
+  luciernaga: { nombre: "Luciérnaga", maxPuntaje: LUCIERNAGA_MAX_PUNTAJE, esquema: EsquemaEstadoLuciernaga },
 } as const;
 export type IdJuego = keyof typeof JUEGOS;
 export const IDS_JUEGO = Object.keys(JUEGOS) as IdJuego[];
