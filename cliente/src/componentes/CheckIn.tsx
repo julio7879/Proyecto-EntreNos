@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import type { CategoriaConForos } from "../../../servidor/compartido/esquemas.ts";
+import { api } from "../api.ts";
 import { Icono } from "./Iconos.tsx";
 import { useAbrirAyuda } from "./Plantilla.tsx";
 
@@ -26,6 +27,8 @@ export function CheckIn({ categorias }: { categorias: CategoriaConForos[] }) {
   function elegir(o: (typeof OPCIONES)[number]) {
     sessionStorage.setItem(CLAVE_SESION, "hecho");
     setEleccion(o);
+    // RN-22: el check-in riega el jardín una vez al día (el servidor evita repetirla).
+    void api("/jardin/gotas", { metodo: "POST", cuerpo: { origen: "checkin" } }).catch(() => null);
     if (o.clave === "muy_mal") abrirAyuda();
   }
 

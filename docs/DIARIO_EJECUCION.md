@@ -388,3 +388,32 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 
 **Siguiente:** J10, Ponle nombre, Frasco de gratitud, gotas, el jardín y los rankings. Antes: ¿un gesto de apoyo dado a una carta suma gota? (plan, sección 6; se decide antes de J12).
 - Nada se subió a GitHub (D-53).
+
+---
+
+## J10 — Juegos con texto y El jardín · 2026-12-14 (fase 2)
+
+**Hecho, en `develop`:**
+- **Frasco de gratitud (RF-51):** tabla `gratitudes` (migración 0006), hasta 3 por día (hora de Colombia), solo para su dueño, con «Quitar» y «Lo que guardaste otros días». El texto pasa por el filtro. Ante una crisis se guarda solo para la persona, la respuesta pide abrir la ayuda primero y la auditoría registra «crisis detectada» sin el texto.
+- **Gotas (RF-52, RN-22):** tabla `gotas` con una referencia única por acción.
+  - Un gesto dado en una publicación ajena suma una gota por publicación; quitar el último gesto la resta.
+  - El check-in y cada juego suman una vez al día.
+  - El Frasco suma como ejercicio. Tope de 10 por día. La cuenta de administración no suma.
+- **Jardín (RF-52):** común, por etapas («Tierra lista» → «Jardín lleno de vida»), se reinicia el día 1 de cada mes. Cada quien ve solo su aporte.
+- **Rankings (RF-53):** «Jardineros de la semana» (top 10, voluntario, sin cifras, reinicio el lunes) y «Foros que más cuidaron» (top 5, solo gestos). La casilla está en «Mi cuenta» y empieza apagada.
+- **Ponle nombre (RF-50):** 6 familias y 6 matices cada una. Todas son botones, así que la rueda y su lista equivalente son lo mismo. En móvil la rueda pasa a cuadrícula.
+- Los juegos suman su gota al terminar («💧 Regaste una gota…»).
+
+**Interpretaciones (sin decisión nueva, conviene confirmarlas):**
+- El admin no suma gotas ni entra al ranking: es el equipo, no la comunidad.
+- Cada juego cuenta una sola vez al día, para que repetir Respira no riegue más.
+- El check-in guarda que hubo check-in ese día (para la gota), pero no cuál fue el ánimo. Eso llega en J11 con «Mi diario».
+
+**Verificación:** 301 pruebas en verde (10 nuevas en `jardin-y-frasco.test.ts`: G-34 a G-36, tope, una gota por publicación, gestos propios, reinicio mensual y semanal, máximo 10 alias, admin y eliminación de cuenta), `typecheck` y `build` sin errores. En el navegador: Ponle nombre completo con su gota, una nota normal y otra de crisis en el Frasco (el panel «Gracias por contarlo» se abre primero), casilla del ranking en «Mi cuenta» y el jardín en su etapa inicial y en la última (simulada). axe-core: 0 infracciones en las 6 pantallas nuevas, en los matices y en el resultado a 1280 px, y en 5 pantallas a 375 px sin desborde.
+
+**Corregido al verificar:** el jardín vacío se veía como tierra sola (ahora muestra semillas); una regla global daba margen a cada `li` y desalineaba la rueda en móvil y el tablero de Memoria.
+
+**Horas:** estimadas 8. No se midieron horas reales. Colchón de la fase intacto (4 h).
+
+**Siguiente:** J11, «Mi diario» (el check-in pasa a guardar el ánimo del día), Carta a mi yo del futuro y la ampliación de «Eliminar mi cuenta».
+- Nada se subió a GitHub (D-53).

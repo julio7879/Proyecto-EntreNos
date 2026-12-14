@@ -1743,3 +1743,54 @@ button.reaccion:hover { border-color: var(--en-brand-800); background: var(--en-
 .memoria__carta:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 3px; }
 .memoria__carta--vista { background: var(--en-surface); color: var(--en-brand-900); }
 .memoria__carta--resuelta { background: var(--en-brand-tint); border-style: dashed; cursor: default; }
+
+/* ---------- Ponle nombre, Frasco de gratitud y el jardín (D-77, D-79) ---------- */
+.ponle-nombre h2:focus { outline: none; }
+.ponle-nombre h2:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 4px; border-radius: var(--radius-sm); }
+.ponle-nombre__rueda {
+  --radio: 118px;
+  list-style: none; margin: var(--space-4) auto; padding: 0; position: relative;
+  width: calc(var(--radio) * 2 + 120px); height: calc(var(--radio) * 2 + 64px); max-width: 100%;
+}
+.ponle-nombre__rueda li {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%) rotate(calc(360deg / var(--total) * var(--i))) translateY(calc(var(--radio) * -1)) rotate(calc(-360deg / var(--total) * var(--i)));
+}
+.ponle-nombre__familia {
+  min-width: 112px; padding: 14px 18px; border: 0; border-radius: var(--radius-pill); color: #ffffff;
+  font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgb(35 38 94 / 0.18);
+}
+.ponle-nombre__familia:hover { filter: brightness(1.08); }
+.ponle-nombre__familia:focus-visible, .ponle-nombre__matiz:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 3px; }
+.ponle-nombre__matices { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-2); }
+.ponle-nombre__matiz { width: 100%; padding: 12px; border: 2px solid; border-radius: var(--radius-md); background: var(--en-surface); color: var(--en-text); font: inherit; font-weight: 600; cursor: pointer; }
+.ponle-nombre__matiz:hover { background: var(--en-brand-tint); }
+.ponle-nombre__siguiente { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-1); }
+@media (max-width: 480px) {
+  .ponle-nombre__rueda { --radio: 0px; width: auto; height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .ponle-nombre__rueda li { position: static; transform: none; }
+  .ponle-nombre__familia { width: 100%; }
+}
+
+.frasco__dibujo { display: grid; place-items: center; }
+.frasco__vidrio {
+  position: relative; width: 120px; height: 150px; border: 4px solid var(--en-brand-500); border-top-width: 14px;
+  border-radius: 18px 18px 36px 36px; background: linear-gradient(180deg, rgb(255 255 255 / 0.6), var(--en-brand-tint));
+}
+.frasco__nota { position: absolute; width: 44px; height: 30px; border-radius: 6px; box-shadow: 0 2px 4px rgb(35 38 94 / 0.15); }
+.frasco__nota--0 { background: #ffc8a8; left: 12px; bottom: 10px; transform: rotate(-8deg); }
+.frasco__nota--1 { background: #f2c14e; right: 12px; bottom: 16px; transform: rotate(10deg); }
+.frasco__nota--2 { background: #d98ba3; left: 34px; bottom: 44px; transform: rotate(3deg); }
+.frasco__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.frasco__lista li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3); background: var(--en-surface-alt); border-radius: var(--radius-md); }
+.frasco__anteriores > summary { cursor: pointer; font-weight: 600; }
+
+.jardin__dibujo { width: 100%; height: auto; border-radius: var(--radius-lg); display: block; }
+.jardin__resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); }
+.jardin__etapa { display: block; font-size: var(--t-h3); color: var(--en-text); margin-block: 4px; }
+.jardin__rankings { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); border-top: 1px solid var(--en-border); padding-top: var(--space-4); }
+.jardin__rankings h2 { font-size: var(--t-h4); margin: 0 0 var(--space-2); }
+.jardin__lista { margin: 0 0 var(--space-2); padding-left: 1.4em; display: grid; gap: 4px; }
+.juego-detalle__gota { min-height: 1.5em; }
+/* Las listas en cuadrícula no llevan el margen entre elementos de las listas de texto. */
+.ponle-nombre__rueda li, .ponle-nombre__matices li, .memoria__tablero li, .juegos__lista li, .frasco__lista li, .anclaje__progreso li { margin: 0; }

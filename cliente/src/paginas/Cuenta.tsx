@@ -6,6 +6,7 @@ import {
   PRESENTACION_MAX,
   type DatosPerfilPsicologo,
   type ElementoActividad,
+  type EstadoJardin,
   type PerfilPsicologo,
   type PsicologoSeguido,
 } from "../../../servidor/compartido/esquemas.ts";
@@ -17,6 +18,41 @@ import { useSesion } from "../sesion.tsx";
 const NOMBRES_ROL = { usuario: "Persona de la comunidad", psicologo: "Psicólogo/a", admin: "Administración (máxima autoridad)" } as const;
 const NOMBRES_TIPO = { historia: "Historia", comentario: "Comentario", respuesta: "Respuesta a un comentario" } as const;
 const fechaLarga = (iso: string) => new Date(iso).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" });
+
+/** D-79, RN-22: aparecer en «Jardineros de la semana» es voluntario y empieza apagado. */
+function RankingJardin() {
+  const id = useId();
+  const [visible, setVisible] = useState<boolean | null>(null);
+  const [mensaje, setMensaje] = useState("");
+  useEffect(() => {
+    api<EstadoJardin>("/jardin")
+      .then((j) => setVisible(j.apareceEnRanking))
+      .catch(() => setVisible(false));
+  }, []);
+  if (visible === null) return null;
+  async function cambiar(v: boolean) {
+    try {
+      await api("/yo/ranking", { metodo: "PUT", cuerpo: { visible: v } });
+      setVisible(v);
+      setMensaje(v ? "Tu alias puede aparecer en «Jardineros de la semana»." : "Tu alias ya no aparece en el ranking.");
+    } catch (e) {
+      setMensaje(e instanceof FalloApi ? e.message : "No pudimos guardar esto ahora.");
+    }
+  }
+  return (
+    <section className="pila tarjeta" aria-labelledby={`${id}-titulo`}>
+      <h2 id={`${id}-titulo`}>El jardín de EntreNos</h2>
+      <label className="opcion">
+        <input type="checkbox" checked={visible} onChange={(e) => void cambiar(e.target.checked)} aria-describedby={`${id}-ayuda`} />
+        <span>Aparecer en «Jardineros de la semana»</span>
+      </label>
+      <p id={`${id}-ayuda`} className="ayuda-campo">
+        Si lo activas, tu alias puede salir entre las 10 cuentas que más cuidaron el <Link to="/juegos/jardin">jardín</Link> esta semana. Nunca se muestran cifras y puedes quitarlo cuando quieras.
+      </p>
+      <div role="status">{mensaje && <p className="aviso">{mensaje}</p>}</div>
+    </section>
+  );
+}
 
 /** D-68 y D-69: a quién sigo; solo lo veo yo. */
 function Siguiendo() {
@@ -226,6 +262,7 @@ export function Cuenta() {
       )}
 
       {yo.rol === "psicologo" && <PerfilProfesional alias={yo.alias} verificado={yo.estadoPsicologo === "VERIFICADO"} />}
+      {yo.rol !== "admin" && <RankingJardin />}
       {yo.rol !== "admin" && <Siguiendo />}
       {yo.rol !== "admin" && <MiActividad />}
 
