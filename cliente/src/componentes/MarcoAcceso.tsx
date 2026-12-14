@@ -25,10 +25,11 @@ export function MarcoAcceso({
         {/* Cabecera escénica exclusiva de móvil (estilo app nativa) */}
         <header className="acceso-movil-hero" aria-label="Bienvenida a EntreNos">
           <img
-            src="/imagenes/login-movil-horizonte.jpg"
+            src="/imagenes/login-movil-horizonte.webp"
             alt=""
             aria-hidden="true"
             className="acceso-movil-hero__img"
+            decoding="async"
           />
           <div className="acceso-movil-hero__velo" aria-hidden="true" />
           <div className="acceso-movil-hero__superior">
@@ -54,9 +55,10 @@ export function MarcoAcceso({
             </div>
             <div className="acceso-vitrina__marco">
               <img
-                src="/imagenes/login-comunidad-luz.jpg"
+                src="/imagenes/login-comunidad-luz.webp"
                 alt="Personas conversando con calma y cercanía en una terraza luminosa"
                 className="acceso-vitrina__foto"
+                decoding="async"
               />
             </div>
           </div>

@@ -88,8 +88,12 @@ export function crearApp(ctx: Contexto) {
   // En producción, el mismo proceso sirve la interfaz compilada (Arquitectura §2).
   const cliente = path.join(RAIZ, "dist", "cliente");
   if (existsSync(cliente)) {
-    app.use(express.static(cliente, { index: false }));
-    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(cliente, "index.html")));
+    app.use("/assets", express.static(path.join(cliente, "assets"), { maxAge: "1y", immutable: true }));
+    app.use(express.static(cliente, { index: false, maxAge: "7d" }));
+    app.get(/^\/(?!api\/).*/, (_req, res) => {
+      res.set("Cache-Control", "no-cache");
+      res.sendFile(path.join(cliente, "index.html"));
+    });
   }
 
   app.use(manejarErrores);
