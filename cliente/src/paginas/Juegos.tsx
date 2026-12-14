@@ -5,6 +5,7 @@ import { Link, Navigate, useParams } from "react-router";
 import { rutaIlustracion, type IdIlustracion } from "../../../servidor/compartido/ilustraciones.ts";
 import { MemoriaNiveles } from "../componentes/juegos/MemoriaNiveles.tsx";
 import { Luciernaga } from "../componentes/juegos/luciernaga/Luciernaga.tsx";
+import { Pesca } from "../componentes/juegos/pesca/Pesca.tsx";
 import { useSesion } from "../sesion.tsx";
 import { HERRAMIENTAS } from "./Calma.tsx";
 
@@ -41,7 +42,7 @@ const JUEGOS: Juego[] = [
     resumen: "Un lago que cambia con la hora, 40 especies para tu álbum y una caña que mejora.",
     idea: "Pesca tus preocupaciones y aprende a soltarlas.",
     ilustracion: "mar-en-calma",
-    Componente: null,
+    Componente: Pesca,
   },
   {
     slug: "refugio",

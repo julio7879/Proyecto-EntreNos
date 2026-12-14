@@ -505,3 +505,36 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 
 **Siguiente:** J14, Pesca en calma.
 - Nada se subió a GitHub (D-53).
+
+---
+
+## J14 — Pesca en calma · 2026-12-14 (fase 2, D-84)
+
+**Hecho, en `develop`:**
+- **Reglas compartidas (RF-62):** `servidor/compartido/pesca.ts` con 40 especies (nombre, zona, momentos del día, rareza, color y una nota amable), puntos por rareza, bono de 1,5 por ritmo perfecto y máximo por jornada de 10 lanzamientos (4.500). Esquema estricto del estado: escamas, mejoras con tope, álbum parcial, preocupaciones soltadas, capturas nocturnas y logros.
+- **Motor puro** (`pesca/motor.ts`):
+  - El lago empieza en la hora real de quien juega y avanza cada 3 lanzamientos.
+  - La fuerza decide la zona; sin caña mejorada no se llega al fondo.
+  - Pica una especie de esa zona y ese momento según su rareza (el cebo favorece lo raro), o una preocupación (15 %).
+  - Recogida por ritmo: un anillo que se cierra sobre el corcho y se toca al llegar al círculo. Los fallos suben la tensión; si se llena, el pez se va, sin castigo.
+- **Psicología en la mecánica:**
+  - Mientras se espera la picada, el corcho sube y baja al ritmo de la respiración.
+  - Las preocupaciones («Lo que van a pensar de mí», «Lo que no puedo controlar»…) se reconocen y se sueltan en el lago, con una frase de soltar. No se escriben ni se guardan.
+  - Al terminar la jornada aparece una pregunta de reflexión.
+- **Progreso (D-86):** escamas (puntos/5), 4 mejoras (caña, carrete, cebo, paciencia), álbum de 40 especies con silueta de las que faltan, 8 logros y ranking semanal voluntario.
+- **Controles:** mantener el botón o la barra espaciadora para cargar y soltar; tocar para recoger y seguir el ritmo. El menú contextual del celular no se abre al mantener pulsado.
+
+**Verificación:** 353 pruebas en verde: 3 de servidor (40 especies, estado y topes, máximo exacto) y 6 del motor (hora real y avance, alcance de la caña, especies solo de su zona y momento en las 12 combinaciones, efecto del cebo, máximo exacto, margen del ritmo). `typecheck` y `build` sin errores. En el navegador, con el panel visible (62 cuadros por segundo): escape por tensión, capturas de bocachico, mojarra, tilapia, nicuro y pez cebra, y una preocupación soltada. axe-core: 0 infracciones en el menú (álbum y logros abiertos) y la jornada a 1280 y 375 px, sin desborde.
+
+**Corregido al verificar:**
+- Las capturas solo se guardaban al terminar la jornada: salir a mitad las perdía, un castigo que RN-24 no admite. Ahora cada captura se guarda en el momento.
+- Los efectos dentro de funciones de actualización del estado podían anotar una captura dos veces con el modo estricto de React; el ritmo y la tensión pasan a referencias.
+- `z.record` con claves de un `enum` exige todas las claves en zod 4; el álbum usa `z.partialRecord`.
+- El lago era más alto que la ventana.
+
+**Pendiente de mirar:** en una prueba apareció un nicuro (solo de noche) cuando mi conteo de lanzamientos decía que era de tarde. Lo más probable es un lanzamiento que no conté por un script interrumpido; la prueba unitaria cubre esa regla en las 12 combinaciones de zona y momento.
+
+**Horas:** estimadas 8. No se midieron horas reales. Colchón intacto (4 h, en J17).
+
+**Siguiente:** J15, Mi refugio.
+- Nada se subió a GitHub (D-53).

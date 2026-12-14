@@ -1916,3 +1916,32 @@ button.reaccion:hover { border-color: var(--en-brand-800); background: var(--en-
 .luciernaga__muestra { width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 10px rgb(242 193 78 / 0.6); border: 2px solid var(--en-brand-900); }
 .luciernaga-fin { text-align: center; justify-items: center; }
 .luciernaga-fin h2:focus { outline: none; }
+
+/* ---------- Pesca en calma (D-84, RF-62) ---------- */
+.pesca__hud { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--en-brand-900); color: #ffffff; font-variant-numeric: tabular-nums; }
+.pesca__hud strong { color: #ffc8a8; }
+.pesca__envoltura { position: relative; width: 100%; display: grid; justify-items: center; }
+.pesca__lienzo { display: block; border-radius: var(--radius-md); box-shadow: 0 10px 30px rgb(35 38 94 / 0.3); touch-action: none; }
+.pesca__tension { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(60%, 320px); height: 12px; border-radius: 999px; background: rgb(255 255 255 / 0.35); overflow: hidden; }
+.pesca__tension span { display: block; height: 100%; background: linear-gradient(90deg, #ffc8a8, #d98ba3); transition: width 0.2s ease; }
+.pesca__mensaje { margin: 0; min-height: 1.6em; text-align: center; font-weight: 600; color: var(--en-brand-900); }
+.pesca__accion { justify-self: center; min-width: 260px; min-height: 56px; font-size: 1.05rem; user-select: none; touch-action: none; }
+.pesca__accion--pica { background: #8a5a16; }
+.pesca__accion--pica:hover { background: #6b4410; }
+.pesca__tarjeta { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; padding: var(--space-4); border-radius: var(--radius-lg); background: var(--en-surface); border: 2px solid var(--en-brand-500); }
+.pesca__tarjeta > .boton { margin-left: auto; }
+.pesca__tarjeta p { margin: 4px 0 0; }
+.pesca__tarjeta--preocupacion { border-color: #c9a7ff; background: #f6f1ff; }
+.pesca__soltada { font-style: italic; color: var(--en-brand-800); }
+.pesca__pez { flex: none; width: 56px; height: 26px; border-radius: 50% 40% 40% 50%; position: relative; box-shadow: inset -6px -4px 0 rgb(0 0 0 / 0.12); border: 2px solid var(--en-brand-900); }
+.pesca__pez::after { content: ""; position: absolute; right: -14px; top: 2px; border-left: 14px solid var(--en-brand-900); border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
+.pesca__nombre { font-size: 1.2rem; }
+.pesca__rareza--rara { background: #efe8fa; color: #5a3f8a; }
+.pesca__rareza--legendaria { background: #fff4de; color: #6b4410; border-color: #f2c14e; }
+.pesca__album > summary { cursor: pointer; font-weight: 700; }
+.pesca__album ul { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-2); }
+.pesca__especie { margin: 0; display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-2); border-radius: var(--radius-md); background: var(--en-surface-alt); }
+.pesca__especie .pesca__pez { width: 40px; height: 18px; margin-top: 4px; }
+.pesca__especie .pesca__pez::after { right: -10px; top: 1px; border-left-width: 10px; border-top-width: 6px; border-bottom-width: 6px; }
+.pesca__especie p { margin: 2px 0 0; }
+.pesca__especie--falta strong { color: var(--en-text-secondary); }
