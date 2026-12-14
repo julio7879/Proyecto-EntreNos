@@ -211,7 +211,7 @@ export const notificaciones = sqliteTable(
   {
     id: text("id").primaryKey(),
     usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
-    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos", "imagen_oculta", "carta_futuro"] }).notNull(),
+    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos", "imagen_oculta", "carta_futuro", "carta_gesto", "carta_respuesta"] }).notNull(),
     // Agrupa o evita repetir avisos: «gestos:<publicación>», «charla:<evento>», «recordatorio:<evento>».
     clave: text("clave"),
     texto: text("texto").notNull(),
@@ -342,4 +342,42 @@ export const partidas = sqliteTable(
     creadoEn: text("creado_en").notNull().default(ahora),
   },
   (t) => [index("partidas_juego_semana").on(t.juego, t.semana, t.puntaje)],
+);
+
+// D-81, RN-23 (RF-56, RF-57): cartas a un desconocido. Sin alias, reparto por grupo de edad,
+// una sola respuesta. Quien recibe es el único lector de la carta; quien escribe, de la respuesta.
+export const cartasDesconocido = sqliteTable(
+  "cartas_desconocido",
+  {
+    id: text("id").primaryKey(),
+    autorId: text("autor_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    /** Grupo del autor al escribir: decide a quién puede llegar (RN-23). */
+    grupoAutor: text("grupo_autor", { enum: ["menor", "adulto", "psicologo"] }).notNull(),
+    contenido: text("contenido").notNull(),
+    estado: text("estado", { enum: ["visible", "oculta_provisional", "oculta"] }).notNull().default("visible"),
+    destinatarioId: text("destinatario_id").references(() => usuarios.id, { onDelete: "set null" }),
+    entregadaEn: text("entregada_en"),
+    diaEntrega: text("dia_entrega"),
+    gesto: integer("gesto", { mode: "boolean" }).notNull().default(false),
+    respuesta: text("respuesta"),
+    respuestaEn: text("respuesta_en"),
+    respuestaEstado: text("respuesta_estado", { enum: ["visible", "oculta_provisional", "oculta"] }),
+    diaEscrita: text("dia_escrita").notNull(),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [index("cartas_pendientes").on(t.destinatarioId, t.estado, t.grupoAutor), index("cartas_destinatario_dia").on(t.destinatarioId, t.diaEntrega)],
+);
+
+export const reportesCarta = sqliteTable(
+  "reportes_carta",
+  {
+    id: text("id").primaryKey(),
+    cartaId: text("carta_id").notNull().references(() => cartasDesconocido.id, { onDelete: "cascade" }),
+    reportanteId: text("reportante_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    objeto: text("objeto", { enum: ["carta", "respuesta"] }).notNull(),
+    motivo: text("motivo").notNull(),
+    creadoEn: text("creado_en").notNull().default(ahora),
+    resuelto: integer("resuelto", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [uniqueIndex("reportes_carta_uno").on(t.cartaId, t.reportanteId, t.objeto)],
 );

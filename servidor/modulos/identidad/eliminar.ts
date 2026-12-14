@@ -4,7 +4,7 @@
 // En la auditoría solo queda el alias como seudónimo (RN-15 impide borrar eventos).
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { Contexto } from "../../contexto.ts";
-import { publicaciones, usuarios } from "../../db/esquema.ts";
+import { cartasDesconocido, publicaciones, usuarios } from "../../db/esquema.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 
 export function eliminarCuenta(ctx: Contexto, usuarioId: string, alias: string) {
@@ -25,6 +25,8 @@ export function eliminarCuenta(ctx: Contexto, usuarioId: string, alias: string) 
       .all()
       .map((c) => c.id);
     if (comentarios.length > 0) tx.delete(publicaciones).where(inArray(publicaciones.respondeAId, comentarios)).run();
+    // D-81: sus respuestas a cartas ajenas son texto suyo; la carta queda para quien la escribió.
+    tx.update(cartasDesconocido).set({ respuesta: null, respuestaEn: null, respuestaEstado: null }).where(eq(cartasDesconocido.destinatarioId, usuarioId)).run();
     // El resto se borra en cascada al eliminar el usuario (claves foráneas con ON DELETE CASCADE).
     tx.delete(usuarios).where(eq(usuarios.id, usuarioId)).run();
   });

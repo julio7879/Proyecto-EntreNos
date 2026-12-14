@@ -1,0 +1,323 @@
+// Cartas a un desconocido (D-81, D-90, RN-23; RF-56, RF-57). Es la única vía de texto entre dos personas
+// fuera de los foros, así que va muy cuidada: sin alias, reparto por grupo de edad, una sola respuesta,
+// filtro en todo lo que se escribe, nada de invitaciones a hablar por fuera y reporte con revisión del admin.
+import { randomUUID } from "node:crypto";
+import { and, asc, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { Router, type Request, type Response } from "express";
+import type { Contexto } from "../../contexto.ts";
+import { cartasDesconocido, notificaciones, reportesCarta } from "../../db/esquema.ts";
+import { ErrorApi } from "../../errores.ts";
+import {
+  CARTAS_ESCRITAS_POR_DIA,
+  CARTAS_RECIBIDAS_POR_DIA,
+  EsquemaCarta,
+  EsquemaMotivoModeracion,
+  EsquemaReporteCarta,
+  type CartaEscrita,
+  type CartaRecibida,
+  type CartaReportada,
+  type MotivoReporte,
+  type RespuestaEnvioCarta,
+} from "../../compartido/esquemas.ts";
+import { DIA, HORA, mensajePublicar, mensajeReportes } from "../../middleware/limites.ts";
+import { exigirRol, exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
+import { registrarEvento } from "../auditoria/registrar.ts";
+import { esPsicologoVerificado } from "../comunidad/permisos.ts";
+import type { UsuarioSesion } from "../identidad/sesiones.ts";
+import { diaColombia, sumarGota } from "../jardin/gotas.ts";
+
+type Grupo = "menor" | "adulto" | "psicologo";
+
+/**
+ * Invitaciones a seguir hablando por fuera de EntreNos: el patrón clásico de quien busca contactar a un menor.
+ * Se revisa sin tildes ni mayúsculas.
+ */
+const INVITACION_CONTACTO = [
+  /\b(insta|instagram|ig|tiktok|snap|snapchat|discord|telegram|whatsapp|wasap|wpp|facebook|face|twitter|threads|kik|line|signal)\b/,
+  /\b(escribeme|buscame|agregame|sigueme|contactame|hablame|llamame|textea(me)?)\b/,
+  /\b(mi (numero|cel|celular|correo|usuario|perfil|cuenta))\b/,
+  /\b(hablemos|sigamos hablando|nos escribimos|nos vemos|veamonos|conozcamonos)\b/,
+];
+export function invitaAContacto(texto: string) {
+  const t = texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  return INVITACION_CONTACTO.some((r) => r.test(t));
+}
+
+/** RN-23: quién puede recibir cartas de quién. */
+const PUEDE_RECIBIR_DE: Record<Grupo, Grupo[]> = {
+  menor: ["menor", "psicologo"],
+  adulto: ["adulto", "psicologo"],
+  psicologo: ["menor", "adulto", "psicologo"],
+};
+
+export function rutasCartas(ctx: Contexto) {
+  const r = Router();
+  const limitador = ctx.limitador!;
+  const { limites } = ctx.parametros;
+
+  /** Solo personas de la comunidad y psicólogos verificados; nunca el admin ni un psicólogo pendiente. */
+  function grupoDe(u: UsuarioSesion): Grupo {
+    if (u.rol === "psicologo" && esPsicologoVerificado(ctx, u.id)) return "psicologo";
+    if (u.rol === "usuario") return u.rangoEdad === "14_17" ? "menor" : "adulto";
+    throw new ErrorApi(403, "SIN_PERMISO", "Las cartas son para la comunidad y los psicólogos verificados.");
+  }
+  const yoYGrupo = (res: Response) => {
+    const yo = usuarioDe(res)!;
+    return { yo, grupo: grupoDe(yo) };
+  };
+
+  /** Revisa un texto que va a leer otra persona. Devuelve por qué no puede enviarse, o null si puede. */
+  async function revisar(yo: UsuarioSesion, texto: string, objeto: string): Promise<Exclude<RespuestaEnvioCarta, { estado: "enviada" }> | null> {
+    limitador.consumir(`analizar:${yo.id}`, limites.analisisPorHora, HORA, mensajePublicar);
+    const r = await ctx.filtro.analizar(texto, { menor: yo.rangoEdad === "14_17" });
+    if (r.clasificacion === "RIESGO_DE_CRISIS") {
+      // Una carta en crisis no se entrega a un desconocido: primero la ayuda (RN-07).
+      registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo: objeto });
+      return { estado: "crisis" };
+    }
+    if (r.clasificacion === "DATOS_IDENTIFICABLES") {
+      registrarEvento(ctx, { tipo: "datos identificables detectados", actor: "sistema", objetoTipo: objeto });
+      return { estado: "datos_identificables", tipos: r.detalles };
+    }
+    if (invitaAContacto(texto)) {
+      registrarEvento(ctx, { tipo: "datos identificables detectados", actor: "sistema", objetoTipo: objeto, motivo: "invitación a contacto privado" });
+      return { estado: "contacto_privado" };
+    }
+    if (r.clasificacion === "REQUIERE_REESCRITURA") {
+      registrarEvento(ctx, { tipo: "filtro activado", actor: "sistema", objetoTipo: objeto });
+      return { estado: "requiere_cambios", motivo: r.motivo, sugerencia: r.reescritura };
+    }
+    return null;
+  }
+
+  const avisar = (usuarioId: string, tipo: "carta_gesto" | "carta_respuesta", texto: string) =>
+    ctx.bd.insert(notificaciones).values({ id: randomUUID(), usuarioId, tipo, texto, enlace: "/cartas", creadoEn: ctx.ahora().toISOString() }).run();
+
+  const escritasHoy = (autorId: string) =>
+    ctx.bd
+      .select({ n: count() })
+      .from(cartasDesconocido)
+      .where(and(eq(cartasDesconocido.autorId, autorId), eq(cartasDesconocido.diaEscrita, diaColombia(ctx.ahora()))))
+      .get()!.n;
+
+  // ---------- Escribir (RF-56) ----------
+  r.post("/cartas", exigirSesion, async (req, res) => {
+    const { yo, grupo } = yoYGrupo(res);
+    const { texto } = EsquemaCarta.parse(req.body);
+    if (escritasHoy(yo.id) >= CARTAS_ESCRITAS_POR_DIA) {
+      throw new ErrorApi(429, "LIMITE", "Hoy ya escribiste tres cartas. Mañana puedes escribir más.");
+    }
+    const problema = await revisar(yo, texto, "carta");
+    if (problema) {
+      res.json(problema satisfies RespuestaEnvioCarta);
+      return;
+    }
+    ctx.bd
+      .insert(cartasDesconocido)
+      .values({ id: randomUUID(), autorId: yo.id, grupoAutor: grupo, contenido: texto, diaEscrita: diaColombia(ctx.ahora()), creadoEn: ctx.ahora().toISOString() })
+      .run();
+    const respuesta: RespuestaEnvioCarta = { estado: "enviada", quedanHoy: CARTAS_ESCRITAS_POR_DIA - escritasHoy(yo.id) };
+    res.status(201).json(respuesta);
+  });
+
+  r.get("/cartas/mias", exigirSesion, (_req, res) => {
+    const { yo } = yoYGrupo(res);
+    const filas = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.autorId, yo.id)).orderBy(desc(cartasDesconocido.creadoEn)).all();
+    const lista: CartaEscrita[] = filas.map((c) => ({
+      id: c.id,
+      contenido: c.contenido,
+      creadoEn: c.creadoEn,
+      estado: c.estado,
+      entregada: c.entregadaEn !== null,
+      gesto: c.gesto,
+      respuesta: c.respuestaEstado === "visible" ? c.respuesta : null,
+      respuestaEstado: c.respuestaEstado,
+    }));
+    res.json(lista);
+  });
+
+  // ---------- Recibir (RF-56, RN-23; G-39) ----------
+  const aRecibida = (c: typeof cartasDesconocido.$inferSelect): CartaRecibida => ({
+    id: c.id,
+    contenido: c.estado === "visible" ? c.contenido : "",
+    entregadaEn: c.entregadaEn!,
+    esDePsicologo: c.grupoAutor === "psicologo",
+    estado: c.estado,
+    gesto: c.gesto,
+    respuesta: c.respuesta,
+  });
+
+  r.post("/cartas/recibir", exigirSesion, (_req, res) => {
+    const { yo, grupo } = yoYGrupo(res);
+    const hoy = diaColombia(ctx.ahora());
+    const recibidasHoy = ctx.bd
+      .select()
+      .from(cartasDesconocido)
+      .where(and(eq(cartasDesconocido.destinatarioId, yo.id), eq(cartasDesconocido.diaEntrega, hoy)))
+      .all();
+    if (recibidasHoy.length >= CARTAS_RECIBIDAS_POR_DIA) {
+      res.json({ carta: aRecibida(recibidasHoy[0]!), mensaje: "Esta es tu carta de hoy. Mañana puedes pedir otra." });
+      return;
+    }
+    // Las más antiguas primero (nadie espera para siempre), con un poco de azar entre ellas.
+    const candidatas = ctx.bd
+      .select({ id: cartasDesconocido.id })
+      .from(cartasDesconocido)
+      .where(
+        and(
+          isNull(cartasDesconocido.destinatarioId),
+          eq(cartasDesconocido.estado, "visible"),
+          ne(cartasDesconocido.autorId, yo.id),
+          inArray(cartasDesconocido.grupoAutor, PUEDE_RECIBIR_DE[grupo]),
+        ),
+      )
+      .orderBy(asc(cartasDesconocido.creadoEn))
+      .limit(20)
+      .all();
+    if (candidatas.length === 0) {
+      res.json({ carta: null, mensaje: "Hoy no hay cartas para ti; vuelve más tarde." });
+      return;
+    }
+    const elegida = candidatas[Math.floor(Math.random() * candidatas.length)]!;
+    const ahora = ctx.ahora().toISOString();
+    ctx.bd.update(cartasDesconocido).set({ destinatarioId: yo.id, entregadaEn: ahora, diaEntrega: hoy }).where(eq(cartasDesconocido.id, elegida.id)).run();
+    const c = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, elegida.id)).get()!;
+    res.json({ carta: aRecibida(c), mensaje: null });
+  });
+
+  r.get("/cartas/recibidas", exigirSesion, (_req, res) => {
+    const { yo } = yoYGrupo(res);
+    const filas = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.destinatarioId, yo.id)).orderBy(desc(cartasDesconocido.entregadaEn)).all();
+    res.json(filas.map(aRecibida));
+  });
+
+  /** La carta, solo si yo soy quien la recibió y sigue visible. Ajena o inexistente responde igual. */
+  function recibidaPorMi(req: Request, yoId: string) {
+    const c = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
+    if (!c || c.destinatarioId !== yoId) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");
+    if (c.estado !== "visible") throw new ErrorApi(409, "NO_DISPONIBLE", "Esta carta está en revisión.");
+    return c;
+  }
+
+  // ---------- Gesto (RF-57, D-90) ----------
+  r.put("/cartas/:id/gesto", exigirSesion, (req, res) => {
+    const { yo } = yoYGrupo(res);
+    const c = recibidaPorMi(req, yo.id);
+    if (!c.gesto) {
+      ctx.bd.update(cartasDesconocido).set({ gesto: true }).where(eq(cartasDesconocido.id, c.id)).run();
+      avisar(c.autorId, "carta_gesto", "Tu carta llegó a alguien y le dio un 💚.");
+      sumarGota(ctx, yo, { origen: "gesto", referencia: `gesto-carta:${c.id}` });
+    }
+    res.json({ gesto: true });
+  });
+
+  // ---------- Una sola respuesta (RF-57; G-40) ----------
+  r.post("/cartas/:id/respuesta", exigirSesion, async (req, res) => {
+    const { yo } = yoYGrupo(res);
+    const c = recibidaPorMi(req, yo.id);
+    if (c.respuesta !== null) throw new ErrorApi(409, "YA_RESPONDIDA", "Ya respondiste esta carta. Cada carta admite una sola respuesta.");
+    const { texto } = EsquemaCarta.parse(req.body);
+    const problema = await revisar(yo, texto, "respuesta a carta");
+    if (problema) {
+      res.json(problema satisfies RespuestaEnvioCarta);
+      return;
+    }
+    // La condición evita dos respuestas si llegan dos peticiones a la vez.
+    const hecho = ctx.bd
+      .update(cartasDesconocido)
+      .set({ respuesta: texto, respuestaEn: ctx.ahora().toISOString(), respuestaEstado: "visible" })
+      .where(and(eq(cartasDesconocido.id, c.id), isNull(cartasDesconocido.respuesta)))
+      .run();
+    if (hecho.changes === 0) throw new ErrorApi(409, "YA_RESPONDIDA", "Ya respondiste esta carta. Cada carta admite una sola respuesta.");
+    avisar(c.autorId, "carta_respuesta", "Alguien respondió tu carta.");
+    res.status(201).json({ estado: "enviada", quedanHoy: 0 } satisfies RespuestaEnvioCarta);
+  });
+
+  // ---------- Reportar (RF-57) ----------
+  // Cada texto tiene un solo lector, así que un reporte basta para ocultarlo mientras el admin revisa.
+  r.post("/cartas/:id/reportes", exigirSesion, (req, res) => {
+    const { yo } = yoYGrupo(res);
+    const { motivo, objeto } = EsquemaReporteCarta.parse(req.body);
+    const c = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
+    const lector = objeto === "carta" ? c?.destinatarioId : c?.autorId;
+    if (!c || lector !== yo.id || (objeto === "respuesta" && c.respuesta === null)) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");
+    const ya = ctx.bd
+      .select({ id: reportesCarta.id })
+      .from(reportesCarta)
+      .where(and(eq(reportesCarta.cartaId, c.id), eq(reportesCarta.reportanteId, yo.id), eq(reportesCarta.objeto, objeto)))
+      .get();
+    if (ya) {
+      res.json({ yaReportado: true });
+      return;
+    }
+    limitador.consumir(`reportar:${yo.id}`, limites.reportesPorDia, DIA, mensajeReportes);
+    ctx.bd.insert(reportesCarta).values({ id: randomUUID(), cartaId: c.id, reportanteId: yo.id, objeto, motivo, creadoEn: ctx.ahora().toISOString() }).run();
+    ctx.bd
+      .update(cartasDesconocido)
+      .set(objeto === "carta" ? { estado: "oculta_provisional" } : { respuestaEstado: "oculta_provisional" })
+      .where(eq(cartasDesconocido.id, c.id))
+      .run();
+    registrarEvento(ctx, { tipo: "carta ocultada provisionalmente", actor: "comunidad", objetoTipo: objeto === "carta" ? "carta" : "respuesta a carta", objetoId: c.id, motivo });
+    res.status(201).json({ yaReportado: false });
+  });
+
+  // ---------- Revisión del admin ----------
+  r.get("/admin/cartas/reportadas", exigirRol("admin"), (_req, res) => {
+    const reportes = ctx.bd.select().from(reportesCarta).where(eq(reportesCarta.resuelto, false)).all();
+    const ids = [...new Set(reportes.map((x) => x.cartaId))];
+    const cartas = ids.length
+      ? ctx.bd
+          .select()
+          .from(cartasDesconocido)
+          .where(inArray(cartasDesconocido.id, ids))
+          .all()
+      : [];
+    const lista: CartaReportada[] = [];
+    for (const c of cartas)
+      for (const objeto of ["carta", "respuesta"] as const) {
+        const propios = reportes.filter((x) => x.cartaId === c.id && x.objeto === objeto);
+        if (propios.length === 0) continue;
+        const motivos: Partial<Record<MotivoReporte, number>> = {};
+        for (const p of propios) motivos[p.motivo as MotivoReporte] = (motivos[p.motivo as MotivoReporte] ?? 0) + 1;
+        lista.push({
+          id: c.id,
+          objeto,
+          texto: objeto === "carta" ? c.contenido : (c.respuesta ?? ""),
+          estado: objeto === "carta" ? c.estado : (c.respuestaEstado ?? "visible"),
+          reportes: propios.length,
+          motivos,
+          creadoEn: objeto === "carta" ? c.creadoEn : (c.respuestaEn ?? c.creadoEn),
+        });
+      }
+    res.json(lista.sort((a, b) => a.creadoEn.localeCompare(b.creadoEn)));
+  });
+
+  function decidir(accion: "ocultar" | "restaurar") {
+    return (req: Request, res: Response) => {
+      const admin = usuarioDe(res)!;
+      const { motivo } = EsquemaMotivoModeracion.parse(req.body);
+      const objeto = req.body?.objeto === "respuesta" ? "respuesta" : "carta";
+      const c = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
+      if (!c) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");
+      const estado = accion === "ocultar" ? "oculta" : "visible";
+      ctx.bd
+        .update(cartasDesconocido)
+        .set(objeto === "carta" ? { estado } : { respuestaEstado: estado })
+        .where(eq(cartasDesconocido.id, c.id))
+        .run();
+      ctx.bd.update(reportesCarta).set({ resuelto: true }).where(and(eq(reportesCarta.cartaId, c.id), eq(reportesCarta.objeto, objeto))).run();
+      registrarEvento(ctx, {
+        tipo: accion === "ocultar" ? "carta ocultada" : "carta restaurada",
+        actor: admin.alias,
+        objetoTipo: objeto === "carta" ? "carta" : "respuesta a carta",
+        objetoId: c.id,
+        motivo,
+      });
+      res.json({ estado });
+    };
+  }
+  r.post("/admin/cartas/:id/ocultar", exigirRol("admin"), decidir("ocultar"));
+  r.post("/admin/cartas/:id/restaurar", exigirRol("admin"), decidir("restaurar"));
+
+  return r;
+}

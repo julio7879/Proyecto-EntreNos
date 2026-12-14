@@ -22,7 +22,10 @@ export type TipoEvento =
   | "propuesta rechazada"
   | "imagen ocultada provisionalmente"
   | "imagen ocultada"
-  | "imagen restaurada";
+  | "imagen restaurada"
+  | "carta ocultada provisionalmente"
+  | "carta ocultada"
+  | "carta restaurada";
 
 export function registrarEvento(
   ctx: Contexto,

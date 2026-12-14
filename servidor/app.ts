@@ -19,6 +19,7 @@ import { rutasImagenes } from "./modulos/imagenes/rutas.ts";
 import { rutasJardin } from "./modulos/jardin/rutas.ts";
 import { rutasDiario } from "./modulos/diario/rutas.ts";
 import { rutasJuegos } from "./modulos/juegos/rutas.ts";
+import { rutasCartas } from "./modulos/cartas/rutas.ts";
 import { rutasModeracion } from "./modulos/moderacion/rutas.ts";
 import { rutasPerfil } from "./modulos/perfil/rutas.ts";
 import { rutasNotificaciones } from "./modulos/notificaciones/rutas.ts";
@@ -74,6 +75,7 @@ export function crearApp(ctx: Contexto) {
   api.use(rutasJardin(ctx));
   api.use(rutasDiario(ctx));
   api.use(rutasJuegos(ctx));
+  api.use(rutasCartas(ctx));
   api.use((_req, _res) => {
     throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos lo que buscas.");
   });

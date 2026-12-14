@@ -332,7 +332,7 @@ export const EsquemaEliminarCuenta = z.object({ contrasena: z.string().min(1).ma
 export type EstadoSeguimiento = { siguiendo: boolean; seguidores: number };
 export type PsicologoSeguido = { alias: string; nombre: string; especialidad: string; ciudad: string };
 
-export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta" | "carta_futuro";
+export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta" | "carta_futuro" | "carta_gesto" | "carta_respuesta";
 export type NotificacionPublica = { id: string; tipo: TipoNotificacion; texto: string; enlace: string; leida: boolean; creadoEn: string };
 export type Notificaciones = { lista: NotificacionPublica[]; sinLeer: number };
 
@@ -424,3 +424,50 @@ export const EsquemaCartaFuturo = z.object({
 export type CartaFuturoResumen = { id: string; escritaEl: string; entregarEl: string; entregada: boolean };
 export type CartaFuturo = CartaFuturoResumen & { contenido: string; sensible: boolean };
 export type RespuestaCartaFuturo = { estado: "guardada" | "crisis"; carta: CartaFuturoResumen };
+
+// ---------- Cartas a un desconocido (D-81, RN-23; RF-56, RF-57) ----------
+export const CARTA_MIN = 20;
+export const CARTA_MAX = 1000;
+export const CARTAS_ESCRITAS_POR_DIA = 3;
+export const CARTAS_RECIBIDAS_POR_DIA = 1;
+export const EsquemaCarta = z.object({ texto: z.string().trim().min(CARTA_MIN).max(CARTA_MAX) });
+export const EsquemaReporteCarta = z.object({ motivo: z.enum(MOTIVOS_REPORTE), objeto: z.enum(["carta", "respuesta"]) });
+export type EstadoTextoCarta = "visible" | "oculta_provisional" | "oculta";
+/** Lo que pasa al enviar una carta o una respuesta: se envía, o se explica por qué no. */
+export type RespuestaEnvioCarta =
+  | { estado: "enviada"; quedanHoy: number }
+  | { estado: "crisis" }
+  | { estado: "datos_identificables"; tipos: string[] }
+  | { estado: "contacto_privado" }
+  | { estado: "requiere_cambios"; motivo: string; sugerencia: string | null };
+/** Vista de quien escribió: nunca el alias de quien la recibió. */
+export type CartaEscrita = {
+  id: string;
+  contenido: string;
+  creadoEn: string;
+  estado: EstadoTextoCarta;
+  entregada: boolean;
+  gesto: boolean;
+  /** Vacía si todavía no hay respuesta o si está oculta. */
+  respuesta: string | null;
+  respuestaEstado: EstadoTextoCarta | null;
+};
+/** Vista de quien recibió: nunca el alias de quien la escribió. */
+export type CartaRecibida = {
+  id: string;
+  contenido: string;
+  entregadaEn: string;
+  esDePsicologo: boolean;
+  estado: EstadoTextoCarta;
+  gesto: boolean;
+  respuesta: string | null;
+};
+export type CartaReportada = {
+  id: string;
+  objeto: "carta" | "respuesta";
+  texto: string;
+  estado: EstadoTextoCarta;
+  reportes: number;
+  motivos: Partial<Record<MotivoReporte, number>>;
+  creadoEn: string;
+};

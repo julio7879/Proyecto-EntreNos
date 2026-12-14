@@ -13,6 +13,8 @@ const ICONOS: Record<Notificaciones["lista"][number]["tipo"], NombreIcono> = {
   comentario: "comentar",
   gestos: "check",
   imagen_oculta: "oculto",
+  carta_gesto: "corazon",
+  carta_respuesta: "comentar",
   carta_futuro: "escribir",
 };
 
