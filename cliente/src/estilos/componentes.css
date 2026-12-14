@@ -596,3 +596,27 @@
   .panel-ayuda__interior,
   .dialogo__interior { padding: var(--space-6) var(--space-4); }
 }
+
+/* ---------- Imágenes profesionales (D-74, D-75) ---------- */
+.avatar-alias__foto { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+
+.selector-imagen { display: flex; gap: var(--space-4); align-items: flex-start; flex-wrap: wrap; }
+.selector-imagen__vista {
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--en-surface-alt);
+  border: 1px dashed var(--en-control-border);
+  border-radius: var(--radius-md);
+  color: var(--en-text-secondary);
+  font-size: var(--t-small);
+}
+.selector-imagen--cuadrada .selector-imagen__vista { width: 96px; height: 96px; border-radius: 50%; }
+.selector-imagen--panoramica .selector-imagen__vista { width: 192px; aspect-ratio: 16 / 9; }
+.selector-imagen__vista img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.selector-imagen .pila { flex: 1 1 220px; }
+
+.imagen-reportada { display: block; max-width: 100%; border-radius: var(--radius-md); }
+.imagen-reportada--foto_psicologo { width: 120px; height: 120px; object-fit: cover; border-radius: 50%; }
+.imagen-reportada--portada_evento { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }

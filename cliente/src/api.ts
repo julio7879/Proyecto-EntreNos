@@ -32,3 +32,16 @@ export async function api<T>(ruta: string, opciones: { metodo?: string; cuerpo?:
   if (!res.ok) throw new FalloApi(res.status, datos?.error ?? MENSAJE_RED);
   return datos as T;
 }
+
+/** D-74: sube una imagen como cuerpo binario (JPG, PNG o WebP). El servidor la recodifica sin metadatos. */
+export async function subirImagen<T>(ruta: string, archivo: File): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${ruta}`, { method: "PUT", headers: { "Content-Type": archivo.type }, body: archivo, credentials: "same-origin" });
+  } catch {
+    throw new FalloApi(0, MENSAJE_RED);
+  }
+  const datos = await res.json().catch(() => null);
+  if (!res.ok) throw new FalloApi(res.status, datos?.error ?? MENSAJE_RED);
+  return datos as T;
+}

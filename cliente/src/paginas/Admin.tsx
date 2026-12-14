@@ -1,7 +1,17 @@
-// Administración: cuentas (D-62), solicitudes de psicólogos (RF-30), moderadores por foro (RF-27) y auditoría (RF-34).
+// Administración: cuentas (D-62), solicitudes de psicólogos (RF-30), imágenes reportadas (RF-49),
+// moderadores por foro (RF-27) y auditoría (RF-34).
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router";
-import type { CuentaAdmin, EventoAuditoriaPublico, EventoPendiente, ForoConModeradores, SolicitudPsicologo } from "../../../servidor/compartido/esquemas.ts";
+import {
+  NOMBRES_MOTIVO,
+  type CuentaAdmin,
+  type EventoAuditoriaPublico,
+  type EventoPendiente,
+  type ForoConModeradores,
+  type ImagenReportada,
+  type MotivoReporte,
+  type SolicitudPsicologo,
+} from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
 import { AvatarAlias } from "../componentes/AvatarAlias.tsx";
 import { fechaEvento } from "../componentes/Eventos.tsx";
@@ -16,7 +26,7 @@ const CLASE_ESTADO_PSI = {
   RECHAZADO: "estado estado--rechazado",
 } as const;
 
-type SeccionAdmin = "todas" | "cuentas" | "solicitudes" | "charlas" | "moderadores" | "auditoria";
+type SeccionAdmin = "todas" | "cuentas" | "solicitudes" | "charlas" | "imagenes" | "moderadores" | "auditoria";
 
 /** D-62: datos de cada cuenta y conteos; nunca los textos agrupados por persona (RN-01). */
 function Cuentas({ alContar }: { alContar: (n: number) => void }) {
@@ -345,11 +355,82 @@ function FilaForo({ foro, alCambiar }: { foro: ForoConModeradores; alCambiar: ()
   );
 }
 
+const ESTADOS_IMAGEN = { visible: "Visible", oculta_provisional: "Oculta mientras se revisa", oculta: "Oculta" } as const;
+const USOS_IMAGEN = { foto_psicologo: "Foto de perfil", portada_evento: "Portada de charla" } as const;
+
+/** RF-49, D-75: fotos y portadas con reportes. El admin decide con motivo; queda en la auditoría. */
+function ImagenesReportadas() {
+  const [lista, setLista] = useState<ImagenReportada[] | null>(null);
+  const [motivos, setMotivos] = useState<Record<string, string>>({});
+  const [mensaje, setMensaje] = useState("");
+  const cargar = () =>
+    api<ImagenReportada[]>("/admin/imagenes/reportadas")
+      .then(setLista)
+      .catch(() => setLista([]));
+  useEffect(() => {
+    void cargar();
+  }, []);
+
+  async function decidir(id: string, accion: "ocultar" | "restaurar") {
+    try {
+      await api(`/admin/imagenes/${id}/${accion}`, { metodo: "POST", cuerpo: { motivo: motivos[id] ?? "" } });
+      await cargar();
+      setMensaje(accion === "ocultar" ? "Imagen oculta. Avisamos a quien la subió." : "Imagen visible de nuevo.");
+    } catch (e) {
+      setMensaje(e instanceof FalloApi ? e.message : "No pudimos completar esto ahora.");
+    }
+  }
+
+  return (
+    <section className="seccion-admin" aria-labelledby="titulo-imagenes">
+      <h2 id="titulo-imagenes">Imágenes reportadas</h2>
+      <p className="ayuda-campo">Fotos de psicólogos y portadas de charlas. Con 3 reportes de cuentas distintas se ocultan solas hasta que decidas.</p>
+      {mensaje && <p className="aviso" role="status">{mensaje}</p>}
+      {lista?.length === 0 && <p className="vacio">No hay imágenes reportadas.</p>}
+      <ul className="directorio">
+        {lista?.map((img) => (
+          <li key={img.id} className="tarjeta-psicologo">
+            <img className={`imagen-reportada imagen-reportada--${img.uso}`} src={img.url} alt={`${USOS_IMAGEN[img.uso]} de ${img.de}`} />
+            <h3>
+              {USOS_IMAGEN[img.uso]} · {img.de}
+            </h3>
+            <span className={img.estado === "visible" ? "estado estado--pendiente" : "estado estado--rechazado"}>{ESTADOS_IMAGEN[img.estado]}</span>
+            <dl>
+              <dt>Reportes</dt>
+              <dd>
+                {img.reportes} ·{" "}
+                {Object.entries(img.motivos)
+                  .map(([m, n]) => `${NOMBRES_MOTIVO[m as MotivoReporte]} (${n})`)
+                  .join(", ")}
+              </dd>
+              <dt>Subida</dt>
+              <dd>{fechaRelativa(img.creadoEn)}</dd>
+            </dl>
+            <div className="campo">
+              <label htmlFor={`motivo-img-${img.id}`}>Motivo (mínimo 10 caracteres)</label>
+              <input id={`motivo-img-${img.id}`} type="text" value={motivos[img.id] ?? ""} onChange={(ev) => setMotivos({ ...motivos, [img.id]: ev.target.value })} />
+            </div>
+            <div className="acciones">
+              <button type="button" className="boton" disabled={(motivos[img.id] ?? "").trim().length < 10} onClick={() => decidir(img.id, "restaurar")}>
+                Mantener visible
+              </button>
+              <button type="button" className="boton boton--secundario" disabled={(motivos[img.id] ?? "").trim().length < 10} onClick={() => decidir(img.id, "ocultar")}>
+                Ocultar
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 const PESTANAS: { clave: SeccionAdmin; etiqueta: string }[] = [
   { clave: "todas", etiqueta: "Todo" },
   { clave: "cuentas", etiqueta: "Cuentas" },
   { clave: "solicitudes", etiqueta: "Solicitudes" },
   { clave: "charlas", etiqueta: "Propuestas de charlas" },
+  { clave: "imagenes", etiqueta: "Imágenes reportadas" },
   { clave: "moderadores", etiqueta: "Moderadores" },
   { clave: "auditoria", etiqueta: "Auditoría" },
 ];
@@ -423,6 +504,7 @@ export function Admin() {
       {mostrar("cuentas") && <Cuentas alContar={setTotalCuentas} />}
       {mostrar("solicitudes") && <Solicitudes alContar={setTotalSolicitudes} />}
       {mostrar("charlas") && <PropuestasEventos alContar={setTotalPropuestas} />}
+      {mostrar("imagenes") && <ImagenesReportadas />}
       {mostrar("moderadores") && (
         <section className="seccion-admin" aria-labelledby="titulo-moderadores">
           <h2 id="titulo-moderadores">Moderadores por foro</h2>

@@ -97,7 +97,8 @@ function Reacciones({
   );
 }
 
-function Reportar({ publicacionId }: { publicacionId: string }) {
+/** Reportar una publicación o, con `ruta`, otra cosa reportable (imágenes, D-75). */
+export function Reportar({ publicacionId, ruta, etiqueta = "Reportar" }: { publicacionId?: string; ruta?: string; etiqueta?: string }) {
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState<MotivoReporte>("falta_de_respeto");
   const [mensaje, setMensaje] = useState("");
@@ -107,7 +108,7 @@ function Reportar({ publicacionId }: { publicacionId: string }) {
   if (!abierto)
     return (
       <button type="button" className="boton boton--texto boton--discreto" onClick={() => setAbierto(true)}>
-        Reportar
+        {etiqueta}
       </button>
     );
   return (
@@ -125,7 +126,7 @@ function Reportar({ publicacionId }: { publicacionId: string }) {
         className="boton boton--secundario boton--compacto"
         onClick={async () => {
           try {
-            const r = await api<{ yaReportado: boolean }>(`/publicaciones/${publicacionId}/reportes`, { metodo: "POST", cuerpo: { motivo } });
+            const r = await api<{ yaReportado: boolean }>(ruta ?? `/publicaciones/${publicacionId}/reportes`, { metodo: "POST", cuerpo: { motivo } });
             setMensaje(r.yaReportado ? "Ya lo habías reportado. Gracias." : "Gracias. Lo revisaremos con cuidado.");
           } catch (e) {
             setMensaje(e instanceof FalloApi ? e.message : "No pudimos enviar el reporte ahora.");

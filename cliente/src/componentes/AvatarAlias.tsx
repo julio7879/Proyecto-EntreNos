@@ -1,5 +1,6 @@
 // Avatar tipográfico determinista por alias o nombre: aporta calidez visual y escaneo rápido
-// sin usar fotos personales, cuidando el anonimato real (RN-01, RN-02, D-08).
+// sin usar fotos personales, cuidando el anonimato real (RN-01, RN-02). Solo los psicólogos
+// verificados pueden tener foto (D-74); sin ella se muestran las iniciales.
 type TamanoAvatar = "xs" | "sm" | "md" | "lg" | "xl";
 
 type Props = {
@@ -8,6 +9,8 @@ type Props = {
   verificado?: boolean;
   enLinea?: boolean;
   esPropio?: boolean;
+  /** D-74: foto de un psicólogo verificado. */
+  fotoUrl?: string | null;
 };
 
 // Pares de superficie suave y texto profundo con contraste alto (WCAG AA+).
@@ -47,7 +50,7 @@ export function inicialesDe(nombre: string): string {
   return limpio.slice(0, 2).toUpperCase();
 }
 
-export function AvatarAlias({ nombre, tamano = "sm", verificado = false, enLinea = false, esPropio = false }: Props) {
+export function AvatarAlias({ nombre, tamano = "sm", verificado = false, enLinea = false, esPropio = false, fotoUrl = null }: Props) {
   const paleta = verificado
     ? { bg: "#e3e7fb", fg: "#3b3f99", borde: "#6f7bd6" }
     : esPropio
@@ -60,7 +63,7 @@ export function AvatarAlias({ nombre, tamano = "sm", verificado = false, enLinea
       style={{ backgroundColor: paleta.bg, color: paleta.fg, borderColor: paleta.borde }}
       aria-hidden="true"
     >
-      <span className="avatar-alias__iniciales">{inicialesDe(nombre)}</span>
+      {fotoUrl ? <img className="avatar-alias__foto" src={fotoUrl} alt="" /> : <span className="avatar-alias__iniciales">{inicialesDe(nombre)}</span>}
       {verificado && (
         <span className="avatar-alias__sello" title="Psicólogo/a verificado/a">
           <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">

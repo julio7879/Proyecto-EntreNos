@@ -49,7 +49,7 @@ export function TarjetaEvento({ e }: { e: EventoPublico }) {
     <li className="tarjeta-evento">
       <Link to={`/eventos/${e.id}`} className="tarjeta-evento__enlace tarjeta-evento__enlace--editorial">
         <div className="tarjeta-evento__portada">
-          <img src={portadaDeEvento(e.categoria, e.titulo)} alt="" aria-hidden="true" className="tarjeta-evento__imagen" />
+          <img src={e.portadaUrl ?? portadaDeEvento(e.categoria, e.titulo)} alt="" aria-hidden="true" className="tarjeta-evento__imagen" />
           <span className="fecha-insignia fecha-insignia--flotante" aria-hidden="true">
             <strong>{dia}</strong>
             <span>{mes}</span>

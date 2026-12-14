@@ -342,3 +342,24 @@ El dueño del producto prefirió Gemini (D-54).
 
 En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana perdió el foco, para no guardar actividad de otras aplicaciones.
 - Nada se subió a GitHub (D-53).
+
+---
+
+## J8 — Preparación e imágenes · 2026-12-14 (fase 2, D-82)
+
+**Decisiones:** D-74 a D-82 (entrevista `grill-me` y aprobación del plan de la fase 2).
+
+**Hecho, en `develop`:**
+- Trabajo pendiente confirmado en 3 commits (servidor, cliente y decisiones) antes de empezar.
+- SRS: Adenda B con RF-46 a RF-57, RN-02 enmendada, RN-21 a RN-23 y escenarios G-30 a G-41.
+- Imágenes (RF-47 a RF-49): tablas `imagenes` y `reportes_imagen` (migración 0004). Subida binaria de JPG, PNG o WebP de hasta 2 MB, comprobada por su contenido y recodificada a WebP con `sharp`, que descarta EXIF y GPS. Cambiar una imagen crea una dirección nueva. Reportes con el umbral y el cupo diario de RN-14, ocultamiento provisional, aviso `imagen_oculta` en la campana y revisión del admin («Imágenes reportadas») con auditoría.
+- Interfaz: `SelectorImagen` (botón visible que abre el selector de archivos), foto en `AvatarAlias`, directorio y perfil; portada en el calendario y el detalle de la charla; «Reportar foto» y «Reportar portada».
+
+**Riesgo de la primera hora:** `sharp` 0.35 se instaló sin problemas en Windows; no hizo falta el plan B.
+
+**Verificación:** 274 pruebas en verde (9 nuevas en `imagenes.test.ts`: G-30 a G-32, archivos disfrazados, más de 2 MB, otro origen, permisos y eliminación de cuenta), `typecheck` y `build` sin errores. En el navegador, con una base de prueba aparte: subida de foto desde «Mi cuenta», foto en el perfil público, portada subida por el admin y revisión en Administración. axe-core: 0 infracciones en `/admin`, `/psicologos`, el perfil y el detalle de la charla a 1280 px, y en `/admin` y la charla a 375 px, sin desborde horizontal.
+
+**Horas:** estimadas 8. No se midieron horas reales en esta sesión. El colchón de la fase (4 h) sigue intacto.
+
+**Siguiente:** J9, galería de ilustraciones y juegos de calma. Antes: decidir si las ilustraciones las genera la IA en SVG o las encarga el dueño del producto (plan, sección 6).
+- Nada se subió a GitHub (D-53).

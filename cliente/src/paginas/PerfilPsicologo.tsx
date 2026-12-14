@@ -8,6 +8,7 @@ import { AvatarAlias } from "../componentes/AvatarAlias.tsx";
 import { BotonSeguir } from "../componentes/BotonSeguir.tsx";
 import { fechaEvento } from "../componentes/Eventos.tsx";
 import { Icono } from "../componentes/Iconos.tsx";
+import { Reportar } from "../componentes/Historia.tsx";
 import { useSesion } from "../sesion.tsx";
 
 function ListaCharlas({ charlas, conSesion, vacio }: { charlas: CharlaResumen[]; conSesion: boolean; vacio: string }) {
@@ -59,7 +60,7 @@ export function PerfilPsicologo() {
             <span>Perfil verificado en el directorio público de EntreNos</span>
           </div>
           <div className="perfil-psicologo-hero__cuerpo">
-            <AvatarAlias nombre={perfil.nombre} tamano="xl" verificado />
+            <AvatarAlias nombre={perfil.nombre} tamano="xl" verificado fotoUrl={perfil.fotoUrl} />
             <div>
               <div className="perfil-psicologo__cabecera">
                 <h1>{perfil.nombre}</h1>
@@ -90,6 +91,10 @@ export function PerfilPsicologo() {
               conSesion={!!yo}
             />
             {perfil.puedoSeguir && <p className="ayuda-campo">La campana te avisa cuando publique una charla. Nadie ve a quién sigues.</p>}
+            {/* D-75: la foto se publica de inmediato y cualquiera con sesión puede reportarla. */}
+            {yo && perfil.fotoUrl && yo.alias !== perfil.alias && (
+              <Reportar ruta={`/imagenes/${perfil.fotoUrl.split("/").pop()}/reportes`} etiqueta="Reportar foto" />
+            )}
           </div>
         </header>
 

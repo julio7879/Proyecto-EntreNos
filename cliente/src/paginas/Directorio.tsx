@@ -97,7 +97,7 @@ export function Directorio() {
                 </div>
                 <div className="tarjeta-psicologo__cuerpo">
                   <div className="tarjeta-psicologo__identidad">
-                    <AvatarAlias nombre={p.nombre} tamano="lg" verificado />
+                    <AvatarAlias nombre={p.nombre} tamano="lg" verificado fotoUrl={p.fotoUrl} />
                     <div className="tarjeta-psicologo__titulos">
                       <div className="tarjeta-psicologo__cabecera">
                         <h2>

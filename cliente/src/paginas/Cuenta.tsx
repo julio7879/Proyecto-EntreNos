@@ -6,10 +6,12 @@ import {
   PRESENTACION_MAX,
   type DatosPerfilPsicologo,
   type ElementoActividad,
+  type PerfilPsicologo,
   type PsicologoSeguido,
 } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
 import { fechaRelativa } from "../componentes/Historia.tsx";
+import { SelectorImagen } from "../componentes/SelectorImagen.tsx";
 import { useSesion } from "../sesion.tsx";
 
 const NOMBRES_ROL = { usuario: "Persona de la comunidad", psicologo: "Psicólogo/a", admin: "Administración (máxima autoridad)" } as const;
@@ -97,6 +99,13 @@ function PerfilProfesional({ alias, verificado }: { alias: string; verificado: b
   const [datos, setDatos] = useState<DatosPerfilPsicologo | null>(null);
   const [mensaje, setMensaje] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const [foto, setFoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (verificado)
+      api<PerfilPsicologo>(`/psicologos/${encodeURIComponent(alias)}`)
+        .then((p) => setFoto(p.fotoUrl))
+        .catch(() => undefined);
+  }, [alias, verificado]);
   useEffect(() => {
     api<DatosPerfilPsicologo>("/yo/perfil-psicologo").then(setDatos).catch(() => setDatos({ presentacion: "", aniosExperiencia: null }));
   }, []);
@@ -122,6 +131,16 @@ function PerfilProfesional({ alias, verificado }: { alias: string; verificado: b
         Esto aparece en tu perfil público junto a tus datos verificados y tus charlas.{" "}
         {verificado ? <Link to={`/psicologos/${encodeURIComponent(alias)}`}>Ver mi perfil público</Link> : "Se publicará cuando el equipo verifique tu tarjeta."}
       </p>
+      {verificado && (
+        <SelectorImagen
+          titulo="Foto de perfil"
+          ruta="/yo/foto"
+          urlActual={foto}
+          forma="cuadrada"
+          explicacion="Aparece en el directorio y en tu perfil. Se publica de inmediato y cualquiera puede reportarla; si se oculta, te avisamos en la campana."
+          alCambiar={setFoto}
+        />
+      )}
       <div className="campo">
         <label htmlFor={`${id}-presentacion`}>Sobre mí</label>
         <textarea

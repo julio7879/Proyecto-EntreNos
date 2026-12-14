@@ -6,6 +6,8 @@ import { api, FalloApi } from "../api.ts";
 import { AvatarAlias } from "../componentes/AvatarAlias.tsx";
 import { fechaEvento, portadaDeEvento } from "../componentes/Eventos.tsx";
 import { Icono } from "../componentes/Iconos.tsx";
+import { Reportar } from "../componentes/Historia.tsx";
+import { SelectorImagen } from "../componentes/SelectorImagen.tsx";
 import { useSesion } from "../sesion.tsx";
 
 export function Evento() {
@@ -51,7 +53,7 @@ export function Evento() {
 
       <div className="evento-detalle__tarjeta">
         <div className="evento-detalle__portada">
-          <img src={portadaDeEvento(evento.categoria, evento.titulo)} alt="" aria-hidden="true" className="evento-detalle__imagen" />
+          <img src={evento.portadaUrl ?? portadaDeEvento(evento.categoria, evento.titulo)} alt="" aria-hidden="true" className="evento-detalle__imagen" />
           <div className="evento-detalle__etiquetas">
             {evento.categoria && <span className="etiqueta">{evento.categoria}</span>}
             {evento.esEjemplo && <span className="etiqueta">Ejemplo</span>}
@@ -106,8 +108,25 @@ export function Evento() {
             <span className="etiqueta">{evento.apuntados === 1 ? "1 persona se apuntó" : `${evento.apuntados} personas se apuntaron`}</span>
           </div>
           <p className="ayuda-campo">Nadie ve quién se apuntó; solo el total.</p>
+
+          {evento.portadaUrl && !evento.puedoEditarPortada && (
+            <Reportar ruta={`/imagenes/${evento.portadaUrl.split("/").pop()}/reportes`} etiqueta="Reportar portada" />
+          )}
         </div>
       </div>
+
+      {evento.puedoEditarPortada && (
+        <section className="tarjeta" aria-label="Portada de la charla">
+          <SelectorImagen
+            titulo="Portada de la charla"
+            ruta={`/eventos/${evento.id}/portada`}
+            urlActual={evento.portadaUrl}
+            forma="panoramica"
+            explicacion="Se publica de inmediato y cualquiera puede reportarla. Sin portada se usa la ilustración de EntreNos."
+            alCambiar={(url) => setEvento({ ...evento, portadaUrl: url })}
+          />
+        </section>
+      )}
     </article>
   );
 }
