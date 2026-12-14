@@ -1693,3 +1693,53 @@ button.reaccion:hover { border-color: var(--en-brand-800); background: var(--en-
   .inicio3__centro { justify-self: center; width: 100%; max-width: var(--feed); }
   .foro { margin-left: auto; margin-right: auto; }
 }
+
+/* ---------- Juegos de calma (D-76 a D-78, RF-50) ---------- */
+.juegos__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-4); }
+.tarjeta-juego { position: relative; display: grid; overflow: hidden; background: var(--en-surface); border: 1px solid var(--en-border); border-radius: var(--radius-lg); }
+.tarjeta-juego img { width: 100%; height: auto; aspect-ratio: 16 / 10; display: block; }
+.tarjeta-juego__cuerpo { display: grid; gap: var(--space-2); padding: var(--space-4); align-content: start; }
+.tarjeta-juego h2 { margin: 0; font-size: var(--t-h3, 1.15rem); }
+.tarjeta-juego h2 a { color: var(--en-text); text-decoration: none; }
+/* Toda la tarjeta es clicable; el enlace sigue siendo el único elemento enfocable. */
+.tarjeta-juego h2 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.tarjeta-juego:has(a:focus-visible) { outline: 3px solid var(--en-focus); outline-offset: 2px; }
+.tarjeta-juego:hover { border-color: var(--en-brand-500); }
+.tarjeta-juego p { margin: 0; color: var(--en-text-secondary); }
+.tarjeta-juego .etiqueta { justify-self: start; }
+
+.juego { background: var(--en-surface); border: 1px solid var(--en-border); border-radius: var(--radius-lg); padding: var(--space-5, 24px); }
+
+.respira__escenario { display: grid; place-items: center; min-height: 300px; background: radial-gradient(circle at 50% 50%, var(--en-brand-tint), transparent 70%); border-radius: var(--radius-lg); }
+.respira__burbuja {
+  width: 240px; height: 240px; border-radius: 50%;
+  display: grid; place-content: center; text-align: center; gap: 4px;
+  background: radial-gradient(circle at 30% 22%, #c9cff5 0%, var(--en-brand-700) 42%, var(--en-brand-900) 100%);
+  color: #ffffff; box-shadow: 0 16px 48px rgb(59 63 153 / 0.28);
+  transition-property: transform; transition-timing-function: ease-in-out;
+}
+.respira__burbuja span { font-weight: 700; font-size: 1.35rem; text-shadow: 0 1px 2px rgb(35 38 94 / 0.6); }
+.respira__burbuja strong { font-size: 2.25rem; line-height: 1; text-shadow: 0 1px 2px rgb(35 38 94 / 0.6); }
+.respira__estado { min-height: 1.5em; text-align: center; color: var(--en-text-secondary); }
+
+.anclaje__progreso { list-style: none; display: flex; gap: var(--space-2); padding: 0; margin: 0; }
+.anclaje__progreso li { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--en-surface-alt); color: var(--en-text-secondary); border: 2px solid var(--en-border); }
+.anclaje__progreso li.actual { border-color: var(--en-brand-800); color: var(--en-brand-800); }
+.anclaje__progreso li.hecho { background: var(--en-brand-800); border-color: var(--en-brand-800); color: #ffffff; }
+.anclaje h2:focus { outline: none; }
+.anclaje h2:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 4px; border-radius: var(--radius-sm); }
+.anclaje__puntos { display: flex; gap: var(--space-2); }
+.anclaje__puntos span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--en-brand-800); }
+.anclaje__puntos span.lleno { background: var(--en-accent); border-color: var(--en-brand-800); }
+
+.memoria__tablero { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.memoria__carta {
+  width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius-md); border: 2px solid var(--en-brand-800);
+  background: var(--en-brand-800); color: #ffffff; font: inherit; font-weight: 700; font-size: clamp(0.8rem, 2.4vw, 1rem);
+  padding: var(--space-2); cursor: pointer; display: grid; place-items: center; text-align: center;
+  transition: transform 0.25s ease, background-color 0.25s ease;
+}
+.memoria__carta:hover { transform: translateY(-2px); }
+.memoria__carta:focus-visible { outline: 3px solid var(--en-focus); outline-offset: 3px; }
+.memoria__carta--vista { background: var(--en-surface); color: var(--en-brand-900); }
+.memoria__carta--resuelta { background: var(--en-brand-tint); border-style: dashed; cursor: default; }

@@ -363,3 +363,28 @@ En las dos sesiones, NVDA se cerró y su registro se borró apenas la ventana pe
 
 **Siguiente:** J9, galería de ilustraciones y juegos de calma. Antes: decidir si las ilustraciones las genera la IA en SVG o las encarga el dueño del producto (plan, sección 6).
 - Nada se subió a GitHub (D-53).
+
+---
+
+## J9 — Galería y juegos de calma · 2026-12-14 (fase 2)
+
+**Decisión:** D-83 (las ilustraciones las genera la IA en SVG y el dueño del producto las revisa).
+
+**Hecho, en `develop`:**
+- Galería (RF-46): 24 ilustraciones SVG propias en la paleta «Noche serena», sin texto ni personas, cada una con nombre y texto alternativo (`servidor/compartido/ilustraciones.ts`). La historia guarda solo el id (migración 0005). Un comentario no puede llevar ilustración (422) y una historia ocultada no la muestra. Selector opcional en el editor, plegado en «Añadir una ilustración», como grupo de opciones navegable con flechas. Se ve en el foro y en las novedades.
+- Juegos (RF-50, D-76 a D-78): página «Juegos» con sesión obligatoria y entrada en la barra lateral.
+  - **Respira conmigo:** ritmos «Suave (4 · 4)» y «4 · 7 · 8», 4 ciclos. Se anuncia solo el cambio de fase. Con «reducir movimiento» la burbuja no cambia de tamaño y guía la cuenta regresiva.
+  - **5-4-3-2-1:** se cuenta sin escribir, así que nada sale del navegador. Al cambiar de paso, el foco va al título del paso.
+  - **Memoria amable:** 8 parejas de palabras de ánimo. Cada carta es un botón con nombre accesible y cada intento se anuncia.
+  - Los tres reciben `alCompletar` para sumar la gota del jardín en J10.
+
+**Verificación:** 286 pruebas en verde (5 nuevas en `ilustraciones.test.ts`: G-33, ids fuera de la galería, comentarios, historia ocultada y que ningún SVG tenga código, texto ni recursos externos), `typecheck` y `build` sin errores. En el navegador: historia publicada con «Vela», las 3 partidas completas (Memoria hasta «Encontraste todas las parejas»), redirección a «Entrar» sin sesión. axe-core: 0 infracciones en `/juegos`, los 3 juegos, el foro con el selector abierto y el inicio a 1280 px, y en las mismas pantallas a 375 px sin desborde.
+
+**Corregido al verificar:** el texto blanco de la burbuja quedaba sobre el brillo claro del centro (se oscureció el degradado); 5-4-3-2-1 movía el foco al abrir la página.
+
+**Horas:** estimadas 8. No se midieron horas reales. Colchón de la fase intacto (4 h).
+
+**Para revisar:** las 24 ilustraciones (`cliente/public/ilustraciones/`), según D-83.
+
+**Siguiente:** J10, Ponle nombre, Frasco de gratitud, gotas, el jardín y los rankings. Antes: ¿un gesto de apoyo dado a una carta suma gota? (plan, sección 6; se decide antes de J12).
+- Nada se subió a GitHub (D-53).

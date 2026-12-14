@@ -15,6 +15,7 @@ import { Entrar } from "./paginas/Entrar.tsx";
 import { Moderacion } from "./paginas/Moderacion.tsx";
 import { Foro } from "./paginas/Foro.tsx";
 import { Inicio } from "./paginas/Inicio.tsx";
+import { JuegoDetalle, Juegos } from "./paginas/Juegos.tsx";
 import { Condiciones, Datos } from "./paginas/Legales.tsx";
 import { Portada } from "./paginas/Portada.tsx";
 import { Registro } from "./paginas/Registro.tsx";
@@ -50,6 +51,8 @@ createRoot(document.getElementById("raiz")!).render(
             <Route path="admin" element={<Admin />} />
             <Route path="eventos" element={<Eventos />} />
             <Route path="eventos/:id" element={<Evento />} />
+            <Route path="juegos" element={<Juegos />} />
+            <Route path="juegos/:slug" element={<JuegoDetalle />} />
             <Route path="cuenta" element={<Cuenta />} />
             <Route path="cuenta-eliminada" element={<CuentaEliminada />} />
             <Route path="condiciones" element={<Condiciones />} />

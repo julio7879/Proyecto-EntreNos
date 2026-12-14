@@ -265,6 +265,9 @@ export function Plantilla() {
                   <Enlace a="/eventos" icono="charlas">
                     Charlas
                   </Enlace>
+                  <Enlace a="/juegos" icono="chispa">
+                    Juegos
+                  </Enlace>
                   {yo.rol === "usuario" && (
                     <Enlace a="/solo-para-mi" icono="privado">
                       Solo para mí
