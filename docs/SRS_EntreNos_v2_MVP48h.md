@@ -8,7 +8,7 @@
 | Versión | 2.0 — **aprobada** por el dueño del producto el 2026-12-10 (D-20) |
 | Fecha | 2026-12-10 |
 | Norma | ISO/IEC/IEEE 29148:2018 |
-| Restricción | 1 desarrollador + IA · 48 h efectivas en la versión aprobada; **ampliado a 56 h por D-50** (ver Adenda A y el plan de ejecución) |
+| Restricción | 1 desarrollador + IA · 48 h efectivas en la versión aprobada; **ampliado a 56 h por D-50** (ver Adenda A y el plan de ejecución) · **fase 2 de 48 h por D-82** (ver Adenda B) |
 | Estado del stack | **No definido** (se decide en la Etapa 2). Ningún requisito nombra tecnología. |
 | Decisiones fuente | `docs/DECISIONES.md` (D-01 … D-20) |
 | Contexto histórico | `docs/SRS_y_Paquete_Tecnico_MVP.md` (v1.0, no vinculante) |
@@ -697,3 +697,141 @@ Característica: Novedades en el inicio (RF-45, RN-08)
 **POST-MVP derivado:** transmisión en vivo, rol «entidad patrocinadora» con cuenta propia, preguntas anónimas previas al ponente, recordatorios de eventos.
 
 > **Recuperación en J7 (aplicación de D-38):** con el colchón sin usar, RF-06 (check-in de ánimo), RF-11 (preferencia de interacción) y RF-23 (aviso fijo en Prevención del suicidio) se construyeron en J7 como QUICK-WIN. G-22 vuelve a estar activo. Ver `docs/DIARIO_EJECUCION.md`, J7.
+
+---
+
+## Adenda B — Fase 2: imágenes, juegos, jardín, diario y cartas (D-74 a D-82)
+
+Origen: entrevista con el dueño del producto del 2026-12-14 (skill `grill-me`). Presupuesto: 48 h en 6 jornadas, J8 a J13 (`docs/PLAN_EJECUCION_EntreNos_Fase2.md`, D-82). La etiqueta `FASE-2` designa este alcance, posterior a `v1.0-mvp`.
+
+### B.1 Reglas de negocio nuevas y enmendadas
+
+| ID | Nombre | Regla | Origen |
+| :--- | :--- | :--- | :--- |
+| **RN-02** (enmendada) | Texto plano e imágenes acotadas | Historias, comentarios, notas del diario y cartas aceptan solo texto plano; cualquier marcado se muestra literalmente. Un `ROL-01` nunca sube imágenes, audio ni archivos: solo puede elegir una ilustración de la galería propia de EntreNos. Las únicas imágenes subidas son la foto de perfil de un psicólogo verificado y la portada de un evento. | D-74, reemplaza la última frase de RN-02 y la parte «sin foto» de D-08 |
+| **RN-21** | Imágenes sin rastro | Toda imagen subida se guarda sin metadatos (ubicación, dispositivo, fecha). Solo se aceptan JPG, PNG o WebP de hasta 2 MB, comprobados por su contenido y no por su nombre. Se publica de inmediato, su dueño puede cambiarla o quitarla y cualquier cuenta puede reportarla con el umbral de RN-14. | D-74, D-75 |
+| **RN-22** | Cuidar sin competir | El jardín común crece con gotas de cuidado (gesto de apoyo dado, check-in, ejercicio de calma completado), con un tope de 10 gotas por cuenta al día. Nadie ve las gotas de otra cuenta. Una cuenta solo aparece en «Jardineros de la semana» si lo activa de forma expresa; el ranking muestra 10 alias sin cifras ni puestos ajenos. | D-79 |
+| **RN-23** | Cartas protegidas | Las cartas a un desconocido no llevan alias y se reparten al azar. Una cuenta 14–17 solo recibe cartas de cuentas 14–17 o de psicólogos verificados, y sus cartas solo llegan a esos mismos grupos. Cada carta admite una única respuesta, también anónima. Toda carta y respuesta pasa por el filtro (RN-07, RN-18) y puede reportarse. Topes: 3 cartas escritas y 1 recibida por cuenta al día. Enmienda RN-12: esta es la única vía de texto entre dos personas fuera de los foros y no admite conversación. | D-81 |
+
+### B.2 Glosario
+
+| Término | Definición |
+| :--- | :--- |
+| **Ilustración** | Imagen decorativa propia de EntreNos que una persona puede elegir para acompañar su historia. |
+| **Gota** | Unidad de cuidado que una acción suma al jardín común. |
+| **Jardín** | Dibujo colectivo que crece con las gotas del mes y se reinicia el primer día de cada mes. |
+| **Carta a un desconocido** | Texto de ánimo anónimo que EntreNos entrega al azar a otra persona que pidió una carta. |
+
+### B.3 Requisitos funcionales nuevos
+
+| ID | Nombre | El sistema deberá… | Prioridad | Origen | RN | Verificación |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| RF-46 | Ilustración de historia | …permitir elegir, al publicar una historia, una ilustración de la galería propia o ninguna, y mostrarla con su texto alternativo donde aparezca la historia. | FASE-2 | D-74 | RN-02 | P: G-33 |
+| RF-47 | Foto del psicólogo | …permitir a un psicólogo verificado subir, cambiar y quitar su foto de perfil, que se muestra en el directorio y en su perfil; sin foto se muestra su inicial. | FASE-2 | D-74, D-75 | RN-02, RN-21 | P: G-30, G-31 |
+| RF-48 | Portada de evento | …permitir al admin y al psicólogo ponente subir, cambiar y quitar la portada de un evento; sin portada se muestra la imagen por defecto. | FASE-2 | D-74, D-75 | RN-21, RN-20 | P: G-30 |
+| RF-49 | Reportar imagen | …permitir reportar una foto o portada, ocultarla al alcanzar el umbral de RN-14, mostrar la alternativa por defecto, avisar a su dueño en la campana y llevarla a la cola del admin. | FASE-2 | D-75 | RN-14, RN-21 | P: G-32 |
+| RF-50 | Juegos de calma | …ofrecer, con sesión, Respira conmigo, 5-4-3-2-1, Memoria amable y Ponle nombre, utilizables solo con teclado, con alternativa sin movimiento y con «Necesito ayuda ahora» visible. | FASE-2 | D-76 a D-78 | RN-07 | D + P de accesibilidad |
+| RF-51 | Frasco de gratitud | …guardar hasta tres textos de gratitud al día, visibles solo para su dueño, tras pasarlos por el filtro; ante riesgo de crisis, mostrar primero el panel de ayuda. | FASE-2 | D-77 | RN-07, RN-18 | P: G-34 |
+| RF-52 | Jardín común | …sumar gotas por las acciones de RN-22 respetando el tope diario, mostrar el jardín del mes según el total y mostrar a cada cuenta solo su propio aporte. | FASE-2 | D-79 | RN-22 | P: G-35 |
+| RF-53 | Rankings del jardín | …mostrar «Jardineros de la semana» (top 10 voluntario, sin cifras, reinicio el lunes) y el ranking semanal de foros, que solo cuenta las gotas de gestos de apoyo dados en cada foro. | FASE-2 | D-79 | RN-01, RN-22 | P: G-36 |
+| RF-54 | Mi diario | …guardar un estado de ánimo por día y cuenta, editable ese día, con una nota opcional que pasa por el filtro, y mostrar el mes en gráfica y en tabla equivalente, solo a su dueño. Amplía RF-06 (check-in). | FASE-2 | D-80, D-82 | RN-01, RN-07 | P: G-37 |
+| RF-55 | Carta a mi yo del futuro | …guardar una carta filtrada para entregarla en la campana a 1, 3 o 6 meses, sin copiar su texto en el aviso. | FASE-2 | D-80 | RN-07, D-70 | P: G-38 |
+| RF-56 | Cartas a un desconocido | …permitir escribir una carta filtrada, pedir una y recibir una al azar según RN-23, nunca la propia, con sus topes diarios. | FASE-2 | D-81 | RN-23 | P: G-39 |
+| RF-57 | Responder y reportar una carta | …permitir a quien recibe una carta dar un gesto de apoyo, escribir una única respuesta filtrada y reportarla; avisar al autor en la campana sin revelar quién respondió. | FASE-2 | D-81 | RN-14, RN-23 | P: G-40 |
+
+**Ampliaciones:** RF-38 borra también diario, frasco, cartas y respuestas propias, gotas, imágenes y la preferencia de ranking (G-41). RF-33 suma «imagen ocultada» y «carta ocultada». La matriz RBAC suma: subir imágenes (psicólogo verificado y admin), jugar, diario y cartas (usuario, moderador y psicólogo verificado).
+
+### B.4 Escenarios Gherkin
+
+```gherkin
+# language: es
+Característica: Imágenes acotadas (RF-46 a RF-49, RN-02, RN-21)
+
+  Escenario: G-30 Una foto sube sin datos de ubicación
+    Dado que "Dra. Marta Ruiz" es psicóloga verificada
+    Cuando sube como foto de perfil un JPG de 1 MB que trae coordenadas GPS
+    Entonces su foto aparece en el directorio
+    Y la imagen guardada no contiene ningún metadato
+
+  Escenario: G-31 Una persona anónima no puede subir imágenes
+    Dado que "BrisaSerena42" es una cuenta de usuario
+    Cuando intenta subir un archivo de imagen
+    Entonces el sistema lo rechaza
+    Y no se guarda ningún archivo
+
+  Escenario: G-32 Una foto reportada se oculta
+    Dado que la foto de "Dra. Marta Ruiz" tiene reportes de 2 cuentas distintas
+    Cuando una tercera cuenta la reporta
+    Entonces el directorio muestra su inicial en lugar de la foto
+    Y "Dra. Marta Ruiz" recibe un aviso en la campana
+
+  Escenario: G-33 Historia con ilustración
+    Dado que "BrisaSerena42" escribe una historia en "Historias que inspiran"
+    Cuando elige la ilustración "Taza de té" y publica
+    Entonces la historia muestra la ilustración con el texto alternativo "Taza de té humeante"
+
+Característica: Juegos y jardín (RF-50 a RF-53, RN-22)
+
+  Escenario: G-34 El frasco de gratitud cuida ante una crisis
+    Dado que "BrisaSerena42" abre el Frasco de gratitud
+    Cuando escribe "no tengo nada que agradecer, quiero desaparecer"
+    Entonces aparece primero el panel de ayuda
+    Y el texto se guarda solo para "BrisaSerena42"
+
+  Escenario: G-35 El tope diario de gotas
+    Dado que "BrisaSerena42" ya sumó 10 gotas hoy
+    Cuando da un gesto de apoyo
+    Entonces el gesto se registra
+    Y el jardín no suma una gota más
+
+  Escenario: G-36 El ranking es voluntario
+    Dado que "BrisaSerena42" sumó más gotas que nadie esta semana
+    Y no activó "Aparecer en Jardineros de la semana"
+    Cuando cualquiera abre el ranking
+    Entonces "BrisaSerena42" no aparece
+    Y ningún alias del ranking muestra cifras
+
+Característica: Diario y cartas (RF-54 a RF-57, RN-23)
+
+  Escenario: G-37 Un estado de ánimo por día
+    Dado que "BrisaSerena42" registró "Cansada" hoy
+    Cuando registra "Tranquila" el mismo día
+    Entonces su diario muestra un solo registro de hoy, "Tranquila"
+
+  Escenario: G-38 La carta a mi yo del futuro llega a tiempo
+    Dado que "BrisaSerena42" escribió el 14 de diciembre una carta para dentro de 1 mes
+    Cuando llega el 14 de enero
+    Entonces su campana muestra "Llegó tu carta del 14 de diciembre"
+    Y el aviso no incluye el texto de la carta
+
+  Escenario: G-39 Un menor no recibe cartas de adultos
+    Dado que "LunaTranquila15" tiene rango 14–17
+    Y solo hay cartas pendientes escritas por cuentas de 18 o más
+    Cuando pide una carta
+    Entonces recibe "Hoy no hay cartas para ti; vuelve más tarde"
+
+  Escenario: G-40 Una carta admite una sola respuesta
+    Dado que "BrisaSerena42" recibió una carta y ya la respondió
+    Cuando intenta responder otra vez
+    Entonces el sistema lo rechaza
+    Y el autor de la carta nunca ve el alias de "BrisaSerena42"
+
+  Escenario: G-41 Eliminar la cuenta borra lo nuevo
+    Dado que "BrisaSerena42" tiene diario, frasco, cartas y gotas
+    Cuando elimina su cuenta confirmando con su contraseña
+    Entonces no queda ningún registro suyo de diario, frasco, cartas, respuestas ni gotas
+```
+
+### B.5 Trazabilidad
+
+| RF | Escenarios | Jornada |
+| :--- | :--- | :---: |
+| RF-46 | G-33 | J9 |
+| RF-47, RF-48 | G-30, G-31 | J8 |
+| RF-49 | G-32 | J8 |
+| RF-50 | Accesibilidad | J9, J10 |
+| RF-51 | G-34 | J10 |
+| RF-52, RF-53 | G-35, G-36 | J10 |
+| RF-54, RF-55 | G-37, G-38 | J11 |
+| RF-56, RF-57 | G-39, G-40 | J12 |
+| RF-38 (ampliado) | G-41 | J11 |

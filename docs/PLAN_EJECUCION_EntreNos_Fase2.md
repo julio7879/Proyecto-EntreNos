@@ -58,7 +58,7 @@ Cada jornada empieza con tu aprobación y termina con un hito demostrable, el di
 | Tarea | Decisión | h | Hecho cuando… |
 | :--- | :--- | ---: | :--- |
 | Hacer commit en `develop` del trabajo pendiente (rediseño, D-62 a D-73), que hoy está sin confirmar | — | 0,5 | `git status` limpio antes de empezar |
-| Ampliar el SRS: RF-46 a RF-56, enmienda de RN-02 y escenarios Gherkin G-30 en adelante | D-74 a D-81 | 1,5 | Cada función nueva tiene RF verificable y al menos un escenario |
+| Ampliar el SRS: RF-46 a RF-57, enmienda de RN-02 y escenarios Gherkin G-30 en adelante | D-74 a D-81 | 1,5 | Cada función nueva tiene RF verificable y al menos un escenario |
 | Tabla `imagenes` (bytes en SQLite, dueño, uso, estado), subida con verificación por firma del archivo (no por extensión), máximo 2 MB, solo JPG/PNG/WebP, recodificación a WebP que **elimina EXIF y GPS** | D-74 | 2,5 | Prueba: una foto con GPS sale sin metadatos; un `.exe` renombrado a `.jpg` se rechaza |
 | Foto en el perfil del psicólogo y portada del evento: subir, cambiar y quitar; la inicial o la portada por defecto si no hay imagen | D-74, D-75 | 1,5 | Se ve en el directorio, el perfil y la tarjeta del evento |
 | Reportar una imagen: umbral de reportes, ocultamiento, aviso en la campana y entrada en la cola de moderación del admin | D-75 | 1,0 | Al llegar al umbral, la imagen deja de verse y su dueño recibe el aviso |
@@ -145,6 +145,5 @@ Igual que en la Etapa 4 (sección 4 de `PLAN_EJECUCION_EntreNos_Etapa4.md`): tra
 
 | Jornada | Duda |
 | :--- | :--- |
-| J8 | ¿Cuál es el umbral de reportes de una imagen? Propuesta: el mismo de las historias (RF-25) |
 | J9 | ¿Las ilustraciones las genera la IA en SVG o las encargas a alguien? Propuesta: SVG generado y revisado por ti |
 | J12 | ¿Un gesto de apoyo dado a una carta suma una gota al jardín? Propuesta: sí, dentro del tope de 10 diarias |
