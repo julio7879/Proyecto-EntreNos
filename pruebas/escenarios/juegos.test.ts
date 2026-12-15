@@ -123,8 +123,9 @@ describe("Partidas y ranking (RF-59, D-85)", () => {
     expect((await brisa.post("/api/juegos/memoria/partidas").send({ puntaje: 10 })).status).toBe(429);
 
     const admin = await agenteAdmin(e);
-    await admin.post("/api/juegos/memoria/partidas").send({ puntaje: 3000 }).expect(201);
-    expect((await admin.get("/api/juegos/memoria/ranking")).body.top.map((t: { alias: string }) => t.alias)).not.toContain("AdminPrueba");
+    // D-96: la cuenta de administración no juega ni ve el ranking.
+    expect((await admin.post("/api/juegos/memoria/partidas").send({ puntaje: 3000 })).status).toBe(403);
+    expect((await brisa.get("/api/juegos/memoria/ranking")).body.top.map((t: { alias: string }) => t.alias)).not.toContain("AdminPrueba");
   }, 30_000); // 121 peticiones: con toda la suite en paralelo supera los 5 s por defecto
 
   it("el tablero crece por niveles hasta 18 parejas y el máximo cubre el nivel más difícil", () => {

@@ -2,7 +2,7 @@
 // barra lateral desde 1200 px con navegación y canales por foro, contenido y pie con aviso legal (RF-37).
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import type { CategoriaConForos } from "../../../servidor/compartido/esquemas.ts";
+import type { CategoriaConForos, Yo } from "../../../servidor/compartido/esquemas.ts";
 import { api } from "../api.ts";
 import { useSesion } from "../sesion.tsx";
 import { AvatarAlias } from "./AvatarAlias.tsx";
@@ -29,6 +29,17 @@ export function useMedia(consulta: string): boolean {
     return () => m.removeEventListener("change", cambio);
   }, [consulta]);
   return cumple;
+}
+
+/** D-96: la barra dice qué tipo de cuenta tiene la sesión; las personas de la comunidad siguen siendo anónimas. */
+function etiquetaRol(yo: Yo): string {
+  if (yo.rol === "admin") return "Administración";
+  if (yo.rol === "psicologo") {
+    if (yo.estadoPsicologo === "VERIFICADO") return "Psicólogo/a verificado/a";
+    if (yo.estadoPsicologo === "RECHAZADO") return "Psicólogo/a · no verificado/a";
+    return "Psicólogo/a · en espera de validación";
+  }
+  return "Sesión anónima";
 }
 
 function Enlace({ a, icono, children }: { a: string; icono: NombreIcono; children: ReactNode }) {
@@ -223,7 +234,7 @@ export function Plantilla() {
                       <span className="barra-superior__alias-texto">
                         <strong>{yo.alias}</strong>
                         <span className="barra-superior__alias-rol" aria-hidden="true">
-                          Sesión anónima
+                          {etiquetaRol(yo)}
                         </span>
                       </span>
                     </Link>
@@ -265,15 +276,20 @@ export function Plantilla() {
                   <Enlace a="/eventos" icono="charlas">
                     Charlas
                   </Enlace>
-                  <Enlace a="/juegos" icono="chispa">
-                    Juegos
-                  </Enlace>
-                  <Enlace a="/calma" icono="corazon">
-                    Calma
-                  </Enlace>
-                  <Enlace a="/diario" icono="escribir">
-                    Mi diario
-                  </Enlace>
+                  {/* D-96: herramientas personales; la cuenta de administración no las usa. */}
+                  {yo.rol !== "admin" && (
+                    <>
+                      <Enlace a="/juegos" icono="chispa">
+                        Juegos
+                      </Enlace>
+                      <Enlace a="/calma" icono="corazon">
+                        Calma
+                      </Enlace>
+                      <Enlace a="/diario" icono="escribir">
+                        Mi diario
+                      </Enlace>
+                    </>
+                  )}
                   {yo.rol !== "admin" && (
                     <Enlace a="/cartas" icono="comentar">
                       Cartas
@@ -287,6 +303,11 @@ export function Plantilla() {
                   <Enlace a="/psicologos" icono="verificado">
                     Psicólogos
                   </Enlace>
+                  {yo.rol === "psicologo" && yo.estadoPsicologo === "VERIFICADO" && (
+                    <Enlace a="/seguimiento" icono="seguir">
+                      En seguimiento
+                    </Enlace>
+                  )}
                   {(yo.rol === "admin" || yo.forosModerados.length > 0) && (
                     <Enlace a="/moderacion" icono="moderacion">
                       Moderación

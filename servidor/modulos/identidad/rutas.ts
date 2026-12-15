@@ -32,8 +32,15 @@ export function rutasIdentidad(ctx: Contexto) {
   const CUARTO_DE_HORA = 15 * 60 * 1000;
   const origen = (ip: string | undefined) => `origen:${ip ?? "desconocido"}`;
 
-  const estadoPsicologoDe = async (id: string) =>
-    (await ctx.bd.select({ estado: perfilesPsicologo.estado }).from(perfilesPsicologo).where(eq(perfilesPsicologo.usuarioId, id)).get())?.estado ?? null;
+  /** Estado de verificación del psicólogo y, si fue rechazado, el motivo que dejó el admin (D-96). */
+  const estadoPsicologoDe = async (id: string): Promise<Pick<Yo, "estadoPsicologo" | "motivoRechazo">> => {
+    const p = await ctx.bd
+      .select({ estado: perfilesPsicologo.estado, motivo: perfilesPsicologo.motivoEstado })
+      .from(perfilesPsicologo)
+      .where(eq(perfilesPsicologo.usuarioId, id))
+      .get();
+    return { estadoPsicologo: p?.estado ?? null, motivoRechazo: p?.estado === "RECHAZADO" ? (p.motivo ?? null) : null };
+  };
 
   const aliasOcupado = async (alias: string) =>
     (await ctx.bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(alias))).get()) !== undefined;
@@ -138,7 +145,7 @@ export function rutasIdentidad(ctx: Contexto) {
       rol: u.rol,
       rangoEdad: u.rangoEdad,
       forosModerados: await forosModeradosDe(ctx, u.id),
-      estadoPsicologo: await estadoPsicologoDe(u.id),
+      ...(await estadoPsicologoDe(u.id)),
       creadoEn,
     };
     res.json({ yo });
@@ -190,7 +197,7 @@ export function rutasIdentidad(ctx: Contexto) {
       rol: u.rol,
       rangoEdad: u.rangoEdad,
       forosModerados: await forosModeradosDe(ctx, u.id),
-      estadoPsicologo: await estadoPsicologoDe(u.id),
+      ...(await estadoPsicologoDe(u.id)),
       creadoEn,
     };
     res.json(yo);

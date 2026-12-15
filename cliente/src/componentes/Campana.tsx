@@ -18,6 +18,8 @@ const ICONOS: Record<Notificaciones["lista"][number]["tipo"], NombreIcono> = {
   carta_oculta: "oculto",
   cartas_pausa: "info",
   carta_futuro: "escribir",
+  solicitud_psicologo: "verificado",
+  verificacion_psicologo: "verificado",
 };
 
 export function Campana() {

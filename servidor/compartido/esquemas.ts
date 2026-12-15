@@ -36,6 +36,8 @@ export type Yo = {
   forosModerados: string[];
   /** Solo para cuentas de psicólogo (RF-29). */
   estadoPsicologo: "PENDIENTE" | "VERIFICADO" | "RECHAZADO" | null;
+  /** Motivo que dejó el admin al rechazar la solicitud (D-96); null en otro caso. */
+  motivoRechazo: string | null;
   /** Fecha de alta de la cuenta (D-62). */
   creadoEn: string;
 }
@@ -144,7 +146,20 @@ export type HistoriaPublica = RespuestaPublica & {
   totalComentarios: number;
   puedeResponder: boolean;
   puedeReaccionar: boolean;
+  /**
+   * D-96: solo llega a psicólogos verificados. «disponible» si pueden poner al autor en seguimiento,
+   * «activo» si ya lo siguen. Ausente para el resto de cuentas.
+   */
+  seguimientoAutor?: "disponible" | "activo";
 };
+
+/** D-96: cuenta que un psicólogo verificado sigue, con sus historias públicas visibles más recientes. */
+export type CuentaEnSeguimiento = {
+  alias: string;
+  desde: string;
+  historias: { id: string; foro: { slug: string; titulo: string }; contenido: string; sensible: boolean; creadoEn: string }[];
+};
+export const HISTORIAS_POR_CUENTA_SEGUIDA = 5;
 
 export type PaginaComentarios = { comentarios: ComentarioPublico[]; hayMas: boolean };
 
@@ -332,7 +347,7 @@ export const EsquemaEliminarCuenta = z.object({ contrasena: z.string().min(1).ma
 export type EstadoSeguimiento = { siguiendo: boolean; seguidores: number };
 export type PsicologoSeguido = { alias: string; nombre: string; especialidad: string; ciudad: string };
 
-export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta" | "carta_futuro" | "carta_gesto" | "carta_respuesta" | "carta_oculta" | "cartas_pausa";
+export type TipoNotificacion = "charla_nueva" | "recordatorio_charla" | "comentario" | "gestos" | "imagen_oculta" | "carta_futuro" | "carta_gesto" | "carta_respuesta" | "carta_oculta" | "cartas_pausa" | "solicitud_psicologo" | "verificacion_psicologo";
 export type NotificacionPublica = { id: string; tipo: TipoNotificacion; texto: string; enlace: string; leida: boolean; creadoEn: string };
 export type Notificaciones = { lista: NotificacionPublica[]; sinLeer: number };
 

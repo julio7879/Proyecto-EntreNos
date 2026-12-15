@@ -219,12 +219,15 @@ describe("Perfil del psicólogo (D-64)", () => {
     expect(r.body).not.toHaveProperty("usuarioId");
   });
 
-  it("un psicólogo pendiente no tiene perfil público y la presentación no lleva datos de contacto", async () => {
+  it("un psicólogo pendiente no tiene perfil público ni lo edita, y la presentación no lleva datos de contacto", async () => {
     const e = await crearEntorno();
     const psi = e.agente();
     await psi.post("/api/psicologos/solicitud").send(solicitud("DrPendiente", "TP-999")).expect(201);
     expect((await e.agente().get("/api/psicologos/DrPendiente")).status).toBe(404);
-    const conTelefono = await psi.put("/api/yo/perfil-psicologo").send({ presentacion: "Escríbeme al 3001234567 cuando quieras.", aniosExperiencia: 3 });
+    // D-96: en espera de validación solo lee; no edita su perfil profesional.
+    expect((await psi.put("/api/yo/perfil-psicologo").send({ presentacion: "Acompaño procesos de duelo.", aniosExperiencia: 3 })).status).toBe(403);
+    const { psi: verificada } = await psicologoVerificado(e);
+    const conTelefono = await verificada.put("/api/yo/perfil-psicologo").send({ presentacion: "Escríbeme al 3001234567 cuando quieras.", aniosExperiencia: 3 });
     expect(conTelefono.status).toBe(422);
     const usuaria = await agenteConCuenta(e);
     expect((await usuaria.put("/api/yo/perfil-psicologo").send({ presentacion: "Hola", aniosExperiencia: 1 })).status).toBe(403);

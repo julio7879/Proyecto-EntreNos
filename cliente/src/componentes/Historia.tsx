@@ -24,6 +24,7 @@ import { api, FalloApi } from "../api.ts";
 import { AvatarAlias } from "./AvatarAlias.tsx";
 import { EditorConFiltro } from "./EditorConFiltro.tsx";
 import { Icono } from "./Iconos.tsx";
+import { SeguirCuenta } from "./SeguirCuenta.tsx";
 
 const formatoRelativo = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
 
@@ -397,6 +398,7 @@ export function Historia({ historia: inicial, foroId }: Props) {
                 )}
               </button>
             )}
+            {historia.seguimientoAutor && <SeguirCuenta alias={historia.alias} activo={historia.seguimientoAutor === "activo"} />}
             {!historia.esMia && <Reportar publicacionId={historia.id} />}
           </div>
         </div>

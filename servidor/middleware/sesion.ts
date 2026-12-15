@@ -28,3 +28,6 @@ export const exigirRol =
     if (!roles.includes(u.rol)) throw new ErrorApi(403, "SIN_PERMISO", "Esta acción no está disponible para tu cuenta.");
     next();
   };
+
+/** D-96: Mi diario, Cartas al futuro y Juegos son herramientas personales; la cuenta de administración no las usa. */
+export const sinAdmin: RequestHandler = exigirRol("usuario", "psicologo");

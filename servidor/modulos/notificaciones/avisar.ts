@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { and, count, eq, gte, inArray, lte } from "drizzle-orm";
 import type { Contexto } from "../../contexto.ts";
-import { eventos, foros, imagenes, inscripcionesEvento, notificaciones, perfilesPsicologo, publicaciones, seguimientos } from "../../db/esquema.ts";
+import { eventos, foros, imagenes, inscripcionesEvento, notificaciones, perfilesPsicologo, publicaciones, seguimientos, usuarios } from "../../db/esquema.ts";
 import type { TipoNotificacion } from "../../compartido/esquemas.ts";
 
 type Aviso = { usuarioId: string; tipo: TipoNotificacion; texto: string; enlace: string; clave?: string };
@@ -143,4 +143,21 @@ export async function seguidoresDe(ctx: Contexto, ids: string[]): Promise<Map<st
         .all()
     ).map((f) => [f.id, f.n]),
   );
+}
+
+/** D-96: cada cuenta de administración recibe un aviso cuando llega una solicitud de psicólogo/a. */
+export async function avisarSolicitudPsicologo(ctx: Contexto, alias: string) {
+  const admins = await ctx.bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.rol, "admin")).all();
+  for (const a of admins) {
+    await insertar(ctx, { usuarioId: a.id, tipo: "solicitud_psicologo", texto: `${alias} envió una solicitud de psicólogo/a. Está en espera de tu validación.`, enlace: "/admin" });
+  }
+}
+
+/** D-96: el psicólogo/a se entera en la campana de la decisión del admin. */
+export async function avisarVerificacion(ctx: Contexto, usuarioId: string, estado: "VERIFICADO" | "RECHAZADO") {
+  const texto =
+    estado === "VERIFICADO"
+      ? "El equipo verificó tu cuenta de psicólogo/a. Ya puedes responder con tu insignia y aparecer en el directorio."
+      : "Tu solicitud de verificación no fue aprobada. En «Mi cuenta» puedes ver el motivo.";
+  await insertar(ctx, { usuarioId, tipo: "verificacion_psicologo", texto, enlace: estado === "VERIFICADO" ? "/inicio" : "/cuenta" });
 }

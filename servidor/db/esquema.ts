@@ -205,13 +205,25 @@ export const seguimientos = sqliteTable(
   (t) => [primaryKey({ columns: [t.seguidorId, t.psicologoId] }), index("seguimientos_psicologo").on(t.psicologoId)],
 );
 
+// D-96: un psicólogo verificado pone en seguimiento, de forma discreta, las historias públicas de una cuenta
+// adulta. Solo él ve la lista; la cuenta seguida no recibe aviso ni ve quién la sigue.
+export const seguimientosCuenta = sqliteTable(
+  "seguimientos_cuenta",
+  {
+    psicologoId: text("psicologo_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    cuentaId: text("cuenta_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
+    creadoEn: text("creado_en").notNull().default(ahora),
+  },
+  (t) => [primaryKey({ columns: [t.psicologoId, t.cuentaId] }), index("seguimientos_cuenta_cuenta").on(t.cuentaId)],
+);
+
 // D-70 y D-71: avisos dentro de EntreNos (campana). El texto no copia lo que escribió nadie.
 export const notificaciones = sqliteTable(
   "notificaciones",
   {
     id: text("id").primaryKey(),
     usuarioId: text("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
-    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos", "imagen_oculta", "carta_futuro", "carta_gesto", "carta_respuesta", "carta_oculta", "cartas_pausa"] }).notNull(),
+    tipo: text("tipo", { enum: ["charla_nueva", "recordatorio_charla", "comentario", "gestos", "imagen_oculta", "carta_futuro", "carta_gesto", "carta_respuesta", "carta_oculta", "cartas_pausa", "solicitud_psicologo", "verificacion_psicologo"] }).notNull(),
     // Agrupa o evita repetir avisos: «gestos:<publicación>», «charla:<evento>», «recordatorio:<evento>».
     clave: text("clave"),
     texto: text("texto").notNull(),

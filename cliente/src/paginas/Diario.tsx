@@ -326,11 +326,13 @@ export function Diario() {
   const [datos, setDatos] = useState<MesDiario | null>(null);
 
   useEffect(() => {
-    if (yo) api<MesDiario>(`/diario${mes ? `?mes=${mes}` : ""}`).then(setDatos).catch(() => null);
+    if (yo && yo.rol !== "admin") api<MesDiario>(`/diario${mes ? `?mes=${mes}` : ""}`).then(setDatos).catch(() => null);
   }, [yo, mes]);
 
   if (cargando) return <p>Cargando…</p>;
   if (!yo) return <Navigate to="/entrar" replace />;
+  // D-96: herramientas personales; la cuenta de administración no las usa.
+  if (yo.rol === "admin") return <Navigate to="/admin" replace />;
   if (!datos) return <p>Cargando…</p>;
 
   const mesActual = datos.hoy.slice(0, 7);
@@ -385,6 +387,8 @@ export function CartaRecibida() {
   }, [yo, id]);
   if (cargando) return <p>Cargando…</p>;
   if (!yo) return <Navigate to="/entrar" replace />;
+  // D-96: herramientas personales; la cuenta de administración no las usa.
+  if (yo.rol === "admin") return <Navigate to="/admin" replace />;
   if (noLlego)
     return (
       <section className="lectura pila">

@@ -78,6 +78,13 @@
       "when": 1797281080870,
       "tag": "0010_pausa_cartas",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797337558838,
+      "tag": "0011_seguimiento_cuentas",
+      "breakpoints": true
     }
   ]
 }

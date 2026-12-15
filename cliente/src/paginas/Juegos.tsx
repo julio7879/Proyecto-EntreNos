@@ -59,6 +59,8 @@ export function Juegos() {
   const { yo, cargando } = useSesion();
   if (cargando) return <p>Cargando…</p>;
   if (!yo) return <Navigate to="/entrar" replace />;
+  // D-96: herramientas personales; la cuenta de administración no las usa.
+  if (yo.rol === "admin") return <Navigate to="/admin" replace />;
   return (
     <section className="juegos pila">
       <header>
@@ -90,6 +92,8 @@ export function JuegoDetalle() {
   const { yo, cargando } = useSesion();
   if (cargando) return <p>Cargando…</p>;
   if (!yo) return <Navigate to="/entrar" replace />;
+  // D-96: herramientas personales; la cuenta de administración no las usa.
+  if (yo.rol === "admin") return <Navigate to="/admin" replace />;
   // Las herramientas de calma vivían en /juegos/… antes de D-88.
   if (HERRAMIENTAS.some((h) => h.slug === slug)) return <Navigate to={`/calma/${slug}`} replace />;
   const juego = JUEGOS.find((j) => j.slug === slug && j.Componente);
