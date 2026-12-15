@@ -15,9 +15,9 @@ export function rutasPrivados(ctx: Contexto) {
   const propio = (id: string, autorId: string) =>
     ctx.bd.select().from(textosPrivados).where(and(eq(textosPrivados.id, id), eq(textosPrivados.autorId, autorId))).get();
 
-  r.get("/privados", (_req, res) => {
+  r.get("/privados", async (_req, res) => {
     const yo = usuarioDe(res)!;
-    const filas = ctx.bd
+    const filas = await ctx.bd
       .select({ id: textosPrivados.id, contenido: textosPrivados.contenido, creadoEn: textosPrivados.creadoEn, actualizadoEn: textosPrivados.actualizadoEn })
       .from(textosPrivados)
       .where(eq(textosPrivados.autorId, yo.id))
@@ -26,29 +26,29 @@ export function rutasPrivados(ctx: Contexto) {
     res.json(filas satisfies TextoPrivado[]);
   });
 
-  r.post("/privados", (req, res) => {
+  r.post("/privados", async (req, res) => {
     const yo = usuarioDe(res)!;
     const { contenido } = EsquemaTextoPrivado.parse(req.body);
     const ahora = ctx.ahora().toISOString();
     const texto: TextoPrivado = { id: randomUUID(), contenido, creadoEn: ahora, actualizadoEn: ahora };
-    ctx.bd.insert(textosPrivados).values({ ...texto, autorId: yo.id }).run();
+    await ctx.bd.insert(textosPrivados).values({ ...texto, autorId: yo.id }).run();
     res.status(201).json(texto);
   });
 
-  r.patch("/privados/:id", (req, res) => {
+  r.patch("/privados/:id", async (req, res) => {
     const yo = usuarioDe(res)!;
     const { contenido } = EsquemaTextoPrivado.parse(req.body);
     // Un texto ajeno responde igual que uno inexistente: no se revela que existe (RT-07).
-    if (!propio(String(req.params.id), yo.id)) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos ese texto.");
+    if (!(await propio(String(req.params.id), yo.id))) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos ese texto.");
     const actualizadoEn = ctx.ahora().toISOString();
-    ctx.bd.update(textosPrivados).set({ contenido, actualizadoEn }).where(eq(textosPrivados.id, String(req.params.id))).run();
-    res.json({ ...propio(String(req.params.id), yo.id)!, autorId: undefined });
+    await ctx.bd.update(textosPrivados).set({ contenido, actualizadoEn }).where(eq(textosPrivados.id, String(req.params.id))).run();
+    res.json({ ...(await propio(String(req.params.id), yo.id))!, autorId: undefined });
   });
 
-  r.delete("/privados/:id", (req, res) => {
+  r.delete("/privados/:id", async (req, res) => {
     const yo = usuarioDe(res)!;
-    if (!propio(String(req.params.id), yo.id)) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos ese texto.");
-    ctx.bd.delete(textosPrivados).where(eq(textosPrivados.id, String(req.params.id))).run();
+    if (!(await propio(String(req.params.id), yo.id))) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos ese texto.");
+    await ctx.bd.delete(textosPrivados).where(eq(textosPrivados.id, String(req.params.id))).run();
     res.status(204).end();
   });
 

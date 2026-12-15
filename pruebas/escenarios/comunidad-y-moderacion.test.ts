@@ -11,7 +11,7 @@ async function publicarHistoria(a: Awaited<ReturnType<typeof agenteConCuenta>>, 
 
 describe("Respuestas (RF-10)", () => {
   it("se responde a una historia y la respuesta aparece debajo, sin anidar respuestas", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e);
     const foroId = e.idForo("dias-grises");
     const historiaId = await publicarHistoria(autora, foroId);
@@ -27,7 +27,7 @@ describe("Respuestas (RF-10)", () => {
   });
 
   it("las respuestas pasan por el mismo filtro", async () => {
-    const e = crearEntorno({ clasificador: null });
+    const e = await crearEntorno({ clasificador: null });
     const autora = await agenteConCuenta(e);
     const foroId = e.idForo("dias-grises");
     const historiaId = await publicarHistoria(autora, foroId);
@@ -37,7 +37,7 @@ describe("Respuestas (RF-10)", () => {
   });
 
   it("RN-08: una historia sensible no recibe respuestas de otros usuarios", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e);
     const foroId = e.idForo("cuando-todo-pesa");
     const texto = "Quisiera dormirme y no despertar nunca";
@@ -52,7 +52,7 @@ describe("Respuestas (RF-10)", () => {
 
 describe("Reacciones (RF-12)", () => {
   it("una reacción de cada tipo por persona; un segundo toque la retira", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e);
     const historiaId = await publicarHistoria(autora, e.idForo("soledad"));
     const lectora = await agenteConCuenta(e, "LagoTranquilo88");
@@ -68,7 +68,7 @@ describe("Reacciones (RF-12)", () => {
 
 describe("Reportes y ocultamiento provisional (RF-24, RF-25, RN-14)", () => {
   it("G-20: 5 reportes de la misma cuenta cuentan como 1 y la historia sigue visible", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e);
     const historiaId = await publicarHistoria(autora, e.idForo("soledad"));
     const troll = await agenteConCuenta(e, "Sombra01");
@@ -78,11 +78,11 @@ describe("Reportes y ocultamiento provisional (RF-24, RF-25, RN-14)", () => {
       const otra = await troll.post(`/api/publicaciones/${historiaId}/reportes`).send({ motivo: "spam" });
       expect(otra.body.yaReportado).toBe(true);
     }
-    expect(e.ctx.bd.select().from(publicaciones).all()[0]!.estado).toBe("visible");
+    expect((await e.ctx.bd.select().from(publicaciones).all())[0]!.estado).toBe("visible");
   });
 
   it("con reportes de 3 cuentas distintas se oculta provisionalmente y deja de mostrarse su texto", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e);
     const historiaId = await publicarHistoria(autora, e.idForo("soledad"));
     for (const alias of ["Sombra01", "Sombra02", "Sombra03"]) {
@@ -91,11 +91,11 @@ describe("Reportes y ocultamiento provisional (RF-24, RF-25, RN-14)", () => {
     }
     const foro = await autora.get("/api/foros/soledad");
     expect(foro.body.historias[0]).toMatchObject({ estado: "oculta_provisional", contenido: "" });
-    expect(e.ctx.bd.select().from(eventosAuditoria).all().map((x) => x.tipo)).toContain("contenido ocultado provisionalmente");
+    expect((await e.ctx.bd.select().from(eventosAuditoria).all()).map((x) => x.tipo)).toContain("contenido ocultado provisionalmente");
   });
 
   it("no se puede reportar lo propio", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e);
     const historiaId = await publicarHistoria(autora, e.idForo("soledad"));
     expect((await autora.post(`/api/publicaciones/${historiaId}/reportes`).send({ motivo: "spam" })).status).toBe(422);
@@ -104,7 +104,7 @@ describe("Reportes y ocultamiento provisional (RF-24, RF-25, RN-14)", () => {
 
 describe("Moderación (RF-26, RF-27, RN-13)", () => {
   async function escenarioModeracion() {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const admin = await agenteAdmin(e);
     const autora = await agenteConCuenta(e);
     const moderador = await agenteConCuenta(e, "RioClaro");
@@ -117,7 +117,7 @@ describe("Moderación (RF-26, RF-27, RN-13)", () => {
     expect((await moderador.get("/api/yo")).body.forosModerados).toEqual([e.idForo("alcohol-sustancias")]);
     const lista = await admin.get("/api/admin/foros");
     expect(lista.body.find((f: { slug: string }) => f.slug === "alcohol-sustancias").moderadores).toEqual(["RioClaro"]);
-    expect(e.ctx.bd.select().from(eventosAuditoria).all().map((x) => x.tipo)).toContain("moderador asignado");
+    expect((await e.ctx.bd.select().from(eventosAuditoria).all()).map((x) => x.tipo)).toContain("moderador asignado");
     // Un usuario no puede asignar moderadores
     expect((await moderador.put(`/api/admin/foros/${e.idForo("soledad")}/moderadores/RioClaro`)).status).toBe(403);
   });
@@ -138,7 +138,7 @@ describe("Moderación (RF-26, RF-27, RN-13)", () => {
     expect(r.status).toBe(200);
     const foro = await lectora.get("/api/foros/alcohol-sustancias");
     expect(foro.body.historias[0]).toMatchObject({ estado: "oculta", contenido: "" });
-    const evento = e.ctx.bd.select().from(eventosAuditoria).all().find((x) => x.tipo === "contenido ocultado")!;
+    const evento = (await e.ctx.bd.select().from(eventosAuditoria).all()).find((x) => x.tipo === "contenido ocultado")!;
     expect(evento).toMatchObject({ actor: "RioClaro", motivo: "Falta de respeto a otra persona" });
     // Resuelto: sale de la cola
     expect((await moderador.get("/api/moderacion/cola")).body).toHaveLength(0);
@@ -149,7 +149,7 @@ describe("Moderación (RF-26, RF-27, RN-13)", () => {
     const historiaId = await publicarHistoria(autora, e.idForo("pequenos-logros"), "Hoy terminé un libro después de meses");
     const r = await moderador.post(`/api/moderacion/publicaciones/${historiaId}/ocultar`).send({ motivo: "Intento fuera de mi foro" });
     expect(r.status).toBe(403);
-    expect(e.ctx.bd.select().from(publicaciones).all()[0]!.estado).toBe("visible");
+    expect((await e.ctx.bd.select().from(publicaciones).all())[0]!.estado).toBe("visible");
   });
 
   it("un moderador no modera su propio contenido (RN-13)", async () => {
@@ -172,7 +172,7 @@ describe("Moderación (RF-26, RF-27, RN-13)", () => {
   });
 
   it("quien no modera nada no tiene cola", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const a = await agenteConCuenta(e);
     expect((await a.get("/api/moderacion/cola")).status).toBe(403);
   });
@@ -180,7 +180,7 @@ describe("Moderación (RF-26, RF-27, RN-13)", () => {
 
 describe("Límites de uso (RF-35, RN-16)", () => {
   it("G-24: la publicación número 11 en una hora se rechaza con el tiempo de espera; la ayuda sigue disponible", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const a = await agenteConCuenta(e, "Sombra01");
     const foroId = e.idForo("soledad");
     for (let i = 1; i <= 10; i++) {
@@ -198,7 +198,7 @@ describe("Límites de uso (RF-35, RN-16)", () => {
   });
 
   it("RT-12: tras 5 intentos fallidos de entrar, se pide esperar", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     await agenteConCuenta(e);
     const a = e.agente();
     for (let i = 0; i < 5; i++) {
@@ -211,13 +211,13 @@ describe("Límites de uso (RF-35, RN-16)", () => {
   });
 
   it("máximo 5 cuentas nuevas por hora desde la misma conexión", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     for (let i = 1; i <= 5; i++) await e.agente().post("/api/registro").send(registroValido(`Cuenta${i}x`)).expect(201);
     expect((await e.agente().post("/api/registro").send(registroValido("Cuenta6x"))).status).toBe(429);
   });
 
   it("máximo 10 reportes por día por cuenta", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("soledad");
     const ids: string[] = [];
     // Dos autoras para no chocar con el límite de publicaciones por hora
@@ -233,7 +233,7 @@ describe("Límites de uso (RF-35, RN-16)", () => {
 
 describe("Preferencia de interacción del autor (RF-11, RN-09, recuperado en J7)", () => {
   it("G-22: con «solo quiero que me lean» nadie responde ni reacciona, pero sí puede reportar", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e);
     const foroId = e.idForo("nunca-he-contado");
     const pub = await autora.post("/api/publicaciones").send({ foroId, texto: "Esto nunca se lo he dicho a nadie", preferencia: "solo_lectura" });
@@ -248,7 +248,7 @@ describe("Preferencia de interacción del autor (RF-11, RN-09, recuperado en J7)
   });
 
   it("«solo gestos de apoyo» permite reaccionar pero no responder, y el autor puede cambiarla después", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e);
     const foroId = e.idForo("soledad");
     const id = (await autora.post("/api/publicaciones").send({ foroId, texto: "Hoy me sentí muy sola", preferencia: "solo_reacciones" })).body.historia.id;

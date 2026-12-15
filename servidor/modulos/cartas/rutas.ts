@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import type { Contexto } from "../../contexto.ts";
+import { enSerie } from "../../db/conexion.ts";
 import { cartasDesconocido, notificaciones, perfilesPsicologo, reportesCarta } from "../../db/esquema.ts";
 import { ErrorApi } from "../../errores.ts";
 import {
@@ -67,11 +68,11 @@ const PARECE_USUARIO = [/\b[a-z][a-z0-9.]*_[a-z0-9_.]+\b/, /\b[a-z]{3,}[._]?\d{2
 export function invitaAContacto(texto: string) {
   const t = texto
     .normalize("NFKC") // letras «decoradas» o de ancho completo: «𝐢𝐧𝐬𝐭𝐚», «ｉｎｓｔａ»
-    .replace(/[​-‍⁠﻿­]/g, "") // caracteres invisibles entre letras
+    .replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/g, "") // caracteres invisibles entre letras
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
-    .replace(/[Ͱ-ϿЀ-ԯ]/g, (c) => PARECIDAS[c] ?? c);
+    .replace(/[\u0370-\u03ff\u0400-\u052f]/g, (c) => PARECIDAS[c] ?? c);
   if (PARECE_USUARIO.some((r) => r.test(t))) return true;
   const sinLeet = t.replace(/[01345@$7]/g, (c) => LEET[c] ?? c);
   const variantes = [t, sinLeet, unirLetrasSueltas(sinLeet)];
@@ -97,14 +98,14 @@ export function rutasCartas(ctx: Contexto) {
   const { limites } = ctx.parametros;
 
   /** Solo personas de la comunidad y psicólogos verificados; nunca el admin ni un psicólogo pendiente. */
-  function grupoDe(u: UsuarioSesion): Grupo {
-    if (u.rol === "psicologo" && esPsicologoVerificado(ctx, u.id)) return "psicologo";
+  async function grupoDe(u: UsuarioSesion): Promise<Grupo> {
+    if (u.rol === "psicologo" && (await esPsicologoVerificado(ctx, u.id))) return "psicologo";
     if (u.rol === "usuario") return u.rangoEdad === "14_17" ? "menor" : "adulto";
     throw new ErrorApi(403, "SIN_PERMISO", "Las cartas son para la comunidad y los psicólogos verificados.");
   }
-  const yoYGrupo = (res: Response) => {
+  const yoYGrupo = async (res: Response) => {
     const yo = usuarioDe(res)!;
-    return { yo, grupo: grupoDe(yo) };
+    return { yo, grupo: await grupoDe(yo) };
   };
 
   /** Revisa un texto que va a leer otra persona. Devuelve por qué no puede enviarse, o null si puede. */
@@ -112,19 +113,19 @@ export function rutasCartas(ctx: Contexto) {
     const r = await analizarConCupo(ctx, yo, texto, { exigirCupo: true });
     if (r.clasificacion === "RIESGO_DE_CRISIS") {
       // Una carta en crisis no se entrega a un desconocido: primero la ayuda (RN-07).
-      registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo: objeto });
+      await registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo: objeto });
       return { estado: "crisis" };
     }
     if (r.clasificacion === "DATOS_IDENTIFICABLES") {
-      registrarEvento(ctx, { tipo: "datos identificables detectados", actor: "sistema", objetoTipo: objeto });
+      await registrarEvento(ctx, { tipo: "datos identificables detectados", actor: "sistema", objetoTipo: objeto });
       return { estado: "datos_identificables", tipos: r.detalles };
     }
     if (invitaAContacto(texto)) {
-      registrarEvento(ctx, { tipo: "datos identificables detectados", actor: "sistema", objetoTipo: objeto, motivo: "invitación a contacto privado" });
+      await registrarEvento(ctx, { tipo: "datos identificables detectados", actor: "sistema", objetoTipo: objeto, motivo: "invitación a contacto privado" });
       return { estado: "contacto_privado" };
     }
     if (r.clasificacion === "REQUIERE_REESCRITURA") {
-      registrarEvento(ctx, { tipo: "filtro activado", actor: "sistema", objetoTipo: objeto });
+      await registrarEvento(ctx, { tipo: "filtro activado", actor: "sistema", objetoTipo: objeto });
       return { estado: "requiere_cambios", motivo: r.motivo, sugerencia: r.reescritura };
     }
     return null;
@@ -134,119 +135,127 @@ export function rutasCartas(ctx: Contexto) {
     ctx.bd.insert(notificaciones).values({ id: randomUUID(), usuarioId, tipo, texto, enlace: "/cartas", creadoEn: ctx.ahora().toISOString() }).run();
 
   /** D-91: con 2 textos propios ocultados por el admin, 30 días sin escribir cartas ni respuestas desde la última ocultación. */
-  function permiso(usuarioId: string): PermisoCartas {
-    const propias = ctx.bd
-      .select({ en: cartasDesconocido.ocultadaPorAdminEn })
-      .from(cartasDesconocido)
-      .where(and(eq(cartasDesconocido.autorId, usuarioId), eq(cartasDesconocido.estado, "oculta")))
-      .all()
-      .map((x) => x.en);
-    const respuestas = ctx.bd
-      .select({ en: cartasDesconocido.respuestaOcultadaPorAdminEn })
-      .from(cartasDesconocido)
-      .where(and(eq(cartasDesconocido.destinatarioId, usuarioId), eq(cartasDesconocido.respuestaEstado, "oculta")))
-      .all()
-      .map((x) => x.en);
+  async function permiso(usuarioId: string): Promise<PermisoCartas> {
+    const propias = (
+      await ctx.bd
+        .select({ en: cartasDesconocido.ocultadaPorAdminEn })
+        .from(cartasDesconocido)
+        .where(and(eq(cartasDesconocido.autorId, usuarioId), eq(cartasDesconocido.estado, "oculta")))
+        .all()
+    ).map((x) => x.en);
+    const respuestas = (
+      await ctx.bd
+        .select({ en: cartasDesconocido.respuestaOcultadaPorAdminEn })
+        .from(cartasDesconocido)
+        .where(and(eq(cartasDesconocido.destinatarioId, usuarioId), eq(cartasDesconocido.respuestaEstado, "oculta")))
+        .all()
+    ).map((x) => x.en);
     const fechas = [...propias, ...respuestas].filter((x): x is string => x !== null).sort();
     if (fechas.length < OCULTACIONES_PARA_PAUSA) return { puedeEscribir: true, hasta: null };
     const hasta = new Date(new Date(fechas[fechas.length - 1]!).getTime() + DIAS_DE_PAUSA * 86_400_000);
     return hasta > ctx.ahora() ? { puedeEscribir: false, hasta: hasta.toISOString() } : { puedeEscribir: true, hasta: null };
   }
-  const exigirPermiso = (usuarioId: string) => {
-    const p = permiso(usuarioId);
+  const exigirPermiso = async (usuarioId: string) => {
+    const p = await permiso(usuarioId);
     if (!p.puedeEscribir) {
       const fecha = new Date(p.hasta!).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "long" });
       throw new ErrorApi(403, "CARTAS_EN_PAUSA", `Por ahora no puedes escribir cartas ni respuestas: el equipo ocultó dos textos tuyos. Podrás volver a escribir el ${fecha}. Mientras tanto, puedes recibir cartas y usar el resto de EntreNos.`);
     }
   };
 
-  r.get("/cartas/permiso", exigirSesion, (_req, res) => {
-    const { yo } = yoYGrupo(res);
-    res.json(permiso(yo.id));
+  r.get("/cartas/permiso", exigirSesion, async (_req, res) => {
+    const { yo } = await yoYGrupo(res);
+    res.json(await permiso(yo.id));
   });
 
-  const escritasHoy = (autorId: string) =>
-    ctx.bd
-      .select({ n: count() })
-      .from(cartasDesconocido)
-      .where(and(eq(cartasDesconocido.autorId, autorId), eq(cartasDesconocido.diaEscrita, diaColombia(ctx.ahora()))))
-      .get()!.n;
+  const escritasHoy = async (autorId: string) =>
+    (
+      await ctx.bd
+        .select({ n: count() })
+        .from(cartasDesconocido)
+        .where(and(eq(cartasDesconocido.autorId, autorId), eq(cartasDesconocido.diaEscrita, diaColombia(ctx.ahora()))))
+        .get()
+    )!.n;
 
   // ---------- Escribir (RF-56) ----------
   r.post("/cartas", exigirSesion, async (req, res) => {
-    const { yo, grupo } = yoYGrupo(res);
+    const { yo, grupo } = await yoYGrupo(res);
     const { texto } = EsquemaCarta.parse(req.body);
-    exigirPermiso(yo.id);
-    const exigirTope = () => {
-      if (escritasHoy(yo.id) >= CARTAS_ESCRITAS_POR_DIA) throw new ErrorApi(429, "LIMITE", "Hoy ya escribiste tres cartas. Mañana puedes escribir más.");
+    await exigirPermiso(yo.id);
+    const exigirTope = async () => {
+      if ((await escritasHoy(yo.id)) >= CARTAS_ESCRITAS_POR_DIA) throw new ErrorApi(429, "LIMITE", "Hoy ya escribiste tres cartas. Mañana puedes escribir más.");
     };
-    exigirTope();
+    await exigirTope();
     const problema = await revisar(yo, texto, "carta");
     if (problema) {
       res.json(problema satisfies RespuestaEnvioCarta);
       return;
     }
-    // Se comprueba otra vez justo antes de guardar: entre la revisión y aquí pudieron llegar otras peticiones.
-    // Desde aquí hasta el insert no hay ninguna espera, así que nada se cuela en medio.
-    exigirTope();
-    exigirPermiso(yo.id);
-    ctx.bd
-      .insert(cartasDesconocido)
-      .values({ id: randomUUID(), autorId: yo.id, grupoAutor: grupo, contenido: texto, diaEscrita: diaColombia(ctx.ahora()), creadoEn: ctx.ahora().toISOString() })
-      .run();
-    const respuesta: RespuestaEnvioCarta = { estado: "enviada", quedanHoy: CARTAS_ESCRITAS_POR_DIA - escritasHoy(yo.id) };
+    const quedanHoy = await enSerie(`cartas:${yo.id}`, async () => {
+      await exigirTope();
+      await exigirPermiso(yo.id);
+      await ctx.bd
+        .insert(cartasDesconocido)
+        .values({ id: randomUUID(), autorId: yo.id, grupoAutor: grupo, contenido: texto, diaEscrita: diaColombia(ctx.ahora()), creadoEn: ctx.ahora().toISOString() })
+        .run();
+      return CARTAS_ESCRITAS_POR_DIA - (await escritasHoy(yo.id));
+    });
+    const respuesta: RespuestaEnvioCarta = { estado: "enviada", quedanHoy };
     res.status(201).json(respuesta);
   });
 
-  r.get("/cartas/mias", exigirSesion, (_req, res) => {
-    const { yo } = yoYGrupo(res);
-    const filas = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.autorId, yo.id)).orderBy(desc(cartasDesconocido.creadoEn)).all();
-    const lista: CartaEscrita[] = filas.map((c) => ({
-      respuestaDePsicologo: c.respuesta !== null && c.destinatarioId !== null && esPsicologoVerificado(ctx, c.destinatarioId),
-      id: c.id,
-      contenido: c.contenido,
-      creadoEn: c.creadoEn,
-      estado: c.estado,
-      entregada: c.entregadaEn !== null,
-      gesto: c.gesto,
-      respuesta: c.respuestaEstado === "visible" ? c.respuesta : null,
-      respuestaEstado: c.respuestaEstado,
-    }));
+  r.get("/cartas/mias", exigirSesion, async (_req, res) => {
+    const { yo } = await yoYGrupo(res);
+    const filas = await ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.autorId, yo.id)).orderBy(desc(cartasDesconocido.creadoEn)).all();
+    const lista: CartaEscrita[] = [];
+    for (const c of filas) {
+      lista.push({
+        respuestaDePsicologo: c.respuesta !== null && c.destinatarioId !== null && (await esPsicologoVerificado(ctx, c.destinatarioId)),
+        id: c.id,
+        contenido: c.contenido,
+        creadoEn: c.creadoEn,
+        estado: c.estado,
+        entregada: c.entregadaEn !== null,
+        gesto: c.gesto,
+        respuesta: c.respuestaEstado === "visible" ? c.respuesta : null,
+        respuestaEstado: c.respuestaEstado,
+      });
+    }
     res.json(lista);
   });
 
   // ---------- Recibir (RF-56, RN-23; G-39) ----------
-  const aRecibida = (c: typeof cartasDesconocido.$inferSelect): CartaRecibida => ({
+  const aRecibida = async (c: typeof cartasDesconocido.$inferSelect): Promise<CartaRecibida> => ({
     id: c.id,
     contenido: c.estado === "visible" ? c.contenido : "",
     entregadaEn: c.entregadaEn!,
     // Solo si sigue verificado: si el admin lo rechazó después, la etiqueta ya no sería cierta.
-    esDePsicologo: c.grupoAutor === "psicologo" && esPsicologoVerificado(ctx, c.autorId),
+    esDePsicologo: c.grupoAutor === "psicologo" && (await esPsicologoVerificado(ctx, c.autorId)),
     estado: c.estado,
     gesto: c.gesto,
     respuesta: c.respuesta,
   });
 
-  r.post("/cartas/recibir", exigirSesion, (_req, res) => {
-    const { yo, grupo } = yoYGrupo(res);
+  r.post("/cartas/recibir", exigirSesion, async (_req, res) => {
+    const { yo, grupo } = await yoYGrupo(res);
     const hoy = diaColombia(ctx.ahora());
-    const recibidasHoy = ctx.bd
+    const recibidasHoy = await ctx.bd
       .select()
       .from(cartasDesconocido)
       .where(and(eq(cartasDesconocido.destinatarioId, yo.id), eq(cartasDesconocido.diaEntrega, hoy)))
       .all();
     if (recibidasHoy.length >= CARTAS_RECIBIDAS_POR_DIA) {
-      res.json({ carta: aRecibida(recibidasHoy[0]!), mensaje: "Esta es tu carta de hoy. Mañana puedes pedir otra." });
+      res.json({ carta: await aRecibida(recibidasHoy[0]!), mensaje: "Hoy ya recibiste una carta. Mañana puedes pedir otra." });
       return;
     }
-    // Las más antiguas primero (nadie espera para siempre), con un poco de azar entre ellas.
-    const candidatas = ctx.bd
-      .select({ id: cartasDesconocido.id })
+    // Se toman las 20 más antiguas elegibles y se elige una al azar: nadie espera indefinidamente ni se adivina el orden.
+    const candidatas = await ctx.bd
+      .select()
       .from(cartasDesconocido)
       .where(
         and(
           isNull(cartasDesconocido.destinatarioId),
-          // Ya entregada una vez: si quien la recibió eliminó su cuenta, no vuelve al reparto con su 💚 marcado.
+          // Si quien la recibió antes eliminó su cuenta, destinatarioId queda en NULL pero entregadaEn sigue llena: no vuelve a repartirse.
           isNull(cartasDesconocido.entregadaEn),
           eq(cartasDesconocido.estado, "visible"),
           ne(cartasDesconocido.autorId, yo.id),
@@ -270,69 +279,69 @@ export function rutasCartas(ctx: Contexto) {
     }
     const elegida = candidatas[Math.floor(Math.random() * candidatas.length)]!;
     const ahora = ctx.ahora().toISOString();
-    ctx.bd.update(cartasDesconocido).set({ destinatarioId: yo.id, entregadaEn: ahora, diaEntrega: hoy }).where(eq(cartasDesconocido.id, elegida.id)).run();
-    const c = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, elegida.id)).get()!;
-    res.json({ carta: aRecibida(c), mensaje: null });
+    await ctx.bd.update(cartasDesconocido).set({ destinatarioId: yo.id, entregadaEn: ahora, diaEntrega: hoy }).where(eq(cartasDesconocido.id, elegida.id)).run();
+    const c = (await ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, elegida.id)).get())!;
+    res.json({ carta: await aRecibida(c), mensaje: null });
   });
 
-  r.get("/cartas/recibidas", exigirSesion, (_req, res) => {
-    const { yo } = yoYGrupo(res);
-    const filas = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.destinatarioId, yo.id)).orderBy(desc(cartasDesconocido.entregadaEn)).all();
-    res.json(filas.map(aRecibida));
+  r.get("/cartas/recibidas", exigirSesion, async (_req, res) => {
+    const { yo } = await yoYGrupo(res);
+    const filas = await ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.destinatarioId, yo.id)).orderBy(desc(cartasDesconocido.entregadaEn)).all();
+    res.json(await Promise.all(filas.map(aRecibida)));
   });
 
   /** La carta, solo si yo soy quien la recibió y sigue visible. Ajena o inexistente responde igual. */
-  function recibidaPorMi(req: Request, yoId: string) {
-    const c = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
+  async function recibidaPorMi(req: Request, yoId: string) {
+    const c = await ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
     if (!c || c.destinatarioId !== yoId) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");
     if (c.estado !== "visible") throw new ErrorApi(409, "NO_DISPONIBLE", "Esta carta está en revisión.");
     return c;
   }
 
   // ---------- Gesto (RF-57, D-90) ----------
-  r.put("/cartas/:id/gesto", exigirSesion, (req, res) => {
-    const { yo } = yoYGrupo(res);
-    const c = recibidaPorMi(req, yo.id);
+  r.put("/cartas/:id/gesto", exigirSesion, async (req, res) => {
+    const { yo } = await yoYGrupo(res);
+    const c = await recibidaPorMi(req, yo.id);
     if (!c.gesto) {
-      ctx.bd.update(cartasDesconocido).set({ gesto: true }).where(eq(cartasDesconocido.id, c.id)).run();
-      avisar(c.autorId, "carta_gesto", "Tu carta llegó a alguien y le dio un 💚.");
-      sumarGota(ctx, yo, { origen: "gesto", referencia: `gesto-carta:${c.id}` });
+      await ctx.bd.update(cartasDesconocido).set({ gesto: true }).where(eq(cartasDesconocido.id, c.id)).run();
+      await avisar(c.autorId, "carta_gesto", "Tu carta llegó a alguien y le dio un 💚.");
+      await sumarGota(ctx, yo, { origen: "gesto", referencia: `gesto-carta:${c.id}` });
     }
     res.json({ gesto: true });
   });
 
   // ---------- Una sola respuesta (RF-57; G-40) ----------
   r.post("/cartas/:id/respuesta", exigirSesion, async (req, res) => {
-    const { yo } = yoYGrupo(res);
-    const c = recibidaPorMi(req, yo.id);
+    const { yo } = await yoYGrupo(res);
+    const c = await recibidaPorMi(req, yo.id);
     if (c.respuesta !== null) throw new ErrorApi(409, "YA_RESPONDIDA", "Ya respondiste esta carta. Cada carta admite una sola respuesta.");
     const { texto } = EsquemaCarta.parse(req.body);
-    exigirPermiso(yo.id);
+    await exigirPermiso(yo.id);
     const problema = await revisar(yo, texto, "respuesta a carta");
     if (problema) {
       res.json(problema satisfies RespuestaEnvioCarta);
       return;
     }
     // La condición evita dos respuestas si llegan dos peticiones a la vez.
-    const hecho = ctx.bd
+    const hecho = await ctx.bd
       .update(cartasDesconocido)
       .set({ respuesta: texto, respuestaEn: ctx.ahora().toISOString(), respuestaEstado: "visible" })
       .where(and(eq(cartasDesconocido.id, c.id), isNull(cartasDesconocido.respuesta)))
       .run();
-    if (hecho.changes === 0) throw new ErrorApi(409, "YA_RESPONDIDA", "Ya respondiste esta carta. Cada carta admite una sola respuesta.");
-    avisar(c.autorId, "carta_respuesta", "Alguien respondió tu carta.");
+    if (hecho.rowsAffected === 0) throw new ErrorApi(409, "YA_RESPONDIDA", "Ya respondiste esta carta. Cada carta admite una sola respuesta.");
+    await avisar(c.autorId, "carta_respuesta", "Alguien respondió tu carta.");
     res.status(201).json({ estado: "enviada", quedanHoy: 0 } satisfies RespuestaEnvioCarta);
   });
 
   // ---------- Reportar (RF-57) ----------
   // Cada texto tiene un solo lector, así que un reporte basta para ocultarlo mientras el admin revisa.
-  r.post("/cartas/:id/reportes", exigirSesion, (req, res) => {
-    const { yo } = yoYGrupo(res);
+  r.post("/cartas/:id/reportes", exigirSesion, async (req, res) => {
+    const { yo } = await yoYGrupo(res);
     const { motivo, objeto } = EsquemaReporteCarta.parse(req.body);
-    const c = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
+    const c = await ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
     const lector = objeto === "carta" ? c?.destinatarioId : c?.autorId;
     if (!c || lector !== yo.id || (objeto === "respuesta" && c.respuesta === null)) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");
-    const ya = ctx.bd
+    const ya = await ctx.bd
       .select({ id: reportesCarta.id })
       .from(reportesCarta)
       .where(and(eq(reportesCarta.cartaId, c.id), eq(reportesCarta.reportanteId, yo.id), eq(reportesCarta.objeto, objeto)))
@@ -342,22 +351,22 @@ export function rutasCartas(ctx: Contexto) {
       return;
     }
     limitador.consumir(`reportar:${yo.id}`, limites.reportesPorDia, DIA, mensajeReportes);
-    ctx.bd.insert(reportesCarta).values({ id: randomUUID(), cartaId: c.id, reportanteId: yo.id, objeto, motivo, creadoEn: ctx.ahora().toISOString() }).run();
-    ctx.bd
+    await ctx.bd.insert(reportesCarta).values({ id: randomUUID(), cartaId: c.id, reportanteId: yo.id, objeto, motivo, creadoEn: ctx.ahora().toISOString() }).run();
+    await ctx.bd
       .update(cartasDesconocido)
       .set(objeto === "carta" ? { estado: "oculta_provisional" } : { respuestaEstado: "oculta_provisional" })
       .where(eq(cartasDesconocido.id, c.id))
       .run();
-    registrarEvento(ctx, { tipo: "carta ocultada provisionalmente", actor: "comunidad", objetoTipo: objeto === "carta" ? "carta" : "respuesta a carta", objetoId: c.id, motivo });
+    await registrarEvento(ctx, { tipo: "carta ocultada provisionalmente", actor: "comunidad", objetoTipo: objeto === "carta" ? "carta" : "respuesta a carta", objetoId: c.id, motivo });
     res.status(201).json({ yaReportado: false });
   });
 
   // ---------- Revisión del admin ----------
-  r.get("/admin/cartas/reportadas", exigirRol("admin"), (_req, res) => {
-    const reportes = ctx.bd.select().from(reportesCarta).where(eq(reportesCarta.resuelto, false)).all();
+  r.get("/admin/cartas/reportadas", exigirRol("admin"), async (_req, res) => {
+    const reportes = await ctx.bd.select().from(reportesCarta).where(eq(reportesCarta.resuelto, false)).all();
     const ids = [...new Set(reportes.map((x) => x.cartaId))];
     const cartas = ids.length
-      ? ctx.bd
+      ? await ctx.bd
           .select()
           .from(cartasDesconocido)
           .where(inArray(cartasDesconocido.id, ids))
@@ -384,27 +393,27 @@ export function rutasCartas(ctx: Contexto) {
   });
 
   function decidir(accion: "ocultar" | "restaurar") {
-    return (req: Request, res: Response) => {
+    return async (req: Request, res: Response) => {
       const admin = usuarioDe(res)!;
       const { motivo } = EsquemaMotivoModeracion.parse(req.body);
       const objeto = req.body?.objeto === "respuesta" ? "respuesta" : "carta";
-      const c = ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
+      const c = await ctx.bd.select().from(cartasDesconocido).where(eq(cartasDesconocido.id, String(req.params.id))).get();
       if (!c) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");
       const estado = accion === "ocultar" ? "oculta" : "visible";
       const yaOculta = (objeto === "carta" ? c.estado : c.respuestaEstado) === "oculta";
       const cuando = accion === "ocultar" ? ctx.ahora().toISOString() : null;
       // Quién escribió el texto: el autor de la carta, o quien la recibió si es la respuesta.
       const escritor = objeto === "carta" ? c.autorId : c.destinatarioId;
-      const antes = escritor ? permiso(escritor).puedeEscribir : true;
-      ctx.bd
+      const antes = escritor ? (await permiso(escritor)).puedeEscribir : true;
+      await ctx.bd
         .update(cartasDesconocido)
         .set(objeto === "carta" ? { estado, ocultadaPorAdminEn: cuando } : { respuestaEstado: estado, respuestaOcultadaPorAdminEn: cuando })
         .where(eq(cartasDesconocido.id, c.id))
         .run();
       if (accion === "ocultar" && escritor && !yaOculta) {
-        const ahoraPermiso = permiso(escritor);
+        const ahoraPermiso = await permiso(escritor);
         if (antes && !ahoraPermiso.puedeEscribir) {
-          ctx.bd
+          await ctx.bd
             .insert(notificaciones)
             .values({
               id: randomUUID(),
@@ -415,14 +424,14 @@ export function rutasCartas(ctx: Contexto) {
               creadoEn: ctx.ahora().toISOString(),
             })
             .run();
-          registrarEvento(ctx, { tipo: "cartas en pausa", actor: admin.alias, objetoTipo: "cuenta", motivo: `${DIAS_DE_PAUSA} días por ${OCULTACIONES_PARA_PAUSA} textos ocultados` });
+          await registrarEvento(ctx, { tipo: "cartas en pausa", actor: admin.alias, objetoTipo: "cuenta", motivo: `${DIAS_DE_PAUSA} días por ${OCULTACIONES_PARA_PAUSA} textos ocultados` });
         } else {
           // D-93: aviso calmado antes de la pausa (sin copiar el texto ni revelar quién reportó).
           const queEs = objeto === "carta" ? "una carta tuya" : "una respuesta tuya en Cartas";
           const detalle = ahoraPermiso.puedeEscribir
             ? ` Si ocurre con ${OCULTACIONES_PARA_PAUSA} textos, la escritura de cartas se pausa ${DIAS_DE_PAUSA} días.`
             : "";
-          ctx.bd
+          await ctx.bd
             .insert(notificaciones)
             .values({
               id: randomUUID(),
@@ -435,8 +444,8 @@ export function rutasCartas(ctx: Contexto) {
             .run();
         }
       }
-      ctx.bd.update(reportesCarta).set({ resuelto: true }).where(and(eq(reportesCarta.cartaId, c.id), eq(reportesCarta.objeto, objeto))).run();
-      registrarEvento(ctx, {
+      await ctx.bd.update(reportesCarta).set({ resuelto: true }).where(and(eq(reportesCarta.cartaId, c.id), eq(reportesCarta.objeto, objeto))).run();
+      await registrarEvento(ctx, {
         tipo: accion === "ocultar" ? "carta ocultada" : "carta restaurada",
         actor: admin.alias,
         objetoTipo: objeto === "carta" ? "carta" : "respuesta a carta",

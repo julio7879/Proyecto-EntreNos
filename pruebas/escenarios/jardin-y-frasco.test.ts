@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { gotas, gratitudes } from "../../servidor/db/esquema.ts";
 import { agenteAdmin, agenteConCuenta, clasificadorSimulado, crearEntorno } from "../ayudantes.ts";
 
-type Entorno = ReturnType<typeof crearEntorno>;
+type Entorno = Awaited<ReturnType<typeof crearEntorno>>;
 type Agente = Awaited<ReturnType<typeof agenteConCuenta>>;
 
 const texto = "Hoy logré salir a caminar diez minutos después de varios días.";
@@ -28,7 +28,7 @@ const gotasDe = async (a: Agente) => (await a.get("/api/jardin")).body as { tota
 
 describe("Frasco de gratitud (RF-51)", () => {
   it("guarda hasta tres cosas buenas al día, solo para su dueño", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     for (const t of ["El café de la mañana", "Mi hermana me llamó", "Terminé el libro"]) {
       const r = await brisa.post("/api/frasco").send({ texto: t });
@@ -54,13 +54,13 @@ describe("Frasco de gratitud (RF-51)", () => {
   });
 
   it("G-34: ante una crisis, la respuesta pide mostrar la ayuda primero y el texto queda solo para su dueño", async () => {
-    const e = crearEntorno({ clasificador: clasificadorSimulado(() => ({ clasificacion: "SEGURO", motivo: "", reescritura: null })) });
+    const e = await crearEntorno({ clasificador: clasificadorSimulado(() => ({ clasificacion: "SEGURO", motivo: "", reescritura: null })) });
     const brisa = await agenteConCuenta(e);
     // Las reglas locales detectan la crisis aunque el clasificador principal diga «seguro» (RN-07).
     const r = await brisa.post("/api/frasco").send({ texto: "no tengo nada que agradecer, quiero desaparecer" });
     expect(r.status).toBe(201);
     expect(r.body.estado).toBe("crisis");
-    const guardadas = e.ctx.bd.select().from(gratitudes).all();
+    const guardadas = await e.ctx.bd.select().from(gratitudes).all();
     expect(guardadas).toHaveLength(1);
     // Se audita sin guardar el texto (RN-15).
     const admin = await agenteAdmin(e);
@@ -73,7 +73,7 @@ describe("Frasco de gratitud (RF-51)", () => {
 
 describe("Gotas y jardín (RF-52, RN-22)", () => {
   it("un gesto de apoyo suma una gota por publicación; quitar el último gesto la resta; lo propio no suma", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e);
     const [h] = await historias(e, autora, 1);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -91,7 +91,7 @@ describe("Gotas y jardín (RF-52, RN-22)", () => {
   });
 
   it("G-35: con 10 gotas en el día, un gesto más se registra pero no suma", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     // RN-16: 10 publicaciones por hora y cuenta; las historias se reparten entre dos autoras.
     const ids = [...(await historias(e, await agenteConCuenta(e), 6)), ...(await historias(e, await agenteConCuenta(e, "OtraAutora77"), 5))];
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -105,7 +105,7 @@ describe("Gotas y jardín (RF-52, RN-22)", () => {
   });
 
   it("cada juego y el check-in suman una sola vez al día; el admin no suma", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     expect((await brisa.post("/api/jardin/gotas").send({ origen: "ejercicio", juego: "respira" })).body.sumada).toBe(true);
     expect((await brisa.post("/api/jardin/gotas").send({ origen: "ejercicio", juego: "respira" })).body.sumada).toBe(false);
@@ -121,7 +121,7 @@ describe("Gotas y jardín (RF-52, RN-22)", () => {
   });
 
   it("el jardín es común, crece por etapas y se reinicia cada mes; nadie ve el aporte de otra cuenta", async () => {
-    const e = crearEntorno({ inicio: new Date("2026-12-31T20:00:00.000Z") }); // 31 de diciembre, 3:00 p. m. en Colombia
+    const e = await crearEntorno({ inicio: new Date("2026-12-31T20:00:00.000Z") }); // 31 de diciembre, 3:00 p. m. en Colombia
     const cuentas = [];
     for (let i = 0; i < 4; i++) cuentas.push(await agenteConCuenta(e, `Cuenta${i}Prueba`));
     for (const a of cuentas) for (const juego of ["respira", "5-4-3-2-1", "memoria"]) await a.post("/api/jardin/gotas").send({ origen: "ejercicio", juego });
@@ -136,7 +136,7 @@ describe("Gotas y jardín (RF-52, RN-22)", () => {
 
 describe("Rankings del jardín (RF-53)", () => {
   it("G-36: solo aparece quien lo activa, sin cifras; el ranking de foros cuenta solo gestos", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e, "AutoraPrueba");
     const [enLogros] = await historias(e, autora, 1, "pequenos-logros");
     const [enAyudo] = await historias(e, autora, 1, "lo-que-me-ayudo");
@@ -165,7 +165,7 @@ describe("Rankings del jardín (RF-53)", () => {
   });
 
   it("el ranking se reinicia el lunes y muestra como máximo 10 alias", async () => {
-    const e = crearEntorno({ inicio: new Date("2026-12-13T20:00:00.000Z") }); // domingo en Colombia
+    const e = await crearEntorno({ inicio: new Date("2026-12-13T20:00:00.000Z") }); // domingo en Colombia
     for (let i = 0; i < 12; i++) {
       // RN-16: 5 registros por hora desde un mismo origen.
       if (i > 0 && i % 5 === 0) e.avanzarMinutos(61);
@@ -184,7 +184,7 @@ describe("Rankings del jardín (RF-53)", () => {
   });
 
   it("la cuenta de administración no entra al ranking", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const admin = await agenteAdmin(e);
     expect((await admin.put("/api/yo/ranking").send({ visible: true })).status).toBe(403);
   });
@@ -192,14 +192,14 @@ describe("Rankings del jardín (RF-53)", () => {
 
 describe("Eliminar mi cuenta (RF-38) con jardín y frasco", () => {
   it("se borran sus gotas y su frasco", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await brisa.post("/api/frasco").send({ texto: "El café de la mañana" }).expect(201);
     await brisa.post("/api/jardin/gotas").send({ origen: "checkin" });
     const id = (await brisa.get("/api/yo")).body.id;
     await brisa.delete("/api/cuenta").send({ contrasena: "una-clave-larga", confirmo: true }).expect(204);
-    expect(e.ctx.bd.select().from(gratitudes).all()).toHaveLength(0);
-    expect(e.ctx.bd.select().from(gotas).where(eq(gotas.usuarioId, id ?? "")).all()).toHaveLength(0);
-    expect(e.ctx.bd.select().from(gotas).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(gratitudes).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(gotas).where(eq(gotas.usuarioId, id ?? "")).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(gotas).all()).toHaveLength(0);
   });
 });

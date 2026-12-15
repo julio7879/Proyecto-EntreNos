@@ -8,77 +8,77 @@ import type { TipoNotificacion } from "../../compartido/esquemas.ts";
 
 type Aviso = { usuarioId: string; tipo: TipoNotificacion; texto: string; enlace: string; clave?: string };
 
-function insertar(ctx: Contexto, a: Aviso) {
-  ctx.bd
+async function insertar(ctx: Contexto, a: Aviso) {
+  await ctx.bd
     .insert(notificaciones)
     .values({ id: randomUUID(), usuarioId: a.usuarioId, tipo: a.tipo, texto: a.texto, enlace: a.enlace, clave: a.clave ?? null, creadoEn: ctx.ahora().toISOString() })
     .run();
 }
 
-const yaExiste = (ctx: Contexto, usuarioId: string, clave: string) =>
-  ctx.bd
+const yaExiste = async (ctx: Contexto, usuarioId: string, clave: string) =>
+  (await ctx.bd
     .select({ id: notificaciones.id })
     .from(notificaciones)
     .where(and(eq(notificaciones.usuarioId, usuarioId), eq(notificaciones.clave, clave)))
-    .get() !== undefined;
+    .get()) !== undefined;
 
-const foroDe = (ctx: Contexto, foroId: string) => ctx.bd.select({ slug: foros.slug, titulo: foros.titulo }).from(foros).where(eq(foros.id, foroId)).get()!;
+const foroDe = async (ctx: Contexto, foroId: string) => (await ctx.bd.select({ slug: foros.slug, titulo: foros.titulo }).from(foros).where(eq(foros.id, foroId)).get())!;
 
 /** Comentario nuevo (D-71): avisa a quien escribió la historia y, si es una respuesta, a quien escribió el comentario. */
-export function avisarComentario(
+export async function avisarComentario(
   ctx: Contexto,
   p: { foroId: string; padreId: string; respondeAId: string | null; autorId: string; alias: string },
 ) {
-  const foro = foroDe(ctx, p.foroId);
+  const foro = await foroDe(ctx, p.foroId);
   const enlace = `/foro/${foro.slug}`;
-  const autorDe = (id: string) => ctx.bd.select({ autorId: publicaciones.autorId }).from(publicaciones).where(eq(publicaciones.id, id)).get()?.autorId;
-  const autorHistoria = autorDe(p.padreId);
-  const autorComentario = p.respondeAId ? autorDe(p.respondeAId) : undefined;
+  const autorDe = async (id: string) => (await ctx.bd.select({ autorId: publicaciones.autorId }).from(publicaciones).where(eq(publicaciones.id, id)).get())?.autorId;
+  const autorHistoria = await autorDe(p.padreId);
+  const autorComentario = p.respondeAId ? await autorDe(p.respondeAId) : undefined;
   if (autorComentario && autorComentario !== p.autorId) {
-    insertar(ctx, { usuarioId: autorComentario, tipo: "comentario", texto: `${p.alias} respondió tu comentario en «${foro.titulo}».`, enlace });
+    await insertar(ctx, { usuarioId: autorComentario, tipo: "comentario", texto: `${p.alias} respondió tu comentario en «${foro.titulo}».`, enlace });
   }
   if (autorHistoria && autorHistoria !== p.autorId && autorHistoria !== autorComentario) {
     const texto = p.respondeAId ? `${p.alias} respondió un comentario en tu historia de «${foro.titulo}».` : `${p.alias} comentó tu historia en «${foro.titulo}».`;
-    insertar(ctx, { usuarioId: autorHistoria, tipo: "comentario", texto, enlace });
+    await insertar(ctx, { usuarioId: autorHistoria, tipo: "comentario", texto, enlace });
   }
 }
 
 /** Gesto de apoyo (D-71): se agrupa por publicación mientras el aviso no se haya leído. */
-export function avisarGesto(ctx: Contexto, publicacionId: string, actorId: string) {
-  const pub = ctx.bd
+export async function avisarGesto(ctx: Contexto, publicacionId: string, actorId: string) {
+  const pub = await ctx.bd
     .select({ autorId: publicaciones.autorId, padreId: publicaciones.padreId, foroId: publicaciones.foroId })
     .from(publicaciones)
     .where(eq(publicaciones.id, publicacionId))
     .get();
   if (!pub || pub.autorId === actorId) return;
-  const foro = foroDe(ctx, pub.foroId);
+  const foro = await foroDe(ctx, pub.foroId);
   const clave = `gestos:${publicacionId}`;
   const queEs = pub.padreId ? "tu comentario" : "tu historia";
   const texto = (n: number) => `${n} ${n === 1 ? "gesto" : "gestos"} de apoyo en ${queEs} de «${foro.titulo}».`;
-  const pendiente = ctx.bd
+  const pendiente = await ctx.bd
     .select({ id: notificaciones.id, cantidad: notificaciones.cantidad })
     .from(notificaciones)
     .where(and(eq(notificaciones.usuarioId, pub.autorId), eq(notificaciones.clave, clave), eq(notificaciones.leida, false)))
     .get();
   if (pendiente) {
     const n = pendiente.cantidad + 1;
-    ctx.bd.update(notificaciones).set({ cantidad: n, texto: texto(n), creadoEn: ctx.ahora().toISOString() }).where(eq(notificaciones.id, pendiente.id)).run();
+    await ctx.bd.update(notificaciones).set({ cantidad: n, texto: texto(n), creadoEn: ctx.ahora().toISOString() }).where(eq(notificaciones.id, pendiente.id)).run();
     return;
   }
-  insertar(ctx, { usuarioId: pub.autorId, tipo: "gestos", texto: texto(1), enlace: `/foro/${foro.slug}`, clave });
+  await insertar(ctx, { usuarioId: pub.autorId, tipo: "gestos", texto: texto(1), enlace: `/foro/${foro.slug}`, clave });
 }
 
 /** Charla publicada de un psicólogo (D-71): avisa a quienes lo siguen. */
-export function avisarCharlaNueva(ctx: Contexto, eventoId: string) {
-  const ev = ctx.bd.select().from(eventos).where(eq(eventos.id, eventoId)).get();
+export async function avisarCharlaNueva(ctx: Contexto, eventoId: string) {
+  const ev = await ctx.bd.select().from(eventos).where(eq(eventos.id, eventoId)).get();
   if (!ev || ev.estado !== "PUBLICADO" || !ev.ponentePsicologoId) return;
-  const psi = ctx.bd.select({ nombre: perfilesPsicologo.nombre }).from(perfilesPsicologo).where(eq(perfilesPsicologo.usuarioId, ev.ponentePsicologoId)).get();
+  const psi = await ctx.bd.select({ nombre: perfilesPsicologo.nombre }).from(perfilesPsicologo).where(eq(perfilesPsicologo.usuarioId, ev.ponentePsicologoId)).get();
   if (!psi) return;
-  const seguidores = ctx.bd.select({ id: seguimientos.seguidorId }).from(seguimientos).where(eq(seguimientos.psicologoId, ev.ponentePsicologoId)).all();
+  const seguidores = await ctx.bd.select({ id: seguimientos.seguidorId }).from(seguimientos).where(eq(seguimientos.psicologoId, ev.ponentePsicologoId)).all();
   const clave = `charla:${ev.id}`;
   for (const { id } of seguidores) {
-    if (id === ev.ponentePsicologoId || yaExiste(ctx, id, clave)) continue;
-    insertar(ctx, { usuarioId: id, tipo: "charla_nueva", texto: `${psi.nombre} publicó una charla: «${ev.titulo}».`, enlace: `/eventos/${ev.id}`, clave });
+    if (id === ev.ponentePsicologoId || (await yaExiste(ctx, id, clave))) continue;
+    await insertar(ctx, { usuarioId: id, tipo: "charla_nueva", texto: `${psi.nombre} publicó una charla: «${ev.titulo}».`, enlace: `/eventos/${ev.id}`, clave });
   }
 }
 
@@ -89,30 +89,31 @@ const fechaColombia = (iso: string) =>
  * Recordatorios (D-71): en las 24 h previas a una charla en la que la persona marcó «Me apunto».
  * Se crean al consultar la campana; no hace falta un proceso en segundo plano.
  */
-export function crearRecordatorios(ctx: Contexto, usuarioId: string) {
+export async function crearRecordatorios(ctx: Contexto, usuarioId: string) {
   const ahora = ctx.ahora();
   const hasta = new Date(ahora.getTime() + 24 * 3600_000).toISOString();
   const desde = new Date(ahora.getTime() - 8 * 3600_000).toISOString();
-  const proximas = ctx.bd
-    .select({ id: eventos.id, titulo: eventos.titulo, iniciaEn: eventos.iniciaEn, duracionMin: eventos.duracionMin })
-    .from(inscripcionesEvento)
-    .innerJoin(eventos, eq(eventos.id, inscripcionesEvento.eventoId))
-    .where(and(eq(inscripcionesEvento.usuarioId, usuarioId), eq(eventos.estado, "PUBLICADO"), gte(eventos.iniciaEn, desde), lte(eventos.iniciaEn, hasta)))
-    .all()
-    .filter((e) => new Date(e.iniciaEn).getTime() + e.duracionMin * 60_000 > ahora.getTime());
+  const proximas = (
+    await ctx.bd
+      .select({ id: eventos.id, titulo: eventos.titulo, iniciaEn: eventos.iniciaEn, duracionMin: eventos.duracionMin })
+      .from(inscripcionesEvento)
+      .innerJoin(eventos, eq(eventos.id, inscripcionesEvento.eventoId))
+      .where(and(eq(inscripcionesEvento.usuarioId, usuarioId), eq(eventos.estado, "PUBLICADO"), gte(eventos.iniciaEn, desde), lte(eventos.iniciaEn, hasta)))
+      .all()
+  ).filter((e) => new Date(e.iniciaEn).getTime() + e.duracionMin * 60_000 > ahora.getTime());
   for (const e of proximas) {
     const clave = `recordatorio:${e.id}`;
-    if (yaExiste(ctx, usuarioId, clave)) continue;
+    if (await yaExiste(ctx, usuarioId, clave)) continue;
     const yaEmpezo = new Date(e.iniciaEn).getTime() <= ahora.getTime();
     const texto = yaEmpezo ? `La charla «${e.titulo}» ya empezó.` : `Recordatorio: «${e.titulo}» es el ${fechaColombia(e.iniciaEn)}.`;
-    insertar(ctx, { usuarioId, tipo: "recordatorio_charla", texto, enlace: `/eventos/${e.id}`, clave });
+    await insertar(ctx, { usuarioId, tipo: "recordatorio_charla", texto, enlace: `/eventos/${e.id}`, clave });
   }
 }
 
 /** D-75: la foto o portada de alguien quedó oculta; puede cambiarla cuando quiera. */
-export function avisarImagenOculta(ctx: Contexto, img: Pick<typeof imagenes.$inferSelect, "duenoId" | "uso" | "objetoId">) {
+export async function avisarImagenOculta(ctx: Contexto, img: Pick<typeof imagenes.$inferSelect, "duenoId" | "uso" | "objetoId">) {
   if (img.uso === "foto_psicologo") {
-    insertar(ctx, {
+    await insertar(ctx, {
       usuarioId: img.duenoId,
       tipo: "imagen_oculta",
       texto: "Tu foto de perfil quedó oculta tras revisión o reportes. Puedes cambiarla desde «Mi cuenta».",
@@ -120,8 +121,8 @@ export function avisarImagenOculta(ctx: Contexto, img: Pick<typeof imagenes.$inf
     });
     return;
   }
-  const ev = ctx.bd.select({ titulo: eventos.titulo }).from(eventos).where(eq(eventos.id, img.objetoId)).get();
-  insertar(ctx, {
+  const ev = await ctx.bd.select({ titulo: eventos.titulo }).from(eventos).where(eq(eventos.id, img.objetoId)).get();
+  await insertar(ctx, {
     usuarioId: img.duenoId,
     tipo: "imagen_oculta",
     texto: `La portada de «${ev?.titulo ?? "tu charla"}» quedó oculta tras revisión o reportes. Puedes cambiarla desde la charla.`,
@@ -130,15 +131,16 @@ export function avisarImagenOculta(ctx: Contexto, img: Pick<typeof imagenes.$inf
 }
 
 /** Total de seguidores de varios psicólogos (D-69: solo el número). */
-export function seguidoresDe(ctx: Contexto, ids: string[]): Map<string, number> {
+export async function seguidoresDe(ctx: Contexto, ids: string[]): Promise<Map<string, number>> {
   if (ids.length === 0) return new Map();
   return new Map(
-    ctx.bd
-      .select({ id: seguimientos.psicologoId, n: count() })
-      .from(seguimientos)
-      .where(inArray(seguimientos.psicologoId, ids))
-      .groupBy(seguimientos.psicologoId)
-      .all()
-      .map((f) => [f.id, f.n]),
+    (
+      await ctx.bd
+        .select({ id: seguimientos.psicologoId, n: count() })
+        .from(seguimientos)
+        .where(inArray(seguimientos.psicologoId, ids))
+        .groupBy(seguimientos.psicologoId)
+        .all()
+    ).map((f) => [f.id, f.n]),
   );
 }

@@ -51,8 +51,8 @@ export function cargarEjemplos() {
 }
 
 /** Charlas de ejemplo (Adenda A), en días relativos a hoy; ponentes: los perfiles de ejemplo. */
-function sembrarEventosEjemplo(bd: Bd, ahora: Date) {
-  if (bd.select({ id: eventos.id }).from(eventos).where(eq(eventos.esEjemplo, true)).get()) return false;
+async function sembrarEventosEjemplo(bd: Bd, ahora: Date) {
+  if (await bd.select({ id: eventos.id }).from(eventos).where(eq(eventos.esEjemplo, true)).get()) return false;
   const datos = cargarEjemplos();
   for (const ev of datos.eventos) {
     const inicio = new Date(ahora);
@@ -61,9 +61,10 @@ function sembrarEventosEjemplo(bd: Bd, ahora: Date) {
     // Si la hora de hoy ya pasó, se corre hacia adelante desde ahora. Las de días anteriores
     // son charlas pasadas del perfil del psicólogo (D-64) y se dejan como están.
     if (ev.diasDesdeHoy >= 0 && inicio.getTime() <= ahora.getTime()) inicio.setTime(ahora.getTime() + 2 * 3600_000);
-    const ponente = bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(ev.ponente))).get();
-    const categoria = bd.select({ id: categorias.id }).from(categorias).where(eq(categorias.slug, ev.categoria)).get();
-    bd.insert(eventos)
+    const ponente = await bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(ev.ponente))).get();
+    const categoria = await bd.select({ id: categorias.id }).from(categorias).where(eq(categorias.slug, ev.categoria)).get();
+    await bd
+      .insert(eventos)
       .values({
         id: randomUUID(),
         titulo: ev.titulo,
@@ -83,43 +84,45 @@ function sembrarEventosEjemplo(bd: Bd, ahora: Date) {
 }
 
 export async function sembrarEjemplos(bd: Bd, ahora = new Date()) {
-  const yaHay = bd.select({ id: publicaciones.id }).from(publicaciones).where(eq(publicaciones.esEjemplo, true)).get();
-  if (yaHay) return sembrarEventosEjemplo(bd, ahora);
+  const yaHay = await bd.select({ id: publicaciones.id }).from(publicaciones).where(eq(publicaciones.esEjemplo, true)).get();
+  if (yaHay) return await sembrarEventosEjemplo(bd, ahora);
   const datos = cargarEjemplos();
   const claveInutil = await hash(randomBytes(32).toString("hex"));
   const idPorAlias = new Map<string, string>();
-
-  const cuenta = (alias: string, rol: "usuario" | "psicologo") => {
-    const existente = bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(alias))).get();
-    if (existente) {
-      idPorAlias.set(alias, existente.id);
-      return existente.id;
-    }
-    const id = randomUUID();
-    bd.insert(usuarios)
-      .values({ id, alias, aliasClave: claveAlias(alias), hashContrasena: claveInutil, rol, rangoEdad: rol === "usuario" ? "18_mas" : null })
-      .run();
-    idPorAlias.set(alias, id);
-    return id;
-  };
-  const foroId = (slug: string) => {
-    const f = bd.select({ id: foros.id }).from(foros).where(eq(foros.slug, slug)).get();
-    if (!f) throw new Error(`Ejemplo apunta a un foro que no existe: ${slug}`);
-    return f.id;
-  };
   const hace = (horas: number) => new Date(ahora.getTime() - horas * 3600_000).toISOString();
 
-  bd.transaction(() => {
-    for (const alias of datos.autores) cuenta(alias, "usuario");
+  await bd.transaction(async (tx) => {
+    const cuenta = async (alias: string, rol: "usuario" | "psicologo") => {
+      const existente = await tx.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(alias))).get();
+      if (existente) {
+        idPorAlias.set(alias, existente.id);
+        return existente.id;
+      }
+      const id = randomUUID();
+      await tx
+        .insert(usuarios)
+        .values({ id, alias, aliasClave: claveAlias(alias), hashContrasena: claveInutil, rol, rangoEdad: rol === "usuario" ? "18_mas" : null })
+        .run();
+      idPorAlias.set(alias, id);
+      return id;
+    };
+    const foroId = async (slug: string) => {
+      const f = await tx.select({ id: foros.id }).from(foros).where(eq(foros.slug, slug)).get();
+      if (!f) throw new Error(`Ejemplo apunta a un foro que no existe: ${slug}`);
+      return f.id;
+    };
 
-    const moderadorId = cuenta(datos.moderador.alias, "usuario");
+    for (const alias of datos.autores) await cuenta(alias, "usuario");
+
+    const moderadorId = await cuenta(datos.moderador.alias, "usuario");
     for (const slug of datos.moderador.foros) {
-      bd.insert(moderadoresForo).values({ foroId: foroId(slug), usuarioId: moderadorId, asignadoPor: "siembra" }).onConflictDoNothing().run();
+      await tx.insert(moderadoresForo).values({ foroId: await foroId(slug), usuarioId: moderadorId, asignadoPor: "siembra" }).onConflictDoNothing().run();
     }
 
     for (const p of datos.psicologos) {
-      const id = cuenta(p.alias, "psicologo");
-      bd.insert(perfilesPsicologo)
+      const id = await cuenta(p.alias, "psicologo");
+      await tx
+        .insert(perfilesPsicologo)
         .values({
           usuarioId: id,
           nombre: p.nombre,
@@ -139,10 +142,11 @@ export async function sembrarEjemplos(bd: Bd, ahora = new Date()) {
     const historiaPorForo = new Map<string, string>();
     for (const h of datos.historias) {
       const id = randomUUID();
-      bd.insert(publicaciones)
+      await tx
+        .insert(publicaciones)
         .values({
           id,
-          foroId: foroId(h.foro),
+          foroId: await foroId(h.foro),
           autorId: idPorAlias.get(h.autor)!,
           contenido: h.texto,
           sensible: h.sensible ?? false,
@@ -156,10 +160,11 @@ export async function sembrarEjemplos(bd: Bd, ahora = new Date()) {
 
     for (const r of datos.respuestas) {
       const padreId = historiaPorForo.get(r.foro)!;
-      bd.insert(publicaciones)
+      await tx
+        .insert(publicaciones)
         .values({
           id: randomUUID(),
-          foroId: foroId(r.foro),
+          foroId: await foroId(r.foro),
           autorId: idPorAlias.get(r.autor)!,
           padreId,
           contenido: r.texto,
@@ -173,14 +178,14 @@ export async function sembrarEjemplos(bd: Bd, ahora = new Date()) {
     for (const rx of datos.reacciones) {
       const publicacionId = historiaPorForo.get(rx.foro)!;
       for (const alias of rx.autores) {
-        bd.insert(reacciones).values({ publicacionId, usuarioId: idPorAlias.get(alias)!, tipo: rx.tipo }).onConflictDoNothing().run();
+        await tx.insert(reacciones).values({ publicacionId, usuarioId: idPorAlias.get(alias)!, tipo: rx.tipo }).onConflictDoNothing().run();
       }
     }
   });
-  sembrarEventosEjemplo(bd, ahora);
+  await sembrarEventosEjemplo(bd, ahora);
   return true;
 }
 
 /** Cuántas historias de ejemplo hay (para pruebas y registros). */
-export const contarEjemplos = (bd: Bd) =>
-  bd.select().from(publicaciones).where(and(eq(publicaciones.esEjemplo, true), isNull(publicaciones.padreId))).all().length;
+export const contarEjemplos = async (bd: Bd) =>
+  (await bd.select().from(publicaciones).where(and(eq(publicaciones.esEjemplo, true), isNull(publicaciones.padreId))).all()).length;

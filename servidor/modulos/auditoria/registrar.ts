@@ -28,11 +28,11 @@ export type TipoEvento =
   | "carta restaurada"
   | "cartas en pausa";
 
-export function registrarEvento(
+export async function registrarEvento(
   ctx: Contexto,
   evento: { tipo: TipoEvento; actor: string; objetoTipo?: string; objetoId?: string; motivo?: string },
 ) {
-  ctx.bd
+  await ctx.bd
     .insert(eventosAuditoria)
     .values({ id: randomUUID(), creadoEn: ctx.ahora().toISOString(), ...evento })
     .run();

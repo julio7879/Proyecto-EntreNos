@@ -3,7 +3,7 @@ import { cartasFuturo, diario, gotas, gratitudes, imagenes, notificaciones } fro
 import { fechaDeEntrega } from "../../servidor/modulos/diario/rutas.ts";
 import { agenteAdmin, agenteConCuenta, crearEntorno } from "../ayudantes.ts";
 
-type Entorno = ReturnType<typeof crearEntorno>;
+type Entorno = Awaited<ReturnType<typeof crearEntorno>>;
 
 async function reentrar(e: Entorno, alias = "BrisaSerena42") {
   const a = e.agente();
@@ -13,7 +13,7 @@ async function reentrar(e: Entorno, alias = "BrisaSerena42") {
 
 describe("Mi diario (RF-54)", () => {
   it("G-37: un solo registro por día; el segundo lo corrige", async () => {
-    const e = crearEntorno(); // 10 de diciembre, 10:00 a. m. en Colombia
+    const e = await crearEntorno(); // 10 de diciembre, 10:00 a. m. en Colombia
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/diario/hoy").send({ animo: "cansado" }).expect(200);
     const r = await brisa.put("/api/diario/hoy").send({ animo: "bien", nota: "Dormí mejor." });
@@ -25,11 +25,11 @@ describe("Mi diario (RF-54)", () => {
       registros: [{ dia: "2026-12-10", animo: "bien", nota: "Dormí mejor." }],
       recientes: [{ dia: "2026-12-10", animo: "bien" }],
     });
-    expect(e.ctx.bd.select().from(diario).all()).toHaveLength(1);
+    expect(await e.ctx.bd.select().from(diario).all()).toHaveLength(1);
   });
 
   it("el día siguiente es un registro nuevo; se consulta por mes y solo lo ve su dueño", async () => {
-    const e = crearEntorno({ inicio: new Date("2026-11-30T20:00:00.000Z") });
+    const e = await crearEntorno({ inicio: new Date("2026-11-30T20:00:00.000Z") });
     await agenteConCuenta(e);
     await (await reentrar(e)).put("/api/diario/hoy").send({ animo: "mal" }).expect(200);
     e.avanzarMinutos(24 * 60);
@@ -43,12 +43,12 @@ describe("Mi diario (RF-54)", () => {
   });
 
   it("una nota con señales de crisis o «Muy mal» piden abrir la ayuda; se guarda igual, solo para su dueño", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const r = await brisa.put("/api/diario/hoy").send({ animo: "mal", nota: "ya no quiero vivir así" });
     expect(r.body.estado).toBe("crisis");
     expect((await brisa.put("/api/diario/hoy").send({ animo: "muy_mal" })).body.estado).toBe("crisis");
-    expect(e.ctx.bd.select().from(diario).all()).toHaveLength(1);
+    expect(await e.ctx.bd.select().from(diario).all()).toHaveLength(1);
     const admin = await agenteAdmin(e);
     const auditoria = (await admin.get("/api/admin/auditoria")).body.eventos;
     expect(auditoria.some((a: { tipo: string; objetoTipo: string }) => a.tipo === "crisis detectada" && a.objetoTipo === "diario")).toBe(true);
@@ -56,7 +56,7 @@ describe("Mi diario (RF-54)", () => {
   });
 
   it("el registro del día suma la gota del check-in una sola vez", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/diario/hoy").send({ animo: "bien" });
     await brisa.put("/api/diario/hoy").send({ animo: "cansado" });
@@ -65,7 +65,7 @@ describe("Mi diario (RF-54)", () => {
   });
 
   it("rechaza ánimos que no existen y notas demasiado largas", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     expect((await brisa.put("/api/diario/hoy").send({ animo: "feliz" })).status).toBe(422);
     expect((await brisa.put("/api/diario/hoy").send({ animo: "bien", nota: "a".repeat(501) })).status).toBe(422);
@@ -80,7 +80,7 @@ describe("Carta a mi yo del futuro (RF-55)", () => {
   });
 
   it("G-38: la carta llega el día exacto, el aviso no copia el texto y antes de llegar no se puede leer", async () => {
-    const e = crearEntorno({ inicio: new Date("2026-12-14T15:00:00.000Z") });
+    const e = await crearEntorno({ inicio: new Date("2026-12-14T15:00:00.000Z") });
     const brisa = await agenteConCuenta(e);
     const r = await brisa.post("/api/cartas-futuro").send({ texto: "Ojalá sigas saliendo a caminar. Estoy orgullosa de ti.", meses: 1 });
     expect(r.status).toBe(201);
@@ -110,15 +110,15 @@ describe("Carta a mi yo del futuro (RF-55)", () => {
   });
 
   it("una carta escrita en crisis pide abrir la ayuda y queda marcada para recibirla con cuidado", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const r = await brisa.post("/api/cartas-futuro").send({ texto: "no sé si voy a seguir aquí, quiero desaparecer", meses: 3 });
     expect(r.body.estado).toBe("crisis");
-    expect(e.ctx.bd.select().from(cartasFuturo).all()[0]!.sensible).toBe(true);
+    expect((await e.ctx.bd.select().from(cartasFuturo).all())[0]!.sensible).toBe(true);
   });
 
   it("como máximo 5 cartas esperando; solo se escriben a 1, 3 o 6 meses", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     for (let i = 0; i < 5; i++) await brisa.post("/api/cartas-futuro").send({ texto: `Carta número ${i} para mí.`, meses: 1 }).expect(201);
     const sexta = await brisa.post("/api/cartas-futuro").send({ texto: "Una carta más para mí.", meses: 1 });
@@ -130,7 +130,7 @@ describe("Carta a mi yo del futuro (RF-55)", () => {
 
 describe("Eliminar mi cuenta (RF-38) con todo lo de la fase 2", () => {
   it("G-41: no queda nada suyo de diario, frasco, cartas, gotas, avisos ni imágenes", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/diario/hoy").send({ animo: "bien", nota: "Un buen día." }).expect(200);
     await brisa.post("/api/frasco").send({ texto: "El café de la mañana" }).expect(201);
@@ -139,7 +139,7 @@ describe("Eliminar mi cuenta (RF-38) con todo lo de la fase 2", () => {
     await brisa.put("/api/yo/ranking").send({ visible: true });
     await brisa.delete("/api/cuenta").send({ contrasena: "una-clave-larga", confirmo: true }).expect(204);
     for (const tabla of [diario, gratitudes, cartasFuturo, gotas, notificaciones, imagenes]) {
-      expect(e.ctx.bd.select().from(tabla).all()).toHaveLength(0);
+      expect(await e.ctx.bd.select().from(tabla).all()).toHaveLength(0);
     }
   });
 });

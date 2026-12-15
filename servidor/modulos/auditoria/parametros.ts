@@ -27,15 +27,15 @@ export function huellaConfiguracion(): string {
   return h.digest("hex").slice(0, 16);
 }
 
-export function registrarCambioDeParametros(ctx: Contexto) {
+export async function registrarCambioDeParametros(ctx: Contexto) {
   const huella = huellaConfiguracion();
-  const ultimo = ctx.bd
+  const ultimo = await ctx.bd
     .select({ motivo: eventosAuditoria.motivo })
     .from(eventosAuditoria)
     .where(eq(eventosAuditoria.tipo, "cambio de parámetros"))
     .orderBy(desc(eventosAuditoria.creadoEn))
     .get();
   if (ultimo?.motivo !== `huella ${huella}`) {
-    registrarEvento(ctx, { tipo: "cambio de parámetros", actor: "sistema", objetoTipo: "configuración", motivo: `huella ${huella}` });
+    await registrarEvento(ctx, { tipo: "cambio de parámetros", actor: "sistema", objetoTipo: "configuración", motivo: `huella ${huella}` });
   }
 }

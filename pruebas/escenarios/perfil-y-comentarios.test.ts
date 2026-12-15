@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { eventos, publicaciones, usuarios } from "../../servidor/db/esquema.ts";
 import { agenteAdmin, agenteConCuenta, crearEntorno } from "../ayudantes.ts";
 
-type Entorno = ReturnType<typeof crearEntorno>;
+type Entorno = Awaited<ReturnType<typeof crearEntorno>>;
 type Agente = Awaited<ReturnType<typeof agenteConCuenta>>;
 
 async function publicar(a: Agente, cuerpo: Record<string, unknown>) {
@@ -35,7 +35,7 @@ async function psicologoVerificado(e: Entorno, alias = "DraMarta") {
 
 describe("Respuestas a comentarios (D-66)", () => {
   it("una respuesta queda debajo de su comentario y no se anida más", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("dias-grises");
     const autora = await agenteConCuenta(e);
     const historiaId = await publicar(autora, { foroId, texto: "Hoy me costó mucho salir de la cama" });
@@ -61,19 +61,19 @@ describe("Respuestas a comentarios (D-66)", () => {
   });
 
   it("RN-08 sigue aplicando: en una historia sensible no responde cualquiera", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("dias-grises");
     const autora = await agenteConCuenta(e);
     const historiaId = await publicar(autora, { foroId, texto: "Una historia que luego se marca sensible" });
     const lectora = await agenteConCuenta(e, "LagoTranquilo88");
     const comentarioId = await publicar(lectora, { foroId, padreId: historiaId, texto: "Te leo con cuidado." });
-    e.ctx.bd.update(publicaciones).set({ sensible: true }).where(eq(publicaciones.id, historiaId)).run();
+    await e.ctx.bd.update(publicaciones).set({ sensible: true }).where(eq(publicaciones.id, historiaId)).run();
     const r = await lectora.post("/api/publicaciones").send({ foroId, padreId: historiaId, respondeAId: comentarioId, texto: "Sigo aquí contigo" });
     expect(r.status).toBe(403);
   });
 
   it("al eliminar una cuenta se borran las respuestas a sus comentarios", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("dias-grises");
     const autora = await agenteConCuenta(e);
     const historiaId = await publicar(autora, { foroId, texto: "Hoy me costó mucho salir de la cama" });
@@ -81,18 +81,18 @@ describe("Respuestas a comentarios (D-66)", () => {
     const comentarioId = await publicar(lectora, { foroId, padreId: historiaId, texto: "Te leo. A mí también me pasa." });
     const respuestaId = await publicar(autora, { foroId, padreId: historiaId, respondeAId: comentarioId, texto: "Gracias por leerme." });
     await lectora.delete("/api/cuenta").send({ contrasena: "una-clave-larga", confirmo: true }).expect(204);
-    expect(e.ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, respuestaId)).get()).toBeUndefined();
-    expect(e.ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, historiaId)).get()).toBeDefined();
+    expect(await e.ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, respuestaId)).get()).toBeUndefined();
+    expect(await e.ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, historiaId)).get()).toBeDefined();
   });
 });
 
 describe("El admin participa como equipo (D-72)", () => {
   it("comenta y reacciona, también en una historia sensible, con la insignia de equipo", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("dias-grises");
     const autora = await agenteConCuenta(e);
     const historiaId = await publicar(autora, { foroId, texto: "Una historia que luego se marca sensible" });
-    e.ctx.bd.update(publicaciones).set({ sensible: true }).where(eq(publicaciones.id, historiaId)).run();
+    await e.ctx.bd.update(publicaciones).set({ sensible: true }).where(eq(publicaciones.id, historiaId)).run();
     const admin = await agenteAdmin(e);
     const foro = await admin.get("/api/foros/dias-grises");
     expect(foro.body.historias[0]).toMatchObject({ puedeResponder: true, puedeReaccionar: true });
@@ -108,7 +108,7 @@ describe("El admin participa como equipo (D-72)", () => {
 
 describe("Paginación de 10 en 10 (D-67)", () => {
   it("cada historia trae 10 comentarios y el resto llega con «Ver más comentarios»", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("dias-grises");
     const autora = await agenteConCuenta(e);
     const historiaId = await publicar(autora, { foroId, texto: "Hoy me costó mucho salir de la cama" });
@@ -130,7 +130,7 @@ describe("Paginación de 10 en 10 (D-67)", () => {
   });
 
   it("el foro trae 10 historias y el cursor no salta ni repite historias con la misma hora", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("dias-grises");
     const autoras = await Promise.all(["AutoraUno", "AutoraDos"].map((a) => agenteConCuenta(e, a)));
     for (let i = 0; i < 13; i++) await publicar(autoras[i % 2]!, { foroId, texto: `Historia número ${i + 1} del foro` });
@@ -147,7 +147,7 @@ describe("Paginación de 10 en 10 (D-67)", () => {
 
 describe("Mi actividad (D-63)", () => {
   it("lista lo que publiqué, solo para mí, sin el texto de lo ocultado", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("dias-grises");
     const yo = await agenteConCuenta(e);
     const otra = await agenteConCuenta(e, "LagoTranquilo88");
@@ -157,7 +157,7 @@ describe("Mi actividad (D-63)", () => {
     await publicar(yo, { foroId, padreId: historiaId, respondeAId: comentarioOtra, texto: "Gracias por leerme." });
     e.avanzarMinutos(1);
     const ocultaId = await publicar(yo, { foroId, texto: "Una historia que moderación ocultará" });
-    e.ctx.bd.update(publicaciones).set({ estado: "oculta" }).where(eq(publicaciones.id, ocultaId)).run();
+    await e.ctx.bd.update(publicaciones).set({ estado: "oculta" }).where(eq(publicaciones.id, ocultaId)).run();
     await otra.put(`/api/publicaciones/${historiaId}/reacciones/te_apoyo`).expect(200);
 
     const r = await yo.get("/api/yo/actividad");
@@ -174,7 +174,7 @@ describe("Mi actividad (D-63)", () => {
 
 describe("Cuentas para el admin (D-62)", () => {
   it("el admin ve datos y conteos de cada cuenta, nunca los textos", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("dias-grises");
     const usuaria = await agenteConCuenta(e);
     const historiaId = await publicar(usuaria, { foroId, texto: "Hoy me costó mucho salir de la cama" });
@@ -193,7 +193,7 @@ describe("Cuentas para el admin (D-62)", () => {
 
 describe("Perfil del psicólogo (D-64)", () => {
   it("muestra su presentación y sus charlas próximas y pasadas, también sin sesión", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi, id } = await psicologoVerificado(e);
     const guardar = await psi.put("/api/yo/perfil-psicologo").send({ presentacion: "Acompaño duelos y ansiedad sin juzgar.", aniosExperiencia: 12 });
     expect(guardar.status).toBe(200);
@@ -209,7 +209,7 @@ describe("Perfil del psicólogo (D-64)", () => {
       propuestoPor: id,
       estado: "PUBLICADO" as const,
     });
-    e.ctx.bd.insert(eventos).values([charla("Charla pasada", -48), charla("Charla próxima", 48), { ...charla("Charla rechazada", 24), estado: "RECHAZADO" }]).run();
+    await e.ctx.bd.insert(eventos).values([charla("Charla pasada", -48), charla("Charla próxima", 48), { ...charla("Charla rechazada", 24), estado: "RECHAZADO" }]).run();
 
     const r = await e.agente().get("/api/psicologos/DraMarta");
     expect(r.status).toBe(200);
@@ -220,7 +220,7 @@ describe("Perfil del psicólogo (D-64)", () => {
   });
 
   it("un psicólogo pendiente no tiene perfil público y la presentación no lleva datos de contacto", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const psi = e.agente();
     await psi.post("/api/psicologos/solicitud").send(solicitud("DrPendiente", "TP-999")).expect(201);
     expect((await e.agente().get("/api/psicologos/DrPendiente")).status).toBe(404);
@@ -228,6 +228,6 @@ describe("Perfil del psicólogo (D-64)", () => {
     expect(conTelefono.status).toBe(422);
     const usuaria = await agenteConCuenta(e);
     expect((await usuaria.put("/api/yo/perfil-psicologo").send({ presentacion: "Hola", aniosExperiencia: 1 })).status).toBe(403);
-    expect(e.ctx.bd.select().from(usuarios).where(eq(usuarios.alias, "DrPendiente")).get()).toBeDefined();
+    expect(await e.ctx.bd.select().from(usuarios).where(eq(usuarios.alias, "DrPendiente")).get()).toBeDefined();
   });
 });

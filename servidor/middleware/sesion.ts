@@ -6,8 +6,8 @@ import { NOMBRE_COOKIE, resolverSesion, type UsuarioSesion } from "../modulos/id
 /** Carga el usuario de la cookie (si hay) en res.locals.usuario. */
 export const cargarSesion =
   (ctx: Contexto): RequestHandler =>
-  (req, res, next) => {
-    res.locals.usuario = resolverSesion(ctx, req.cookies?.[NOMBRE_COOKIE]);
+  async (req, res, next) => {
+    res.locals.usuario = await resolverSesion(ctx, req.cookies?.[NOMBRE_COOKIE]);
     next();
   };
 

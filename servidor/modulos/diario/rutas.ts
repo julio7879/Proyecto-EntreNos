@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, gte, like, lte } from "drizzle-orm";
 import { Router } from "express";
 import type { Contexto } from "../../contexto.ts";
+import { enSerie } from "../../db/conexion.ts";
 import { cartasFuturo, diario, notificaciones } from "../../db/esquema.ts";
 import { ErrorApi } from "../../errores.ts";
 import {
@@ -37,16 +38,17 @@ export function fechaDeEntrega(dia: string, meses: number) {
 }
 
 /** Entrega las cartas vencidas al consultar la campana; el aviso nunca copia el texto (D-70). */
-export function entregarCartasFuturo(ctx: Contexto, usuarioId: string) {
-  const vencidas = ctx.bd
+export async function entregarCartasFuturo(ctx: Contexto, usuarioId: string) {
+  const vencidas = await ctx.bd
     .select({ id: cartasFuturo.id, creadoEn: cartasFuturo.creadoEn })
     .from(cartasFuturo)
     .where(and(eq(cartasFuturo.autorId, usuarioId), eq(cartasFuturo.entregada, false), lte(cartasFuturo.entregarEn, ctx.ahora().toISOString())))
     .all();
   for (const c of vencidas) {
-    ctx.bd.transaction((tx) => {
-      tx.update(cartasFuturo).set({ entregada: true }).where(eq(cartasFuturo.id, c.id)).run();
-      tx.insert(notificaciones)
+    await ctx.bd.transaction(async (tx) => {
+      await tx.update(cartasFuturo).set({ entregada: true }).where(eq(cartasFuturo.id, c.id)).run();
+      await tx
+        .insert(notificaciones)
         .values({
           id: randomUUID(),
           usuarioId,
@@ -69,15 +71,15 @@ export function rutasDiario(ctx: Contexto) {
     const r = await ctx.filtro.analizar(texto, { menor: yo.rangoEdad === "14_17", soloLocal: true });
     const crisis = r.clasificacion === "RIESGO_DE_CRISIS";
     // Se audita el hecho, nunca el texto (RN-15).
-    if (crisis) registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo });
+    if (crisis) await registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo });
     return crisis;
   }
 
   // ---------- Mi diario (RF-54) ----------
-  r.get("/diario", exigirSesion, (req, res) => {
+  r.get("/diario", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const mes = typeof req.query.mes === "string" && /^\d{4}-\d{2}$/.test(req.query.mes) ? req.query.mes : mesColombia(ctx.ahora());
-    const registros: RegistroDiario[] = ctx.bd
+    const registros: RegistroDiario[] = await ctx.bd
       .select({ dia: diario.dia, animo: diario.animo, nota: diario.nota })
       .from(diario)
       .where(and(eq(diario.usuarioId, yo.id), like(diario.dia, `${mes}-%`)))
@@ -86,7 +88,7 @@ export function rutasDiario(ctx: Contexto) {
     const hoy = diaColombia(ctx.ahora());
     const desde = new Date(`${hoy}T12:00:00Z`);
     desde.setUTCDate(desde.getUTCDate() - 13);
-    const recientes = ctx.bd
+    const recientes = await ctx.bd
       .select({ dia: diario.dia, animo: diario.animo })
       .from(diario)
       .where(and(eq(diario.usuarioId, yo.id), gte(diario.dia, desde.toISOString().slice(0, 10)), lte(diario.dia, hoy)))
@@ -104,14 +106,14 @@ export function rutasDiario(ctx: Contexto) {
     const crisis = texto ? await hayCrisis(yo, texto, "diario") : false;
     const dia = diaColombia(ctx.ahora());
     const ahora = ctx.ahora().toISOString();
-    ctx.bd
+    await ctx.bd
       .insert(diario)
       .values({ id: randomUUID(), usuarioId: yo.id, dia, animo, nota: texto ?? null, creadoEn: ahora, actualizadoEn: ahora })
       .onConflictDoUpdate({ target: [diario.usuarioId, diario.dia], set: texto === undefined ? { animo, actualizadoEn: ahora } : { animo, nota: texto, actualizadoEn: ahora } })
       .run();
-    const guardada = ctx.bd.select({ nota: diario.nota }).from(diario).where(and(eq(diario.usuarioId, yo.id), eq(diario.dia, dia))).get()!.nota;
+    const guardada = (await ctx.bd.select({ nota: diario.nota }).from(diario).where(and(eq(diario.usuarioId, yo.id), eq(diario.dia, dia))).get())!.nota;
     // El check-in del día riega el jardín una vez (RN-22).
-    sumarGota(ctx, yo, { origen: "checkin", referencia: `checkin:${dia}` });
+    await sumarGota(ctx, yo, { origen: "checkin", referencia: `checkin:${dia}` });
     const respuesta: RespuestaDiario = { estado: crisis || animo === "muy_mal" ? "crisis" : "guardado", registro: { dia, animo, nota: guardada } };
     res.json(respuesta);
   });
@@ -124,58 +126,62 @@ export function rutasDiario(ctx: Contexto) {
     entregada: c.entregada,
   });
 
-  r.get("/cartas-futuro", exigirSesion, (_req, res) => {
+  r.get("/cartas-futuro", exigirSesion, async (_req, res) => {
     const yo = usuarioDe(res)!;
-    entregarCartasFuturo(ctx, yo.id);
-    const filas = ctx.bd.select().from(cartasFuturo).where(eq(cartasFuturo.autorId, yo.id)).orderBy(asc(cartasFuturo.entregarEn)).all();
+    await entregarCartasFuturo(ctx, yo.id);
+    const filas = await ctx.bd.select().from(cartasFuturo).where(eq(cartasFuturo.autorId, yo.id)).orderBy(asc(cartasFuturo.entregarEn)).all();
     res.json(filas.map(resumen));
   });
 
   r.post("/cartas-futuro", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const { texto, meses } = EsquemaCartaFuturo.parse(req.body);
-    const exigirTope = () => {
-      const pendientes = ctx.bd
-        .select({ n: count() })
-        .from(cartasFuturo)
-        .where(and(eq(cartasFuturo.autorId, yo.id), eq(cartasFuturo.entregada, false)))
-        .get()!.n;
+    const exigirTope = async () => {
+      const pendientes = (
+        await ctx.bd
+          .select({ n: count() })
+          .from(cartasFuturo)
+          .where(and(eq(cartasFuturo.autorId, yo.id), eq(cartasFuturo.entregada, false)))
+          .get()
+      )!.n;
       if (pendientes >= CARTAS_FUTURO_PENDIENTES) {
         throw new ErrorApi(422, "MUCHAS_CARTAS", "Ya tienes cinco cartas esperando. Cuando llegue alguna, podrás escribir otra.");
       }
     };
-    exigirTope();
+    await exigirTope();
     const crisis = await hayCrisis(yo, texto, "carta al futuro");
-    // Otra vez justo antes de guardar, sin esperas en medio: peticiones simultáneas no pasan el tope.
-    exigirTope();
-    const fila = {
-      id: randomUUID(),
-      autorId: yo.id,
-      contenido: texto,
-      sensible: crisis,
-      entregarEn: fechaDeEntrega(diaColombia(ctx.ahora()), meses),
-      entregada: false,
-      creadoEn: ctx.ahora().toISOString(),
-    };
-    ctx.bd.insert(cartasFuturo).values(fila).run();
+    const fila = await enSerie(`cartas-futuro:${yo.id}`, async () => {
+      await exigirTope();
+      const nueva = {
+        id: randomUUID(),
+        autorId: yo.id,
+        contenido: texto,
+        sensible: crisis,
+        entregarEn: fechaDeEntrega(diaColombia(ctx.ahora()), meses),
+        entregada: false,
+        creadoEn: ctx.ahora().toISOString(),
+      };
+      await ctx.bd.insert(cartasFuturo).values(nueva).run();
+      return nueva;
+    });
     const respuesta: RespuestaCartaFuturo = { estado: crisis ? "crisis" : "guardada", carta: resumen(fila) };
     res.status(201).json(respuesta);
   });
 
   // Solo su dueño y solo cuando ya llegó; antes responde como si no existiera.
-  r.get("/cartas-futuro/:id", exigirSesion, (req, res) => {
+  r.get("/cartas-futuro/:id", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
-    entregarCartasFuturo(ctx, yo.id);
-    const c = ctx.bd.select().from(cartasFuturo).where(and(eq(cartasFuturo.id, String(req.params.id)), eq(cartasFuturo.autorId, yo.id))).get();
+    await entregarCartasFuturo(ctx, yo.id);
+    const c = await ctx.bd.select().from(cartasFuturo).where(and(eq(cartasFuturo.id, String(req.params.id)), eq(cartasFuturo.autorId, yo.id))).get();
     if (!c || !c.entregada) throw new ErrorApi(404, "NO_ENCONTRADO", "Esta carta todavía no ha llegado.");
     const carta: CartaFuturo = { ...resumen(c), contenido: c.contenido, sensible: c.sensible };
     res.json(carta);
   });
 
-  r.delete("/cartas-futuro/:id", exigirSesion, (req, res) => {
+  r.delete("/cartas-futuro/:id", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
-    const borrada = ctx.bd.delete(cartasFuturo).where(and(eq(cartasFuturo.id, String(req.params.id)), eq(cartasFuturo.autorId, yo.id))).run();
-    if (borrada.changes === 0) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");
+    const borrada = await ctx.bd.delete(cartasFuturo).where(and(eq(cartasFuturo.id, String(req.params.id)), eq(cartasFuturo.autorId, yo.id))).run();
+    if (borrada.rowsAffected === 0) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");
     res.status(204).end();
   });
 

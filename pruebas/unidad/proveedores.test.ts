@@ -33,14 +33,14 @@ describe("Selección de proveedor (D-54)", () => {
 });
 
 describe("Cuentas 14–17 con un proveedor que exige 18 años (D-55)", () => {
-  function entornoConGemini() {
+  async function entornoConGemini() {
     const espia = clasificadorSimulado(() => ({ clasificacion: "SEGURO", motivo: "", reescritura: null }));
     const gemini = Object.assign(espia, { exigeMayoresDeEdad: true });
-    return { e: crearEntorno({ clasificador: gemini }), espia };
+    return { e: await crearEntorno({ clasificador: gemini }), espia };
   }
 
   it("el texto de una cuenta 14–17 nunca llega al proveedor; el filtro local sigue protegiendo", async () => {
-    const { e, espia } = entornoConGemini();
+    const { e, espia } = await entornoConGemini();
     const joven = e.agente();
     await joven.post("/api/registro").send({ ...registroValido("RioJoven15"), rangoEdad: "14_17" }).expect(201);
     const foroId = e.idForo("estudio-trabajo");
@@ -51,7 +51,7 @@ describe("Cuentas 14–17 con un proveedor que exige 18 años (D-55)", () => {
   });
 
   it("el texto de una cuenta adulta sí llega al proveedor", async () => {
-    const { e, espia } = entornoConGemini();
+    const { e, espia } = await entornoConGemini();
     const adulta = await agenteConCuenta(e);
     await adulta.post("/api/publicaciones").send({ foroId: e.idForo("estudio-trabajo"), texto: "Hoy me fue bien en el examen" }).expect(201);
     expect(espia.llamadas).toEqual(["Hoy me fue bien en el examen"]);
