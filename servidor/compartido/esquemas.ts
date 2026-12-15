@@ -100,7 +100,7 @@ export const EsquemaReporte = z.object({ motivo: z.enum(MOTIVOS_REPORTE) });
 export type ForoResumen = { id: string; slug: string; titulo: string; descripcion: string; historias: number };
 export type CategoriaConForos = { id: string; slug: string; nombre: string; descripcion: string; foros: ForoResumen[] };
 
-export type EstadoPublicacion = "visible" | "oculta_provisional" | "oculta";
+export type EstadoPublicacion = "visible" | "oculta_provisional" | "oculta" | "eliminada";
 export type ReaccionesPublicas = Record<TipoReaccion, { total: number; mia: boolean }>;
 
 export type RespuestaPublica = {
@@ -118,7 +118,12 @@ export type RespuestaPublica = {
   /** Se publicó usando la sugerencia del filtro: se marca como redactada con ayuda de IA (D-56). */
   reescrita: boolean;
   reacciones: ReaccionesPublicas;
+  /** D-99: su autor, el autor de la historia (si es un comentario), el admin o quien modera el foro. */
+  puedeEliminar: boolean;
 };
+
+/** D-99: «borrada» desaparece; «reemplazada» deja «Comentario eliminado» porque tiene respuestas de otras personas. */
+export type ResultadoEliminar = { resultado: "borrada" | "reemplazada" };
 
 export const PREFERENCIAS = ["todo", "solo_reacciones", "solo_lectura"] as const;
 export type Preferencia = (typeof PREFERENCIAS)[number];

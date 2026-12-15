@@ -8,9 +8,9 @@ import { fechaRelativa } from "../componentes/Historia.tsx";
 import { Icono } from "../componentes/Iconos.tsx";
 import { useSesion } from "../sesion.tsx";
 
-const ESTADOS = { visible: "Visible", oculta_provisional: "Oculta provisionalmente", oculta: "Oculta" } as const;
+const ESTADOS = { visible: "Visible", oculta_provisional: "Oculta provisionalmente", oculta: "Oculta", eliminada: "Eliminada" } as const;
 // Clase de la insignia de estado: texto + color + forma (DS §9, Status Badge).
-const CLASE_ESTADO = { visible: "estado estado--verificado", oculta_provisional: "estado estado--pendiente", oculta: "estado estado--oculto" } as const;
+const CLASE_ESTADO = { visible: "estado estado--verificado", oculta_provisional: "estado estado--pendiente", oculta: "estado estado--oculto", eliminada: "estado estado--oculto" } as const;
 
 function Elemento({ e, alResolver }: { e: ElementoCola; alResolver: (id: string) => void }) {
   const [visto, setVisto] = useState(false);

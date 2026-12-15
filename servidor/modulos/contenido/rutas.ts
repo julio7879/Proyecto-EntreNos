@@ -23,12 +23,13 @@ import {
   type RespuestaPublica,
   type RespuestaPublicar,
   type TipoReaccion,
+  type ResultadoEliminar,
 } from "../../compartido/esquemas.ts";
 import type { IdIlustracion } from "../../compartido/ilustraciones.ts";
 import { DIA, HORA, mensajePublicar, mensajeReportes } from "../../middleware/limites.ts";
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
-import { esPsicologoVerificado, puedeParticipar, respondeSensibles } from "../comunidad/permisos.ts";
+import { esPsicologoVerificado, forosModeradosDe, puedeModerar, puedeParticipar, respondeSensibles } from "../comunidad/permisos.ts";
 import { cuentasSeguidasPor, esSeguible } from "../psicologos/seguimientoCuentas.ts";
 import { lineasAyuda } from "../crisis/lineas.ts";
 import { analizarConCupo } from "../filtro/cupo.ts";
@@ -49,12 +50,13 @@ type Fila = {
   contenido: string;
   creadoEn: string;
   sensible: boolean;
-  estado: "visible" | "oculta_provisional" | "oculta";
+  estado: "visible" | "oculta_provisional" | "oculta" | "eliminada";
   esEjemplo: boolean;
   ilustracion: string | null;
   preferencia: "todo" | "solo_reacciones" | "solo_lectura";
   reescrita: boolean;
   autorId: string;
+  foroId: string;
   alias: string;
   rol: "usuario" | "psicologo" | "admin";
   estadoPsicologo: "PENDIENTE" | "VERIFICADO" | "RECHAZADO" | null;
@@ -87,11 +89,30 @@ export function rutasContenido(ctx: Contexto) {
     preferencia: publicaciones.preferencia,
     reescrita: publicaciones.reescrita,
     autorId: publicaciones.autorId,
+    foroId: publicaciones.foroId,
     alias: usuarios.alias,
     rol: usuarios.rol,
     estadoPsicologo: perfilesPsicologo.estado,
     rangoEdad: usuarios.rangoEdad,
   };
+
+  /**
+   * D-99: quién puede eliminar. Siempre su autor; el admin y quien modera el foro; y, si es un comentario
+   * o una respuesta, quien escribió la historia. Un comentario ya eliminado no se vuelve a eliminar.
+   */
+  type Gestion = { moderados: Set<string> | "todos"; autoresHistoria: Map<string, string> };
+  async function gestionDe(yo: UsuarioSesion, historiaIds: string[]): Promise<Gestion> {
+    const moderados = yo.rol === "admin" ? ("todos" as const) : new Set(await forosModeradosDe(ctx, yo.id));
+    const autoresHistoria = new Map(
+      historiaIds.length === 0
+        ? []
+        : (await ctx.bd.select({ id: publicaciones.id, autorId: publicaciones.autorId }).from(publicaciones).where(inArray(publicaciones.id, historiaIds)).all()).map((h) => [h.id, h.autorId]),
+    );
+    return { moderados, autoresHistoria };
+  }
+  const puedeEliminar = (f: Pick<Fila, "autorId" | "foroId" | "padreId" | "estado">, yo: UsuarioSesion, g: Gestion) =>
+    f.estado !== "eliminada" &&
+    (f.autorId === yo.id || g.moderados === "todos" || g.moderados.has(f.foroId) || (f.padreId !== null && g.autoresHistoria.get(f.padreId) === yo.id));
   const consultaFilas = () =>
     ctx.bd
       .select(seleccionFila)
@@ -120,20 +141,23 @@ export function rutasContenido(ctx: Contexto) {
     return mapa;
   }
 
-  function aRespuesta(f: Fila, yo: UsuarioSesion, rx: Map<string, ReaccionesPublicas>): RespuestaPublica {
+  function aRespuesta(f: Fila, yo: UsuarioSesion, rx: Map<string, ReaccionesPublicas>, g: Gestion): RespuestaPublica {
+    // D-99: de un comentario eliminado no queda ni el texto ni quién lo escribió.
+    const eliminada = f.estado === "eliminada";
     return {
       id: f.id,
-      alias: f.alias,
+      alias: eliminada ? "" : f.alias,
       // El contenido oculto no sale del servidor, tampoco para su autor (RF-25, RF-26).
       contenido: f.estado === "visible" ? f.contenido : "",
       creadoEn: f.creadoEn,
       sensible: f.sensible,
       estado: f.estado,
-      esMia: f.autorId === yo.id,
-      esPsicologo: f.rol === "psicologo" && f.estadoPsicologo === "VERIFICADO",
-      esEquipo: f.rol === "admin",
+      esMia: !eliminada && f.autorId === yo.id,
+      esPsicologo: !eliminada && f.rol === "psicologo" && f.estadoPsicologo === "VERIFICADO",
+      esEquipo: !eliminada && f.rol === "admin",
       reescrita: f.reescrita,
       reacciones: rx.get(f.id) ?? reaccionesVacias(),
+      puedeEliminar: puedeEliminar(f, yo, g),
     };
   }
 
@@ -159,13 +183,14 @@ export function rutasContenido(ctx: Contexto) {
     const idsPagina = new Set(incluidas.map((f) => f.id));
     const respuestas = filas.filter((f) => !esComentario(f) && idsPagina.has(f.respondeAId!));
     const rx = await reaccionesDe([...incluidas, ...respuestas].map((f) => f.id), yo.id);
+    const g = await gestionDe(yo, historiaIds);
     for (const [hid, { pagina, total }] of paginas) {
       resultado.set(hid, {
         total,
         hayMas: desde + pagina.length < total,
         comentarios: pagina.map((c) => ({
-          ...aRespuesta(c, yo, rx),
-          respuestas: respuestas.filter((x) => x.respondeAId === c.id).map((x) => aRespuesta(x, yo, rx)),
+          ...aRespuesta(c, yo, rx, g),
+          respuestas: respuestas.filter((x) => x.respondeAId === c.id).map((x) => aRespuesta(x, yo, rx, g)),
         })),
       });
     }
@@ -235,11 +260,12 @@ export function rutasContenido(ctx: Contexto) {
     const esPsiVerificado = await respondeSensibles(ctx, yo);
     // D-96: solo un psicólogo verificado ve si puede poner al autor en seguimiento.
     const sigoA = yo.rol === "psicologo" && esPsiVerificado ? await cuentasSeguidasPor(ctx, yo.id) : null;
+    const gestion = await gestionDe(yo, []);
 
     const respuesta: ForoDetalle = {
       foro: { id: foro.id, slug: foro.slug, titulo: foro.titulo, descripcion: foro.descripcion, categoria: { slug: foro.catSlug, nombre: foro.catNombre } },
       historias: pagina.map((h) => ({
-        ...aRespuesta(h, yo, rx),
+        ...aRespuesta(h, yo, rx, gestion),
         esEjemplo: h.esEjemplo,
         ilustracion: h.estado === "visible" ? (h.ilustracion as IdIlustracion | null) : null,
         preferencia: h.preferencia,
@@ -343,6 +369,7 @@ export function rutasContenido(ctx: Contexto) {
         esEquipo: yo.rol === "admin",
         reescrita: opciones.reescrita ?? false,
         reacciones: reaccionesVacias(),
+        puedeEliminar: true,
       };
       const historia: HistoriaPublica | RespuestaPublica = padreId
         ? base
@@ -517,6 +544,53 @@ export function rutasContenido(ctx: Contexto) {
   });
 
   // ---------- Preferencia de interacción (RF-11): solo el autor la cambia ----------
+  // ---------- Eliminar una historia, un comentario o una respuesta (D-99) ----------
+  r.delete("/publicaciones/:id", exigirSesion, async (req, res) => {
+    const yo = usuarioDe(res)!;
+    const pub = await ctx.bd
+      .select({ id: publicaciones.id, autorId: publicaciones.autorId, foroId: publicaciones.foroId, padreId: publicaciones.padreId, respondeAId: publicaciones.respondeAId, estado: publicaciones.estado })
+      .from(publicaciones)
+      .where(eq(publicaciones.id, String(req.params.id)))
+      .get();
+    if (!pub || pub.estado === "eliminada") throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esta publicación; quizá ya se eliminó.");
+    const g = await gestionDe(yo, pub.padreId ? [pub.padreId] : []);
+    // puedeModerar cubre al admin y a quien modera el foro sin ser el autor (RN-13).
+    const permitido = puedeEliminar(pub, yo, g) && (pub.autorId === yo.id || (pub.padreId !== null && g.autoresHistoria.get(pub.padreId) === yo.id) || (await puedeModerar(ctx, yo, pub.foroId, pub.autorId)));
+    if (!permitido) throw new ErrorApi(403, "SIN_PERMISO", "Solo quien lo escribió, quien escribió la historia o el equipo de moderación pueden eliminarlo.");
+
+    let resultado: ResultadoEliminar["resultado"] = "borrada";
+    await ctx.bd.transaction(async (tx) => {
+      if (pub.padreId === null) {
+        // Una historia se va con todo lo que cuelga de ella. Gestos y reportes se borran en cascada.
+        await tx.delete(publicaciones).where(eq(publicaciones.padreId, pub.id)).run();
+        await tx.delete(publicaciones).where(eq(publicaciones.id, pub.id)).run();
+        return;
+      }
+      const respuestasDeOtros = pub.respondeAId === null ? await tx.select({ n: count() }).from(publicaciones).where(eq(publicaciones.respondeAId, pub.id)).get() : null;
+      if (respuestasDeOtros && respuestasDeOtros.n > 0) {
+        // Las respuestas de otras personas se quedan; del comentario no queda el texto (RN-01).
+        await tx.update(publicaciones).set({ estado: "eliminada", contenido: "", motivoEstado: null, sensible: false, reescrita: false }).where(eq(publicaciones.id, pub.id)).run();
+        await tx.delete(reacciones).where(eq(reacciones.publicacionId, pub.id)).run();
+        await tx.delete(reportes).where(eq(reportes.publicacionId, pub.id)).run();
+        resultado = "reemplazada";
+        return;
+      }
+      await tx.delete(publicaciones).where(eq(publicaciones.id, pub.id)).run();
+      // Si era la última respuesta de un comentario ya eliminado, ese aviso tampoco hace falta.
+      if (pub.respondeAId) {
+        const padre = await tx.select({ estado: publicaciones.estado }).from(publicaciones).where(eq(publicaciones.id, pub.respondeAId)).get();
+        const quedan = (await tx.select({ n: count() }).from(publicaciones).where(eq(publicaciones.respondeAId, pub.respondeAId)).get())!.n;
+        if (padre?.estado === "eliminada" && quedan === 0) await tx.delete(publicaciones).where(eq(publicaciones.id, pub.respondeAId)).run();
+      }
+    });
+    // Si lo elimina otra persona queda en la auditoría (sin el texto); lo que alguien borra de lo suyo, no.
+    if (pub.autorId !== yo.id) {
+      await registrarEvento(ctx, { tipo: "contenido eliminado", actor: yo.alias, objetoTipo: pub.padreId ? "comentario" : "historia", objetoId: pub.id });
+    }
+    const r: ResultadoEliminar = { resultado };
+    res.json(r);
+  });
+
   r.patch("/publicaciones/:id/preferencia", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const { preferencia } = EsquemaPreferencia.parse(req.body);

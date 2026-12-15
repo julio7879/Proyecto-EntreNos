@@ -107,7 +107,8 @@ export const publicaciones = sqliteTable(
     sensible: integer("sensible", { mode: "boolean" }).notNull().default(false),
     reescrita: integer("reescrita", { mode: "boolean" }).notNull().default(false),
     fuenteClasificacion: text("fuente_clasificacion", { enum: ["principal", "respaldo"] }).notNull(),
-    estado: text("estado", { enum: ["visible", "oculta_provisional", "oculta"] }).notNull().default("visible"),
+    // D-99: «eliminada» solo la tiene un comentario borrado que conserva respuestas de otras personas; su texto se vacía.
+    estado: text("estado", { enum: ["visible", "oculta_provisional", "oculta", "eliminada"] }).notNull().default("visible"),
     motivoEstado: text("motivo_estado"),
     esEjemplo: integer("es_ejemplo", { mode: "boolean" }).notNull().default(false),
     creadoEn: text("creado_en").notNull().default(ahora),

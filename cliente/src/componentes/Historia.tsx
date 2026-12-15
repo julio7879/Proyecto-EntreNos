@@ -18,6 +18,7 @@ import {
   type PaginaComentarios,
   type ReaccionesPublicas,
   type RespuestaPublica,
+  type ResultadoEliminar,
 } from "../../../servidor/compartido/esquemas.ts";
 import { IlustracionHistoria } from "./Ilustraciones.tsx";
 import { api, FalloApi } from "../api.ts";
@@ -182,7 +183,57 @@ function Autor({ p, compacto = false }: { p: RespuestaPublica; compacto?: boolea
   );
 }
 
+const reaccionesSinGestos = (rx: ReaccionesPublicas): ReaccionesPublicas =>
+  Object.fromEntries(Object.keys(rx).map((k) => [k, { total: 0, mia: false }])) as ReaccionesPublicas;
+
+/** D-99: eliminar con confirmación. No se puede deshacer. */
+function Eliminar({ id, que, alEliminar }: { id: string; que: "historia" | "comentario" | "respuesta"; alEliminar: (r: ResultadoEliminar["resultado"]) => void }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState("");
+  if (!confirmando)
+    return (
+      <button type="button" className="boton boton--texto boton--discreto" onClick={() => setConfirmando(true)}>
+        Eliminar
+      </button>
+    );
+  return (
+    <div className="reportar" role="group" aria-label={`Eliminar ${que}`}>
+      <span>
+        {que === "historia" ? "¿Eliminar la historia y sus comentarios? No se puede deshacer." : `¿Eliminar este ${que}? No se puede deshacer.`}
+      </span>
+      <button
+        type="button"
+        className="boton boton--eliminar boton--compacto"
+        disabled={enviando}
+        onClick={async () => {
+          setEnviando(true);
+          setError("");
+          try {
+            const r = await api<ResultadoEliminar>(`/publicaciones/${id}`, { metodo: "DELETE" });
+            alEliminar(r.resultado);
+          } catch (e) {
+            setError(e instanceof FalloApi ? e.message : "No pudimos eliminarlo ahora.");
+            setEnviando(false);
+          }
+        }}
+      >
+        {enviando ? "Eliminando…" : "Sí, eliminar"}
+      </button>
+      <button type="button" className="boton boton--texto" onClick={() => setConfirmando(false)}>
+        Cancelar
+      </button>
+      {error && (
+        <span className="mensaje-campo" role="alert">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function ContenidoOculto({ estado }: { estado: RespuestaPublica["estado"] }) {
+  if (estado === "eliminada") return <p className="historia__oculta">Comentario eliminado.</p>;
   return (
     <p className="historia__oculta">
       <span className={estado === "oculta" ? "estado estado--oculto" : "estado estado--pendiente"}>{estado === "oculta" ? "Ocultado" : "En revisión"}</span>
@@ -197,15 +248,19 @@ function Respuesta({
   alCambiarReacciones,
   accion,
   enRespuestaA,
+  alEliminar,
 }: {
   r: RespuestaPublica;
   activas: boolean;
   alCambiarReacciones: (id: string, rx: ReaccionesPublicas) => void;
+  alEliminar: (resultado: ResultadoEliminar["resultado"]) => void;
   /** Botón extra junto a los gestos (p. ej. «Responder» en un comentario). */
   accion?: React.ReactNode;
   enRespuestaA?: string;
 }) {
   const [abierta, setAbierta] = useState(!r.sensible || r.esMia);
+  // D-99: de un comentario eliminado solo queda el aviso, sin autor.
+  if (r.estado === "eliminada") return <ContenidoOculto estado={r.estado} />;
   return (
     <>
       <div className="historia__meta">
@@ -240,7 +295,14 @@ function Respuesta({
           <div className="acciones">
             {accion}
             {!r.esMia && <Reportar publicacionId={r.id} />}
+            {r.puedeEliminar && <Eliminar id={r.id} que={enRespuestaA ? "respuesta" : "comentario"} alEliminar={alEliminar} />}
           </div>
+        </div>
+      )}
+      {/* Lo oculto por moderación también lo puede eliminar su autor o quien gestiona. */}
+      {r.estado !== "visible" && r.puedeEliminar && (
+        <div className="acciones">
+          <Eliminar id={r.id} que={enRespuestaA ? "respuesta" : "comentario"} alEliminar={alEliminar} />
         </div>
       )}
     </>
@@ -254,12 +316,15 @@ function Comentario({
   foroId,
   alResponder,
   alCambiarReacciones,
+  alEliminar,
 }: {
   c: ComentarioPublico;
   historia: HistoriaPublica;
   foroId: string;
   alResponder: (r: RespuestaPublica) => void;
   alCambiarReacciones: (id: string, rx: ReaccionesPublicas) => void;
+  /** id de lo eliminado y si se borró o quedó «Comentario eliminado». */
+  alEliminar: (id: string, resultado: ResultadoEliminar["resultado"]) => void;
 }) {
   const [respondiendo, setRespondiendo] = useState(false);
   const puede = historia.puedeResponder && c.estado === "visible" && !respondiendo;
@@ -269,6 +334,7 @@ function Comentario({
         r={c}
         activas={historia.puedeReaccionar}
         alCambiarReacciones={alCambiarReacciones}
+        alEliminar={(resultado) => alEliminar(c.id, resultado)}
         accion={
           puede && (
             <button type="button" className="boton-social" onClick={() => setRespondiendo(true)} aria-label={`Responder a ${c.alias}`}>
@@ -281,10 +347,16 @@ function Comentario({
       {(c.respuestas.length > 0 || respondiendo) && (
         <div className="respuestas respuestas--anidadas">
           {c.respuestas.length > 0 && (
-            <ul className="respuestas__lista" aria-label={`Respuestas a ${c.alias}`}>
+            <ul className="respuestas__lista" aria-label={c.estado === "eliminada" ? "Respuestas a un comentario eliminado" : `Respuestas a ${c.alias}`}>
               {c.respuestas.map((r) => (
                 <li key={r.id} className="respuesta-item respuesta-item--anidada">
-                  <Respuesta r={r} activas={historia.puedeReaccionar} alCambiarReacciones={alCambiarReacciones} enRespuestaA={c.alias} />
+                  <Respuesta
+                    r={r}
+                    activas={historia.puedeReaccionar}
+                    alCambiarReacciones={alCambiarReacciones}
+                    enRespuestaA={c.estado === "eliminada" ? "un comentario eliminado" : c.alias}
+                    alEliminar={(resultado) => alEliminar(r.id, resultado)}
+                  />
                 </li>
               ))}
             </ul>
@@ -321,6 +393,9 @@ export function Historia({ historia: inicial, foroId }: Props) {
   // Cuántos comentarios ya trajimos del servidor (los propios recién publicados no cuentan).
   const [cargados, setCargados] = useState(inicial.respuestas.length);
   const [cargando, setCargando] = useState(false);
+  // D-99: comentarios publicados aquí mismo (no cuentan en la paginación) y si la historia se eliminó.
+  const [locales, setLocales] = useState<Set<string>>(new Set());
+  const [eliminada, setEliminada] = useState(false);
   const historia: HistoriaPublica = {
     ...inicial,
     preferencia,
@@ -341,6 +416,40 @@ export function Historia({ historia: inicial, foroId }: Props) {
     );
   }
 
+  /** D-99: refleja en pantalla lo que se eliminó, sin volver a pedir el foro. */
+  function eliminarComentario(id: string, resultado: ResultadoEliminar["resultado"]) {
+    const vaciar = (x: RespuestaPublica): RespuestaPublica => ({
+      ...x,
+      alias: "",
+      estado: "eliminada",
+      contenido: "",
+      esMia: false,
+      esPsicologo: false,
+      esEquipo: false,
+      puedeEliminar: false,
+      reacciones: reaccionesSinGestos(x.reacciones),
+    });
+    const quitados: string[] = [];
+    const siguiente: ComentarioPublico[] = [];
+    for (const c of comentarios) {
+      if (c.id === id) {
+        if (resultado === "reemplazada") siguiente.push({ ...c, ...vaciar(c) });
+        else quitados.push(c.id);
+        continue;
+      }
+      const respuestas = c.respuestas.filter((r) => r.id !== id);
+      // Un «Comentario eliminado» sin respuestas ya no hace falta.
+      if (c.estado === "eliminada" && respuestas.length === 0) quitados.push(c.id);
+      else siguiente.push({ ...c, respuestas });
+    }
+    setComentarios(siguiente);
+    const delServidor = quitados.filter((q) => !locales.has(q)).length;
+    if (delServidor > 0) {
+      setTotal((t) => Math.max(0, t - delServidor));
+      setCargados((n) => Math.max(0, n - delServidor));
+    }
+  }
+
   async function verMas() {
     setCargando(true);
     const pagina = await api<PaginaComentarios>(`/publicaciones/${historia.id}/comentarios?desde=${cargados}`).catch(() => null);
@@ -352,6 +461,14 @@ export function Historia({ historia: inicial, foroId }: Props) {
     });
     setCargados((n) => n + pagina.comentarios.length);
     if (!pagina.hayMas) setTotal(cargados + pagina.comentarios.length);
+  }
+
+  if (eliminada) {
+    return (
+      <article className="historia historia--foro" role="status">
+        <p className="historia__oculta">Historia eliminada.</p>
+      </article>
+    );
   }
 
   return (
@@ -400,7 +517,13 @@ export function Historia({ historia: inicial, foroId }: Props) {
             )}
             {historia.seguimientoAutor && <SeguirCuenta alias={historia.alias} activo={historia.seguimientoAutor === "activo"} />}
             {!historia.esMia && <Reportar publicacionId={historia.id} />}
+            {historia.puedeEliminar && <Eliminar id={historia.id} que="historia" alEliminar={() => setEliminada(true)} />}
           </div>
+        </div>
+      )}
+      {!visible && historia.puedeEliminar && (
+        <div className="acciones">
+          <Eliminar id={historia.id} que="historia" alEliminar={() => setEliminada(true)} />
         </div>
       )}
 
@@ -426,6 +549,7 @@ export function Historia({ historia: inicial, foroId }: Props) {
                   historia={historia}
                   foroId={foroId}
                   alCambiarReacciones={cambiarReacciones}
+                  alEliminar={eliminarComentario}
                   alResponder={(r) => setComentarios((cs) => cs.map((x) => (x.id === c.id ? { ...x, respuestas: [...x.respuestas, r] } : x)))}
                 />
               ))}
@@ -446,6 +570,7 @@ export function Historia({ historia: inicial, foroId }: Props) {
               filas={3}
               alPublicar={(r) => {
                 setComentarios((cs) => [...cs, { ...(r as RespuestaPublica), respuestas: [] }]);
+                setLocales((l) => new Set(l).add((r as RespuestaPublica).id));
                 setComentando(false);
               }}
               alCancelar={() => setComentando(false)}

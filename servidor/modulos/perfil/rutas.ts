@@ -1,6 +1,6 @@
 // «Mi actividad» (D-63): historial propio de historias, comentarios y respuestas.
 // Lista de cuentas para el admin (D-62): datos de la cuenta y conteos, nunca los textos por persona (RN-01).
-import { and, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { Router } from "express";
 import type { Contexto } from "../../contexto.ts";
 import { foros, perfilesPsicologo, publicaciones, reacciones, usuarios } from "../../db/esquema.ts";
@@ -28,7 +28,8 @@ export function rutasPerfil(ctx: Contexto) {
       })
       .from(publicaciones)
       .innerJoin(foros, eq(foros.id, publicaciones.foroId))
-      .where(eq(publicaciones.autorId, yo.id))
+      // D-99: lo que eliminó ya no es actividad suya.
+      .where(and(eq(publicaciones.autorId, yo.id), ne(publicaciones.estado, "eliminada")))
       .orderBy(desc(publicaciones.creadoEn))
       .limit(LIMITE_ACTIVIDAD)
       .all();

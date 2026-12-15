@@ -17,6 +17,7 @@ export type TipoEvento =
   | "moderador revocado"
   | "cambio de parámetros"
   | "cuenta eliminada"
+  | "contenido eliminado"
   | "evento publicado"
   | "propuesta aprobada"
   | "propuesta rechazada"
