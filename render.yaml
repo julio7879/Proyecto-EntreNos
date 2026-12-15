@@ -1,5 +1,5 @@
-# Publicación en Render (D-23, Etapa 5 §6.2). Servicio web gratis: se duerme sin uso y el disco
-# se borra en cada reinicio; al arrancar se vuelven a sembrar foros y contenido de ejemplo.
+# Publicación en Render (D-23, D-95). Con TURSO_DATABASE_URL y TURSO_AUTH_TOKEN usa SQLite persistente en Turso;
+# sin ellas usa SQLite local efímero (el disco se borra en cada reinicio y se vuelve a sembrar el contenido de ejemplo).
 services:
   - type: web
     name: entrenos
@@ -17,6 +17,10 @@ services:
       - key: ADMIN_ALIAS
         sync: false
       - key: ADMIN_CONTRASENA
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
         sync: false
       - key: DEEPSEEK_API_KEY
         sync: false

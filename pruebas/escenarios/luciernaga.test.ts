@@ -17,7 +17,7 @@ const estado = (c: Partial<EstadoLuciernaga> = {}): EstadoLuciernaga => ({
 
 describe("Luciérnaga (RF-61)", () => {
   it("guarda y recupera su progreso, aparte del de Memoria", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/juegos/luciernaga/progreso").send({ estado: estado() }).expect(200);
     expect((await brisa.get("/api/juegos/luciernaga/progreso")).body.estado).toEqual(estado());
@@ -25,7 +25,7 @@ describe("Luciérnaga (RF-61)", () => {
   });
 
   it("rechaza mejoras por encima de su tope, colores inventados y campos de más", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     for (const malo of [
       estado({ mejoras: { brillo: 3, iman: 0, calma: 0, escudo: 0 } }),
@@ -39,7 +39,7 @@ describe("Luciérnaga (RF-61)", () => {
   });
 
   it("acepta el máximo posible y rechaza uno más", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     expect(LUCIERNAGA_MAX_PUNTAJE).toBe(106_200);
     await brisa.post("/api/juegos/luciernaga/partidas").send({ puntaje: LUCIERNAGA_MAX_PUNTAJE }).expect(201);

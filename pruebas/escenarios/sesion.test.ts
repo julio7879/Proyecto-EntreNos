@@ -1,7 +1,7 @@
 // RF-05: sesión por cookie, 30 min de inactividad o 30 días con «recordar».
 import { crearEntorno, registroValido } from "../ayudantes.ts";
 
-async function registrarYSalir(entorno: ReturnType<typeof crearEntorno>) {
+async function registrarYSalir(entorno: Awaited<ReturnType<typeof crearEntorno>>) {
   const a = entorno.agente();
   await a.post("/api/registro").send(registroValido());
   await a.delete("/api/sesion");
@@ -9,7 +9,7 @@ async function registrarYSalir(entorno: ReturnType<typeof crearEntorno>) {
 
 describe("Sesión (RF-05)", () => {
   it("la cookie es HttpOnly y SameSite=Lax", async () => {
-    const { agente } = crearEntorno();
+    const { agente } = await crearEntorno();
     const res = await agente().post("/api/registro").send(registroValido());
     const cookie = String(res.headers["set-cookie"]);
     expect(cookie).toContain("entrenos_sesion=");
@@ -18,7 +18,7 @@ describe("Sesión (RF-05)", () => {
   });
 
   it("entra con alias y contraseña, y sale", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     await registrarYSalir(e);
     const a = e.agente();
     const res = await a.post("/api/sesion").send({ alias: "brisaserena42", contrasena: "una-clave-larga" });
@@ -30,7 +30,7 @@ describe("Sesión (RF-05)", () => {
   });
 
   it("responde igual ante alias inexistente y contraseña incorrecta (RT-11)", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     await registrarYSalir(e);
     const r1 = await e.agente().post("/api/sesion").send({ alias: "NoExiste99", contrasena: "una-clave-larga" });
     const r2 = await e.agente().post("/api/sesion").send({ alias: "BrisaSerena42", contrasena: "otra-clave-mala" });
@@ -40,7 +40,7 @@ describe("Sesión (RF-05)", () => {
   });
 
   it("sin «recordar», la sesión vence tras 30 minutos de inactividad", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const a = e.agente();
     await a.post("/api/registro").send(registroValido());
     e.avanzarMinutos(29);
@@ -52,7 +52,7 @@ describe("Sesión (RF-05)", () => {
   });
 
   it("con «recordar», la sesión sigue tras 1 día sin actividad y vence a los 30 días", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     await registrarYSalir(e);
     const a = e.agente();
     const res = await a.post("/api/sesion").send({ alias: "BrisaSerena42", contrasena: "una-clave-larga", recordar: true });

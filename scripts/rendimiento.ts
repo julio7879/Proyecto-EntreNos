@@ -11,7 +11,7 @@ import { Filtro } from "../servidor/modulos/filtro/filtro.ts";
 const USUARIOS = 20;
 const PETICIONES_POR_USUARIO = 25;
 
-const bd = abrirBd(":memory:");
+const bd = await abrirBd(":memory:");
 process.env.SIN_EJEMPLOS = "1";
 await sembrar(bd);
 await sembrarEjemplos(bd);

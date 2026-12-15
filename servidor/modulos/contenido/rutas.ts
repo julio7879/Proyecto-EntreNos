@@ -97,18 +97,18 @@ export function rutasContenido(ctx: Contexto) {
       .leftJoin(perfilesPsicologo, eq(perfilesPsicologo.usuarioId, publicaciones.autorId));
 
   /** Reacciones agregadas y las mías, para un conjunto de publicaciones. */
-  function reaccionesDe(ids: string[], yoId: string): Map<string, ReaccionesPublicas> {
+  async function reaccionesDe(ids: string[], yoId: string): Promise<Map<string, ReaccionesPublicas>> {
     const mapa = new Map<string, ReaccionesPublicas>();
     if (ids.length === 0) return mapa;
     for (const id of ids) mapa.set(id, reaccionesVacias());
-    const totales = ctx.bd
+    const totales = await ctx.bd
       .select({ id: reacciones.publicacionId, tipo: reacciones.tipo, n: count() })
       .from(reacciones)
       .where(inArray(reacciones.publicacionId, ids))
       .groupBy(reacciones.publicacionId, reacciones.tipo)
       .all();
     for (const t of totales) mapa.get(t.id)![t.tipo].total = t.n;
-    const mias = ctx.bd
+    const mias = await ctx.bd
       .select({ id: reacciones.publicacionId, tipo: reacciones.tipo })
       .from(reacciones)
       .where(and(inArray(reacciones.publicacionId, ids), eq(reacciones.usuarioId, yoId)))
@@ -138,13 +138,13 @@ export function rutasContenido(ctx: Contexto) {
    * D-66 y D-67: comentarios de varias historias, cada uno con sus respuestas, desde la posición `desde`.
    * Una respuesta cuyo comentario ya no existe se muestra como comentario.
    */
-  function comentariosDe(historiaIds: string[], yo: UsuarioSesion, desde = 0) {
+  async function comentariosDe(historiaIds: string[], yo: UsuarioSesion, desde = 0) {
     const resultado = new Map<string, { comentarios: ComentarioPublico[]; total: number; hayMas: boolean }>();
     if (historiaIds.length === 0) return resultado;
-    const filas = consultaFilas()
+    const filas = (await consultaFilas()
       .where(inArray(publicaciones.padreId, historiaIds))
       .orderBy(asc(publicaciones.creadoEn), asc(publicaciones.id))
-      .all() as Fila[];
+      .all()) as Fila[];
     const ids = new Set(filas.map((f) => f.id));
     const esComentario = (f: Fila) => !f.respondeAId || !ids.has(f.respondeAId);
     const paginas = new Map<string, { pagina: Fila[]; total: number }>();
@@ -155,7 +155,7 @@ export function rutasContenido(ctx: Contexto) {
     const incluidas = [...paginas.values()].flatMap((p) => p.pagina);
     const idsPagina = new Set(incluidas.map((f) => f.id));
     const respuestas = filas.filter((f) => !esComentario(f) && idsPagina.has(f.respondeAId!));
-    const rx = reaccionesDe([...incluidas, ...respuestas].map((f) => f.id), yo.id);
+    const rx = await reaccionesDe([...incluidas, ...respuestas].map((f) => f.id), yo.id);
     for (const [hid, { pagina, total }] of paginas) {
       resultado.set(hid, {
         total,
@@ -177,18 +177,19 @@ export function rutasContenido(ctx: Contexto) {
     return historia.sensible ? esPsiVerificado : true;
   }
 
-  r.get("/categorias", exigirSesion, (_req, res) => {
-    const cats = ctx.bd.select().from(categorias).orderBy(asc(categorias.orden)).all();
+  r.get("/categorias", exigirSesion, async (_req, res) => {
+    const cats = await ctx.bd.select().from(categorias).orderBy(asc(categorias.orden)).all();
     const conteos = new Map(
-      ctx.bd
-        .select({ foroId: publicaciones.foroId, n: count() })
-        .from(publicaciones)
-        .where(and(isNull(publicaciones.padreId), eq(publicaciones.estado, "visible")))
-        .groupBy(publicaciones.foroId)
-        .all()
-        .map((f) => [f.foroId, f.n]),
+      (
+        await ctx.bd
+          .select({ foroId: publicaciones.foroId, n: count() })
+          .from(publicaciones)
+          .where(and(isNull(publicaciones.padreId), eq(publicaciones.estado, "visible")))
+          .groupBy(publicaciones.foroId)
+          .all()
+      ).map((f) => [f.foroId, f.n]),
     );
-    const todos = ctx.bd.select().from(foros).orderBy(asc(foros.creadoEn), asc(foros.slug)).all();
+    const todos = await ctx.bd.select().from(foros).orderBy(asc(foros.creadoEn), asc(foros.slug)).all();
     const respuesta: CategoriaConForos[] = cats.map((c) => ({
       id: c.id,
       slug: c.slug,
@@ -201,9 +202,9 @@ export function rutasContenido(ctx: Contexto) {
     res.json(respuesta);
   });
 
-  r.get("/foros/:slug", exigirSesion, (req, res) => {
+  r.get("/foros/:slug", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
-    const foro = ctx.bd
+    const foro = await ctx.bd
       .select({ id: foros.id, slug: foros.slug, titulo: foros.titulo, descripcion: foros.descripcion, catSlug: categorias.slug, catNombre: categorias.nombre })
       .from(foros)
       .innerJoin(categorias, eq(categorias.id, foros.categoriaId))
@@ -219,16 +220,16 @@ export function rutasContenido(ctx: Contexto) {
         ? or(lt(publicaciones.creadoEn, antesDe), and(eq(publicaciones.creadoEn, antesDe), lt(publicaciones.id, antesId)))
         : lt(publicaciones.creadoEn, antesDe)
       : undefined;
-    const raices = consultaFilas()
+    const raices = (await consultaFilas()
       .where(and(eq(publicaciones.foroId, foro.id), isNull(publicaciones.padreId), cursor))
       .orderBy(desc(publicaciones.creadoEn), desc(publicaciones.id))
       .limit(POR_PAGINA + 1)
-      .all() as Fila[];
+      .all()) as Fila[];
     const pagina = raices.slice(0, POR_PAGINA);
-    const comentarios = comentariosDe(pagina.map((p) => p.id), yo);
-    const rx = reaccionesDe(pagina.map((f) => f.id), yo.id);
-    const participa = puedeParticipar(ctx, yo);
-    const esPsiVerificado = respondeSensibles(ctx, yo);
+    const comentarios = await comentariosDe(pagina.map((p) => p.id), yo);
+    const rx = await reaccionesDe(pagina.map((f) => f.id), yo.id);
+    const participa = await puedeParticipar(ctx, yo);
+    const esPsiVerificado = await respondeSensibles(ctx, yo);
 
     const respuesta: ForoDetalle = {
       foro: { id: foro.id, slug: foro.slug, titulo: foro.titulo, descripcion: foro.descripcion, categoria: { slug: foro.catSlug, nombre: foro.catNombre } },
@@ -248,12 +249,12 @@ export function rutasContenido(ctx: Contexto) {
   });
 
   // ---------- «Ver más comentarios» (D-67) ----------
-  r.get("/publicaciones/:id/comentarios", exigirSesion, (req, res) => {
+  r.get("/publicaciones/:id/comentarios", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
-    const historia = ctx.bd.select({ id: publicaciones.id, padreId: publicaciones.padreId }).from(publicaciones).where(eq(publicaciones.id, String(req.params.id))).get();
+    const historia = await ctx.bd.select({ id: publicaciones.id, padreId: publicaciones.padreId }).from(publicaciones).where(eq(publicaciones.id, String(req.params.id))).get();
     if (!historia || historia.padreId !== null) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esta historia.");
     const desde = Math.max(0, Math.min(10_000, Number.parseInt(String(req.query.desde ?? "0"), 10) || 0));
-    const { comentarios, hayMas } = comentariosDe([historia.id], yo, desde).get(historia.id)!;
+    const { comentarios, hayMas } = (await comentariosDe([historia.id], yo, desde)).get(historia.id)!;
     const respuesta: PaginaComentarios = { comentarios, hayMas };
     res.json(respuesta);
   });
@@ -261,17 +262,17 @@ export function rutasContenido(ctx: Contexto) {
   r.post("/publicaciones", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const datos = EsquemaPublicar.parse(req.body);
-    const foro = ctx.bd.select({ id: foros.id }).from(foros).where(eq(foros.id, datos.foroId)).get();
+    const foro = await ctx.bd.select({ id: foros.id }).from(foros).where(eq(foros.id, datos.foroId)).get();
     if (!foro) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos este foro.");
 
     // Historias: solo usuarios. Respuestas: usuarios y psicólogos verificados (SRS §3).
     const padre = datos.padreId
-      ? ctx.bd.select().from(publicaciones).where(and(eq(publicaciones.id, datos.padreId), eq(publicaciones.foroId, foro.id))).get()
+      ? await ctx.bd.select().from(publicaciones).where(and(eq(publicaciones.id, datos.padreId), eq(publicaciones.foroId, foro.id))).get()
       : null;
     if (datos.padreId) {
       if (!padre || padre.padreId !== null) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos la historia a la que respondes.");
-      const esPsiVerificado = respondeSensibles(ctx, yo);
-      if (!puedeResponderA(padre, puedeParticipar(ctx, yo), esPsiVerificado)) {
+      const esPsiVerificado = await respondeSensibles(ctx, yo);
+      if (!puedeResponderA(padre, await puedeParticipar(ctx, yo), esPsiVerificado)) {
         throw new ErrorApi(403, "SIN_PERMISO", "Esta historia no recibe respuestas de tu cuenta.");
       }
     } else if (yo.rol !== "usuario") {
@@ -282,7 +283,7 @@ export function rutasContenido(ctx: Contexto) {
     // D-66: se responde a un comentario visible de la misma historia; no se anida más.
     if (datos.respondeAId) {
       const comentario = padre
-        ? ctx.bd.select().from(publicaciones).where(and(eq(publicaciones.id, datos.respondeAId), eq(publicaciones.padreId, padre.id))).get()
+        ? await ctx.bd.select().from(publicaciones).where(and(eq(publicaciones.id, datos.respondeAId), eq(publicaciones.padreId, padre.id))).get()
         : undefined;
       if (!comentario || comentario.respondeAId !== null || comentario.estado !== "visible") {
         throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos el comentario al que respondes.");
@@ -299,11 +300,11 @@ export function rutasContenido(ctx: Contexto) {
     }
 
     const padreId = padre?.id ?? null;
-    const publicar = (opciones: { sensible?: boolean; reescrita?: boolean; fuente: "principal" | "respaldo" }) => {
+    const publicar = async (opciones: { sensible?: boolean; reescrita?: boolean; fuente: "principal" | "respaldo" }) => {
       const id = randomUUID();
       const creadoEn = ctx.ahora().toISOString();
       const sensible = opciones.sensible ?? false;
-      ctx.bd
+      await ctx.bd
         .insert(publicaciones)
         .values({
           id,
@@ -321,7 +322,7 @@ export function rutasContenido(ctx: Contexto) {
         })
         .run();
       limitador.registrar(`publicar:${yo.id}`);
-      if (padreId) avisarComentario(ctx, { foroId: foro.id, padreId, respondeAId, autorId: yo.id, alias: yo.alias });
+      if (padreId) await avisarComentario(ctx, { foroId: foro.id, padreId, respondeAId, autorId: yo.id, alias: yo.alias });
       const base: RespuestaPublica = {
         id,
         alias: yo.alias,
@@ -370,14 +371,14 @@ export function rutasContenido(ctx: Contexto) {
       sugerencias.delete(datos.idSugerencia!);
       // Aun así, la sugerencia vuelve a pasar por las reglas locales de crisis y de datos.
       if (detectarDatos(datos.texto).length === 0 && evaluarLocal(datos.texto).crisis.length === 0) {
-        publicar({ reescrita: true, fuente: "principal" });
+        await publicar({ reescrita: true, fuente: "principal" });
         return;
       }
     }
 
     if (limitePublicar !== null) {
       if (datos.confirmacion !== "publicar_con_aviso" && evaluarLocal(datos.texto).crisis.length > 0) {
-        registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
+        await registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
         const respuesta: RespuestaPublicar = { estado: "crisis", lineas: lineasAyuda(ctx.parametros) };
         res.status(200).json(respuesta);
         return;
@@ -389,7 +390,7 @@ export function rutasContenido(ctx: Contexto) {
     const resultado = await analizarConCupo(ctx, yo, datos.texto, { exigirCupo: true });
 
     if (resultado.fuente === "respaldo" && (resultado.clasificacion === "SEGURO" || resultado.clasificacion === "REQUIERE_REESCRITURA")) {
-      registrarEvento(ctx, { tipo: "respaldo local usado", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
+      await registrarEvento(ctx, { tipo: "respaldo local usado", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
     }
 
     let respuesta: RespuestaPublicar;
@@ -403,22 +404,22 @@ export function rutasContenido(ctx: Contexto) {
             res.status(200).json(respuesta);
             return;
           }
-          publicar({ sensible: true, fuente: resultado.fuente });
+          await publicar({ sensible: true, fuente: resultado.fuente });
           return;
         }
-        registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
+        await registrarEvento(ctx, { tipo: "crisis detectada", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
         respuesta = { estado: "crisis", lineas: lineasAyuda(ctx.parametros) };
         res.status(200).json(respuesta);
         return;
       }
       case "DATOS_IDENTIFICABLES": {
-        registrarEvento(ctx, { tipo: "datos identificables detectados", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
+        await registrarEvento(ctx, { tipo: "datos identificables detectados", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
         respuesta = { estado: "datos_identificables", tipos: resultado.detalles };
         res.status(200).json(respuesta);
         return;
       }
       case "REQUIERE_REESCRITURA": {
-        registrarEvento(ctx, { tipo: "filtro activado", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
+        await registrarEvento(ctx, { tipo: "filtro activado", actor: "sistema", objetoTipo: "foro", objetoId: foro.id });
         let idSugerencia: string | null = null;
         if (resultado.reescritura) {
           idSugerencia = randomUUID();
@@ -436,14 +437,14 @@ export function rutasContenido(ctx: Contexto) {
         return;
       }
       case "SEGURO":
-        publicar({ fuente: resultado.fuente });
+        await publicar({ fuente: resultado.fuente });
     }
   });
 
   // ---------- Novedades (RF-45): 20 historias visibles más recientes de todos los foros ----------
-  r.get("/novedades", exigirSesion, (_req, res) => {
+  r.get("/novedades", exigirSesion, async (_req, res) => {
     const yo = usuarioDe(res)!;
-    const filas = ctx.bd
+    const filas = await ctx.bd
       .select({
         id: publicaciones.id,
         alias: usuarios.alias,
@@ -476,60 +477,60 @@ export function rutasContenido(ctx: Contexto) {
   const publicacionVisible = (id: string) =>
     ctx.bd.select().from(publicaciones).where(and(eq(publicaciones.id, id), eq(publicaciones.estado, "visible"))).get();
 
-  const responderReacciones = (publicacionId: string, yoId: string) => reaccionesDe([publicacionId], yoId).get(publicacionId)!;
+  const responderReacciones = async (publicacionId: string, yoId: string) => (await reaccionesDe([publicacionId], yoId)).get(publicacionId)!;
 
-  r.put("/publicaciones/:id/reacciones/:tipo", exigirSesion, (req, res) => {
+  r.put("/publicaciones/:id/reacciones/:tipo", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const tipo = String(req.params.tipo) as TipoReaccion;
     if (!TIPOS_REACCION.includes(tipo)) throw new ErrorApi(404, "NO_ENCONTRADO", "Ese gesto no existe.");
-    const pub = publicacionVisible(String(req.params.id));
+    const pub = await publicacionVisible(String(req.params.id));
     if (!pub) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esta publicación.");
-    if (!puedeParticipar(ctx, yo)) throw new ErrorApi(403, "SIN_PERMISO", "Esta acción no está disponible para tu cuenta.");
-    const raiz = pub.padreId ? ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, pub.padreId)).get() : pub;
+    if (!(await puedeParticipar(ctx, yo))) throw new ErrorApi(403, "SIN_PERMISO", "Esta acción no está disponible para tu cuenta.");
+    const raiz = pub.padreId ? await ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, pub.padreId)).get() : pub;
     if (raiz?.preferencia === "solo_lectura") throw new ErrorApi(403, "SIN_PERMISO", "Quien la escribió solo quiere que la lean.");
-    const nueva = ctx.bd.insert(reacciones).values({ publicacionId: pub.id, usuarioId: yo.id, tipo }).onConflictDoNothing().run();
-    if (nueva.changes > 0) {
-      avisarGesto(ctx, pub.id, yo.id);
-      gotaPorGesto(ctx, yo, pub); // RN-22: cuidar riega el jardín
+    const nueva = await ctx.bd.insert(reacciones).values({ publicacionId: pub.id, usuarioId: yo.id, tipo }).onConflictDoNothing().run();
+    if (nueva.rowsAffected > 0) {
+      await avisarGesto(ctx, pub.id, yo.id);
+      await gotaPorGesto(ctx, yo, pub); // RN-22: cuidar riega el jardín
     }
-    res.json(responderReacciones(pub.id, yo.id));
+    res.json(await responderReacciones(pub.id, yo.id));
   });
 
-  r.delete("/publicaciones/:id/reacciones/:tipo", exigirSesion, (req, res) => {
+  r.delete("/publicaciones/:id/reacciones/:tipo", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const tipo = String(req.params.tipo) as TipoReaccion;
     if (!TIPOS_REACCION.includes(tipo)) throw new ErrorApi(404, "NO_ENCONTRADO", "Ese gesto no existe.");
-    ctx.bd
+    await ctx.bd
       .delete(reacciones)
       .where(and(eq(reacciones.publicacionId, String(req.params.id)), eq(reacciones.usuarioId, yo.id), eq(reacciones.tipo, tipo)))
       .run();
-    quitarGotaPorGesto(ctx, yo.id, String(req.params.id));
-    res.json(responderReacciones(String(req.params.id), yo.id));
+    await quitarGotaPorGesto(ctx, yo.id, String(req.params.id));
+    res.json(await responderReacciones(String(req.params.id), yo.id));
   });
 
   // ---------- Preferencia de interacción (RF-11): solo el autor la cambia ----------
-  r.patch("/publicaciones/:id/preferencia", exigirSesion, (req, res) => {
+  r.patch("/publicaciones/:id/preferencia", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const { preferencia } = EsquemaPreferencia.parse(req.body);
-    const pub = ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, String(req.params.id))).get();
+    const pub = await ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, String(req.params.id))).get();
     if (!pub || pub.autorId !== yo.id || pub.padreId !== null) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa historia entre las tuyas.");
-    ctx.bd.update(publicaciones).set({ preferencia }).where(eq(publicaciones.id, pub.id)).run();
+    await ctx.bd.update(publicaciones).set({ preferencia }).where(eq(publicaciones.id, pub.id)).run();
     res.json({ preferencia });
   });
 
   // ---------- Reportes (RF-24) y ocultamiento provisional (RF-25) ----------
-  r.post("/publicaciones/:id/reportes", exigirSesion, (req, res) => {
+  r.post("/publicaciones/:id/reportes", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const { motivo } = EsquemaReporte.parse(req.body);
-    if (yo.rol === "psicologo" && !esPsicologoVerificado(ctx, yo.id)) {
+    if (yo.rol === "psicologo" && !(await esPsicologoVerificado(ctx, yo.id))) {
       throw new ErrorApi(403, "SIN_PERMISO", "Esta acción no está disponible para tu cuenta.");
     }
-    const pub = ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, String(req.params.id))).get();
+    const pub = await ctx.bd.select().from(publicaciones).where(eq(publicaciones.id, String(req.params.id))).get();
     if (!pub) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esta publicación.");
     if (pub.autorId === yo.id) throw new ErrorApi(422, "PROPIO", "No puedes reportar algo que escribiste tú.");
 
     // RN-14: un reporte por cuenta y contenido; repetir no suma ni consume cupo.
-    const ya = ctx.bd
+    const ya = await ctx.bd
       .select({ id: reportes.id })
       .from(reportes)
       .where(and(eq(reportes.publicacionId, pub.id), eq(reportes.reportanteId, yo.id)))
@@ -539,20 +540,22 @@ export function rutasContenido(ctx: Contexto) {
       return;
     }
     limitador.consumir(`reportar:${yo.id}`, limites.reportesPorDia, DIA, mensajeReportes);
-    ctx.bd.insert(reportes).values({ id: randomUUID(), publicacionId: pub.id, reportanteId: yo.id, motivo, creadoEn: ctx.ahora().toISOString() }).run();
+    await ctx.bd.insert(reportes).values({ id: randomUUID(), publicacionId: pub.id, reportanteId: yo.id, motivo, creadoEn: ctx.ahora().toISOString() }).run();
 
-    const cuentas = ctx.bd
-      .select({ n: countDistinct(reportes.reportanteId) })
-      .from(reportes)
-      .where(and(eq(reportes.publicacionId, pub.id), eq(reportes.resuelto, false)))
-      .get()!.n;
+    const cuentas = (
+      await ctx.bd
+        .select({ n: countDistinct(reportes.reportanteId) })
+        .from(reportes)
+        .where(and(eq(reportes.publicacionId, pub.id), eq(reportes.resuelto, false)))
+        .get()
+    )!.n;
     if (pub.estado === "visible" && cuentas >= moderacion.umbralReportes) {
-      ctx.bd
+      await ctx.bd
         .update(publicaciones)
         .set({ estado: "oculta_provisional", motivoEstado: "Reportes de la comunidad" })
         .where(eq(publicaciones.id, pub.id))
         .run();
-      registrarEvento(ctx, {
+      await registrarEvento(ctx, {
         tipo: "contenido ocultado provisionalmente",
         actor: "comunidad",
         objetoTipo: "publicación",

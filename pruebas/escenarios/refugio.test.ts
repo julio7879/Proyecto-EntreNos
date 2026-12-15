@@ -18,14 +18,14 @@ const estado = (c: Partial<EstadoRefugio> = {}): EstadoRefugio => ({
 
 describe("Mi refugio (RF-63)", () => {
   it("guarda y recupera el refugio", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/juegos/refugio/progreso").send({ estado: estado() }).expect(200);
     expect((await brisa.get("/api/juegos/refugio/progreso")).body.estado).toEqual(estado());
   });
 
   it("rechaza construcciones inventadas o por encima del tope, calma negativa y fechas que no son fechas", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     for (const malo of [
       estado({ construcciones: { ...estado().construcciones, castillo: 1 } }),
@@ -39,7 +39,7 @@ describe("Mi refugio (RF-63)", () => {
   });
 
   it("el puntaje máximo es el nivel máximo del refugio más las semillas", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     expect(REFUGIO_MAX_PUNTAJE).toBe(10 * 200 + 100_000 * 10);
     await brisa.post("/api/juegos/refugio/partidas").send({ puntaje: REFUGIO_MAX_PUNTAJE }).expect(201);

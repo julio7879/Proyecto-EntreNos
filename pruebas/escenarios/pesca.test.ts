@@ -22,7 +22,7 @@ describe("Pesca en calma (RF-62)", () => {
   });
 
   it("guarda el álbum y las mejoras; rechaza especies inventadas, topes y campos de más", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/juegos/pesca/progreso").send({ estado: estado() }).expect(200);
     expect((await brisa.get("/api/juegos/pesca/progreso")).body.estado).toEqual(estado());
@@ -37,7 +37,7 @@ describe("Pesca en calma (RF-62)", () => {
   });
 
   it("acepta el máximo de una jornada y rechaza uno más", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     expect(PESCA_MAX_PUNTAJE).toBe(4500);
     await brisa.post("/api/juegos/pesca/partidas").send({ puntaje: PESCA_MAX_PUNTAJE }).expect(201);

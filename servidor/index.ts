@@ -6,8 +6,10 @@ import { registrarCambioDeParametros } from "./modulos/auditoria/parametros.ts";
 import { clasificadorDesdeEntorno } from "./modulos/filtro/clasificadorClaude.ts";
 import { Filtro } from "./modulos/filtro/filtro.ts";
 
-const bd = abrirBd(entorno.rutaBd);
-// En Render el disco se borra en cada reinicio (D-23): si la base está vacía, se siembra al arrancar.
+const origenBd = entorno.tursoUrl ? { url: entorno.tursoUrl, authToken: entorno.tursoToken } : entorno.rutaBd;
+const bd = await abrirBd(origenBd);
+console.log(entorno.tursoUrl ? "[bd] Conectada a Turso (persistente)." : `[bd] SQLite local en ${entorno.rutaBd}.`);
+// Si la base está vacía, se siembra al arrancar.
 await sembrar(bd, { soloSiVacia: true });
 
 const ctx = {
@@ -17,7 +19,7 @@ const ctx = {
   produccion: entorno.produccion,
   filtro: new Filtro(await clasificadorDesdeEntorno()),
 };
-registrarCambioDeParametros(ctx);
+await registrarCambioDeParametros(ctx);
 const app = crearApp(ctx);
 app.listen(entorno.puerto, () => {
   console.log(`[api] EntreNos escuchando en http://localhost:${entorno.puerto}`);

@@ -3,7 +3,7 @@ import { cartasDesconocido, gotas } from "../../servidor/db/esquema.ts";
 import { invitaAContacto } from "../../servidor/modulos/cartas/rutas.ts";
 import { agenteAdmin, agenteConCuenta, crearEntorno, registroValido } from "../ayudantes.ts";
 
-type Entorno = ReturnType<typeof crearEntorno>;
+type Entorno = Awaited<ReturnType<typeof crearEntorno>>;
 type Agente = ReturnType<Entorno["agente"]>;
 
 const carta = "Hola. No sé quién eres, pero quería decirte que lo estás haciendo mejor de lo que crees. Un abrazo.";
@@ -29,17 +29,17 @@ const escribir = (a: Agente, texto = carta) => a.post("/api/cartas").send({ text
 
 describe("Reparto por grupo de edad (RN-23)", () => {
   it("G-39: un menor nunca recibe la carta de un adulto", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const adulta = await agenteConCuenta(e);
     await escribir(adulta).expect(201);
     const luna = await menor(e);
     const r = await luna.post("/api/cartas/recibir");
     expect(r.body).toEqual({ carta: null, mensaje: "Hoy no hay cartas para ti; vuelve más tarde." });
-    expect(e.ctx.bd.select().from(cartasDesconocido).all()[0]!.destinatarioId).toBeNull();
+    expect((await e.ctx.bd.select().from(cartasDesconocido).all())[0]!.destinatarioId).toBeNull();
   });
 
   it("un menor recibe cartas de otros menores y de psicólogos verificados; su carta no llega a adultos", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi } = await psicologa(e);
     await escribir(psi).expect(201);
     const luna = await menor(e);
@@ -54,7 +54,7 @@ describe("Reparto por grupo de edad (RN-23)", () => {
   });
 
   it("nadie recibe su propia carta; el admin y un psicólogo pendiente no usan cartas", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await escribir(brisa).expect(201);
     expect((await brisa.post("/api/cartas/recibir")).body.carta).toBeNull();
@@ -72,7 +72,7 @@ describe("Reparto por grupo de edad (RN-23)", () => {
 
 describe("Anonimato y topes (RF-56)", () => {
   it("la carta no lleva el alias de quien la escribe, ni la vista de quien escribe el de quien la recibe", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await escribir(brisa).expect(201);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -85,7 +85,7 @@ describe("Anonimato y topes (RF-56)", () => {
   });
 
   it("3 cartas escritas y 1 recibida por día; al día siguiente hay otra", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     for (let i = 0; i < 3; i++) expect((await escribir(brisa, `${carta} (${i})`)).body.quedanHoy).toBe(2 - i);
     expect((await escribir(brisa)).status).toBe(429);
@@ -103,7 +103,7 @@ describe("Anonimato y topes (RF-56)", () => {
 
 describe("Gesto y una sola respuesta (RF-57)", () => {
   it("G-40: una carta admite una sola respuesta; quien escribió la lee y recibe el aviso, sin saber quién respondió", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await escribir(brisa).expect(201);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -118,7 +118,7 @@ describe("Gesto y una sola respuesta (RF-57)", () => {
   });
 
   it("dos respuestas a la vez: solo una entra", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await escribir(brisa).expect(201);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -131,7 +131,7 @@ describe("Gesto y una sola respuesta (RF-57)", () => {
   });
 
   it("solo quien la recibió puede responder o dar el gesto; el gesto avisa y suma una gota una sola vez (D-90)", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await escribir(brisa).expect(201);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -143,13 +143,13 @@ describe("Gesto y una sola respuesta (RF-57)", () => {
     await lago.put(`/api/cartas/${id}/gesto`).expect(200);
     await lago.put(`/api/cartas/${id}/gesto`).expect(200);
     expect((await brisa.get("/api/notificaciones")).body.lista.filter((n: { tipo: string }) => n.tipo === "carta_gesto")).toHaveLength(1);
-    expect(e.ctx.bd.select().from(gotas).all()).toHaveLength(1);
+    expect(await e.ctx.bd.select().from(gotas).all()).toHaveLength(1);
   });
 });
 
 describe("Leyenda de los psicólogos (RN-12, J17)", () => {
   it("la respuesta de un psicólogo verificado viene marcada para mostrar la leyenda; la de una persona, no", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await escribir(brisa).expect(201);
     await escribir(brisa, `${carta} Otra.`).expect(201);
@@ -173,7 +173,7 @@ describe("Red team de las cartas", () => {
   });
 
   it("una carta con teléfono, @usuario o invitación a contacto no se envía ni se guarda", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const adulta = await agenteConCuenta(e);
     const tel = await escribir(adulta, "Hola, si quieres hablar, mi celular es 3001234567 y te escucho cuando quieras.");
     expect(tel.body.estado).toBe("datos_identificables");
@@ -181,11 +181,11 @@ describe("Red team de las cartas", () => {
     expect(arroba.body.estado).toBe("datos_identificables");
     const insta = await escribir(adulta, "Hola, te entiendo mucho. Búscame en insta como luna tranquila y hablamos.");
     expect(insta.body.estado).toBe("contacto_privado");
-    expect(e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(0);
   });
 
   it("una respuesta con invitación a contacto tampoco entra", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await escribir(brisa).expect(201);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -196,17 +196,17 @@ describe("Red team de las cartas", () => {
   });
 
   it("una carta en crisis no se entrega a un desconocido: se pide abrir la ayuda", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const r = await escribir(brisa, "No sé para qué escribo esto, ya no quiero vivir y nadie lo va a notar.");
     expect(r.body.estado).toBe("crisis");
-    expect(e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(0);
   });
 });
 
 describe("Reportes y revisión (RF-57)", () => {
   it("quien recibe reporta la carta: se oculta al instante, va a la cola del admin y queda en auditoría", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await escribir(brisa).expect(201);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -229,7 +229,7 @@ describe("Reportes y revisión (RF-57)", () => {
   });
 
   it("quien escribió puede reportar la respuesta y deja de verla", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await escribir(brisa).expect(201);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -242,17 +242,17 @@ describe("Reportes y revisión (RF-57)", () => {
 
 describe("Eliminar mi cuenta (RF-38) con cartas", () => {
   it("si quien escribió se va, sus cartas desaparecen; si se va quien respondió, desaparece su respuesta", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await escribir(brisa).expect(201);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
     const id = (await lago.post("/api/cartas/recibir")).body.carta.id;
     await lago.post(`/api/cartas/${id}/respuesta`).send({ texto: respuesta }).expect(201);
     await lago.delete("/api/cuenta").send({ contrasena: "una-clave-larga", confirmo: true }).expect(204);
-    const fila = e.ctx.bd.select().from(cartasDesconocido).all()[0]!;
+    const fila = (await e.ctx.bd.select().from(cartasDesconocido).all())[0]!;
     expect(fila).toMatchObject({ respuesta: null, destinatarioId: null });
     await brisa.delete("/api/cuenta").send({ contrasena: "una-clave-larga", confirmo: true }).expect(204);
-    expect(e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(0);
   });
 });
 
@@ -274,7 +274,7 @@ describe("Pausa por textos ocultados (D-91)", () => {
   }
 
   it("con dos cartas ocultadas por el admin, la cuenta pasa 30 días sin escribir; se le avisa y queda en la auditoría", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { troll, admin, ids } = await dosCartasOcultadas(e);
     await admin.post(`/api/admin/cartas/${ids[0]}/ocultar`).send({ motivo: "Mensaje hiriente, revisado", objeto: "carta" }).expect(200);
     expect((await troll.get("/api/cartas/permiso")).body).toEqual({ puedeEscribir: true, hasta: null });
@@ -299,7 +299,7 @@ describe("Pausa por textos ocultados (D-91)", () => {
   });
 
   it("a los 30 días puede volver a escribir; si el admin restaura un texto, la pausa se levanta antes", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { troll, admin, ids } = await dosCartasOcultadas(e);
     for (const id of ids) await admin.post(`/api/admin/cartas/${id}/ocultar`).send({ motivo: "Mensaje hiriente, revisado", objeto: "carta" }).expect(200);
     expect((await troll.get("/api/cartas/permiso")).body.puedeEscribir).toBe(false);
@@ -315,7 +315,7 @@ describe("Pausa por textos ocultados (D-91)", () => {
   });
 
   it("las respuestas ocultadas también cuentan, y la pausa impide responder", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autoras = [await agenteConCuenta(e, "AutoraUno11"), await agenteConCuenta(e, "AutoraDos22")];
     for (const a of autoras) await escribir(a).expect(201);
     const troll = await agenteConCuenta(e, "TrollPrueba01");
@@ -328,7 +328,7 @@ describe("Pausa por textos ocultados (D-91)", () => {
     // Además escribe una carta que el admin oculta. Se busca por su texto: si otra cuenta la «recibiera»,
     // el reparto podría darle al azar la carta de la otra autora y la prueba fallaría a veces.
     await escribir(troll, `${carta} Mía.`).expect(201);
-    const id2 = e.ctx.bd.select().from(cartasDesconocido).all().find((c) => c.contenido === `${carta} Mía.`)!.id;
+    const id2 = (await e.ctx.bd.select().from(cartasDesconocido).all()).find((c) => c.contenido === `${carta} Mía.`)!.id;
     await admin.post(`/api/admin/cartas/${id2}/ocultar`).send({ motivo: "Mensaje hiriente, revisado", objeto: "carta" }).expect(200);
     expect((await troll.get("/api/cartas/permiso")).body.puedeEscribir).toBe(false);
 

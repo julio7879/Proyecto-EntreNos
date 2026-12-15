@@ -23,7 +23,7 @@ describe("Galería de ilustraciones (D-83)", () => {
 
 describe("Historia con ilustración (RF-46)", () => {
   it("G-33: la historia muestra la ilustración elegida en el foro y en las novedades", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const foroId = e.idForo("pequenos-logros");
     const r = await brisa.post("/api/publicaciones").send({ foroId, texto, ilustracion: "taza-te" });
@@ -37,7 +37,7 @@ describe("Historia con ilustración (RF-46)", () => {
   });
 
   it("sin ilustración queda en null; una que no es de la galería se rechaza", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const foroId = e.idForo("pequenos-logros");
     expect((await brisa.post("/api/publicaciones").send({ foroId, texto })).body.historia.ilustracion).toBeNull();
@@ -48,7 +48,7 @@ describe("Historia con ilustración (RF-46)", () => {
   });
 
   it("un comentario no puede llevar ilustración", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const foroId = e.idForo("pequenos-logros");
     const historia = (await brisa.post("/api/publicaciones").send({ foroId, texto })).body.historia;
@@ -59,7 +59,7 @@ describe("Historia con ilustración (RF-46)", () => {
   });
 
   it("una historia ocultada no deja ver su ilustración", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const foroId = e.idForo("pequenos-logros");
     const id = (await brisa.post("/api/publicaciones").send({ foroId, texto, ilustracion: "faro" })).body.historia.id;

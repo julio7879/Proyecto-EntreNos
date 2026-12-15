@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { cartasDesconocido, cartasFuturo, gratitudes } from "../../servidor/db/esquema.ts";
 import { agenteAdmin, agenteConCuenta, clasificadorSimulado, crearEntorno, registroValido } from "../ayudantes.ts";
 
-type Entorno = ReturnType<typeof crearEntorno>;
+type Entorno = Awaited<ReturnType<typeof crearEntorno>>;
 
 const carta = "Hola. No sé quién eres, pero quería decirte que lo estás haciendo mejor de lo que crees. Un abrazo.";
 
@@ -21,7 +21,7 @@ async function psicologaVerificada(e: Entorno, alias = "DraMarta") {
 
 describe("Cartas: psicólogo rechazado después de verificado", () => {
   it("sus cartas pendientes ya no llegan a un menor ni muestran la etiqueta de psicólogo verificado", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi, admin, id } = await psicologaVerificada(e);
     await psi.post("/api/cartas").send({ texto: carta }).expect(201);
     await psi.post("/api/cartas").send({ texto: `${carta} Otra.` }).expect(201);
@@ -45,37 +45,37 @@ describe("Cartas: psicólogo rechazado después de verificado", () => {
 
 describe("Cartas: invitaciones a contacto de la revisión de seguridad", () => {
   it("«Mándame DM a juanito_23» y las letras de otro alfabeto no llegan a nadie", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const troll = await agenteConCuenta(e, "TrollPrueba01");
     for (const texto of ["Mándame DM a juanito_23 y hablamos más tranquilos", "Búscame en la app del fantasmita amarillo", "Hola, búscame en іnstаgrаm cuando puedas"]) {
       expect((await troll.post("/api/cartas").send({ texto })).body.estado, texto).toBe("contacto_privado");
     }
-    expect(e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(0);
   });
 });
 
 describe("Topes con peticiones simultáneas", () => {
   it("12 cartas a la vez: solo se guardan 3", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const r = await Promise.all(Array.from({ length: 12 }, (_, i) => brisa.post("/api/cartas").send({ texto: `${carta} Número ${i}.` })));
     expect(r.filter((x) => x.status === 201)).toHaveLength(3);
-    expect(e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(3);
+    expect(await e.ctx.bd.select().from(cartasDesconocido).all()).toHaveLength(3);
   });
 
   it("frasco y cartas al futuro tampoco pasan su tope", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await Promise.all(Array.from({ length: 8 }, (_, i) => brisa.post("/api/frasco").send({ texto: `Algo bueno número ${i}` })));
-    expect(e.ctx.bd.select().from(gratitudes).all()).toHaveLength(3);
+    expect(await e.ctx.bd.select().from(gratitudes).all()).toHaveLength(3);
     await Promise.all(Array.from({ length: 9 }, (_, i) => brisa.post("/api/cartas-futuro").send({ texto: `Querida yo del futuro, número ${i}.`, meses: 1 })));
-    expect(e.ctx.bd.select().from(cartasFuturo).all()).toHaveLength(5);
+    expect(await e.ctx.bd.select().from(cartasFuturo).all()).toHaveLength(5);
   });
 });
 
 describe("Mi diario", () => {
   it("el check-in del inicio no borra la nota escrita en «Mi diario»; la nota vacía sí la borra", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/diario/hoy").send({ animo: "mal", nota: "Hoy me costó mucho levantarme." }).expect(200);
     const r = await brisa.put("/api/diario/hoy").send({ animo: "cansado" }).expect(200);
@@ -85,7 +85,7 @@ describe("Mi diario", () => {
   });
 
   it("con el cupo de análisis agotado, una crisis abre la ayuda en diario, cartas y foros", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const foroId = e.idForo("soledad");
     for (let i = 0; i < e.ctx.parametros.limites.analisisPorHora; i++) {
@@ -106,7 +106,7 @@ describe("Mi diario", () => {
   });
 
   it("en un foro, aunque se agote el cupo de publicaciones por hora, una crisis abre la ayuda", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const foroId = e.idForo("soledad");
     for (let i = 0; i < e.ctx.parametros.limites.publicacionesPorHora; i++) {
@@ -119,7 +119,7 @@ describe("Mi diario", () => {
   });
 
   it("la racha de días difíciles cruza el cambio de mes", async () => {
-    const e = crearEntorno({ inicio: new Date("2026-11-29T20:00:00.000Z") });
+    const e = await crearEntorno({ inicio: new Date("2026-11-29T20:00:00.000Z") });
     await agenteConCuenta(e);
     for (let d = 0; d < 3; d++) {
       const a = e.agente();
@@ -138,7 +138,7 @@ describe("Mi diario", () => {
 
 describe("Cartas: cuenta eliminada", () => {
   it("si quien recibió la carta elimina su cuenta, la carta no vuelve al reparto", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e, "AutoraUno11");
     await autora.post("/api/cartas").send({ texto: carta }).expect(201);
     const lectora = await agenteConCuenta(e, "LectoraUno11");
@@ -152,7 +152,7 @@ describe("Cartas: cuenta eliminada", () => {
 
 describe("Imágenes muy grandes", () => {
   it("una imagen liviana pero de muchos megapíxeles se rechaza antes de abrirse", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi } = await psicologaVerificada(e);
     const png = await sharp({ create: { width: 7000, height: 4000, channels: 3, background: "#FFC8A8" } }).png().toBuffer();
     expect(png.length).toBeLessThan(2 * 1024 * 1024);
@@ -162,7 +162,7 @@ describe("Imágenes muy grandes", () => {
   });
 
   it("una imagen oculta deja de estar en caché pronto", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi } = await psicologaVerificada(e);
     const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: "#FFC8A8" } }).png().toBuffer();
     const url = (await psi.put("/api/yo/foto").set("Content-Type", "image/png").send(png)).body.url as string;
@@ -174,7 +174,7 @@ describe("Imágenes muy grandes", () => {
 describe("Privacidad y menores sin IA externa (D-92)", () => {
   it("el diario, el frasco y las cartas al futuro de una cuenta adulta nunca se envían a la IA externa", async () => {
     const espia = clasificadorSimulado(() => ({ clasificacion: "SEGURO", motivo: "", reescritura: null }));
-    const e = crearEntorno({ clasificador: espia });
+    const e = await crearEntorno({ clasificador: espia });
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/diario/hoy").send({ animo: "bien", nota: "Hoy salí a caminar y me sentí más tranquila." }).expect(200);
     await brisa.post("/api/frasco").send({ texto: "Una buena conversación con mi hermana." }).expect(201);
@@ -189,7 +189,7 @@ describe("Privacidad y menores sin IA externa (D-92)", () => {
   it("los textos de menores (14–17) nunca salen a la IA externa con ningún proveedor (incluido Claude)", async () => {
     // Un clasificador sin exigeMayoresDeEdad (como Claude).
     const espia = clasificadorSimulado(() => ({ clasificacion: "SEGURO", motivo: "", reescritura: null }));
-    const e = crearEntorno({ clasificador: espia });
+    const e = await crearEntorno({ clasificador: espia });
     const joven = e.agente();
     await joven.post("/api/registro").send({ ...registroValido("NubeJoven16"), rangoEdad: "14_17" }).expect(201);
     const foroId = e.idForo("soledad");
@@ -206,7 +206,7 @@ describe("Privacidad y menores sin IA externa (D-92)", () => {
 
 describe("Cartas: aviso al ocultar texto antes de la pausa (D-93)", () => {
   it("al ocultar la primera carta, quien la escribió recibe un aviso calmado en la campana sin copiar el texto ni revelar quién reportó", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e, "AutoraAviso11");
     const lectora = await agenteConCuenta(e, "LectoraAviso22");
     const admin = await agenteAdmin(e, "AdminAviso33");

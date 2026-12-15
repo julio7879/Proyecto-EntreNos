@@ -17,7 +17,7 @@ const solicitud = (alias = "DraMarta", tarjeta = "TP-12345") => ({
 
 describe("Restablecer la contraseña (RF-04)", () => {
   it("G-06: con alias y frase se define otra contraseña y se entrega una frase nueva", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const a = e.agente();
     const reg = await a.post("/api/registro").send(registroValido()).expect(201);
     const frase = reg.body.fraseRecuperacion as string;
@@ -36,7 +36,7 @@ describe("Restablecer la contraseña (RF-04)", () => {
   });
 
   it("una frase equivocada no revela si el alias existe y tiene límite de intentos", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     await agenteConCuenta(e);
     const a = e.agente();
     const r1 = await a.post("/api/recuperacion").send({ alias: "NoExiste99", frase: "uno dos tres cuatro cinco", nuevaContrasena: "otra-clave-nueva" });
@@ -50,7 +50,7 @@ describe("Restablecer la contraseña (RF-04)", () => {
 
 describe("Psicólogos verificados (RF-29 a RF-32, RN-11, RN-12)", () => {
   it("G-23: una solicitud pendiente no aparece en el directorio; tras la aprobación sí", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const psi = e.agente();
     expect((await psi.post("/api/psicologos/solicitud").send(solicitud())).status).toBe(201);
     expect((await psi.get("/api/yo")).body).toMatchObject({ rol: "psicologo", estadoPsicologo: "PENDIENTE" });
@@ -82,12 +82,12 @@ describe("Psicólogos verificados (RF-29 a RF-32, RN-11, RN-12)", () => {
         fotoUrl: null,
       },
     ]);
-    const evento = e.ctx.bd.select().from(eventosAuditoria).all().find((x) => x.tipo === "psicólogo aprobado")!;
+    const evento = (await e.ctx.bd.select().from(eventosAuditoria).all()).find((x) => x.tipo === "psicólogo aprobado")!;
     expect(evento).toMatchObject({ actor: "AdminPrueba", motivo: "Tarjeta validada" });
   });
 
   it("un psicólogo pendiente no responde ni publica historias; verificado responde incluso historias sensibles (RN-08)", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const autora = await agenteConCuenta(e);
     const foroId = e.idForo("cuando-todo-pesa");
     const sensible = await autora.post("/api/publicaciones").send({ foroId, texto: "Quisiera dormirme y no despertar nunca", confirmacion: "publicar_con_aviso" });
@@ -109,17 +109,17 @@ describe("Psicólogos verificados (RF-29 a RF-32, RN-11, RN-12)", () => {
   });
 
   it("un rechazo con motivo queda en la auditoría y el perfil no aparece", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     await e.agente().post("/api/psicologos/solicitud").send(solicitud()).expect(201);
     const admin = await agenteAdmin(e);
     const id = (await admin.get("/api/admin/solicitudes")).body[0].usuarioId;
     await admin.post(`/api/admin/solicitudes/${id}/rechazar`).send({ motivo: "La tarjeta no figura" }).expect(200);
     expect((await e.agente().get("/api/psicologos")).body).toEqual([]);
-    expect(e.ctx.bd.select().from(eventosAuditoria).all().map((x) => x.tipo)).toContain("psicólogo rechazado");
+    expect((await e.ctx.bd.select().from(eventosAuditoria).all()).map((x) => x.tipo)).toContain("psicólogo rechazado");
   });
 
   it("no se repite una tarjeta profesional y solo el admin verifica", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     await e.agente().post("/api/psicologos/solicitud").send(solicitud()).expect(201);
     expect((await e.agente().post("/api/psicologos/solicitud").send(solicitud("OtroAlias", "TP-12345"))).status).toBe(409);
     const usuaria = await agenteConCuenta(e);
@@ -129,7 +129,7 @@ describe("Psicólogos verificados (RF-29 a RF-32, RN-11, RN-12)", () => {
 
 describe("Auditoría (RF-33, RF-34, RN-15)", () => {
   it("el admin consulta los eventos por tipo, sin contenido y sin poder editarlos", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const a = await agenteConCuenta(e);
     await a.post("/api/publicaciones").send({ foroId: e.idForo("dias-grises"), texto: "Esta noche me voy a tomar todas las pastillas" });
     const admin = await agenteAdmin(e);
@@ -141,17 +141,22 @@ describe("Auditoría (RF-33, RF-34, RN-15)", () => {
     // No existen rutas para editar o borrar eventos
     expect((await admin.delete(`/api/admin/auditoria/${todo.body.eventos[0].id}`)).status).toBe(404);
     // Y la base lo impide aunque alguien lo intente
-    expect(() => e.ctx.bd.delete(eventosAuditoria).run()).toThrow(/solo agregar/);
+    const fallo = await e.ctx.bd
+      .delete(eventosAuditoria)
+      .run()
+      .then(() => null)
+      .catch((err: unknown) => err as { message?: string; cause?: { message?: string } });
+    expect(`${fallo?.message ?? ""} ${fallo?.cause?.message ?? ""}`).toMatch(/solo agregar/);
     expect((await a.get("/api/admin/auditoria")).status).toBe(403);
   });
 });
 
 describe("Contenido de ejemplo (RF-36, RN-17)", () => {
   it("siembra 1 historia por foro marcada como ejemplo, 2 psicólogos de ejemplo verificados y no se duplica", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     expect(await sembrarEjemplos(e.ctx.bd)).toBe(true);
     expect(await sembrarEjemplos(e.ctx.bd)).toBe(false);
-    expect(contarEjemplos(e.ctx.bd)).toBe(14);
+    expect(await contarEjemplos(e.ctx.bd)).toBe(14);
     const directorio = (await e.agente().get("/api/psicologos")).body;
     expect(directorio).toHaveLength(2);
     expect(directorio.every((p: { esEjemplo: boolean; nombre: string }) => p.esEjemplo && p.nombre.includes("ejemplo"))).toBe(true);

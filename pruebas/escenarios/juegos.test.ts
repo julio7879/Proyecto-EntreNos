@@ -3,7 +3,7 @@ import { partidas, progresoJuegos } from "../../servidor/db/esquema.ts";
 import { MEMORIA_MAX_PUNTAJE, parejasDelNivel, type EstadoMemoria } from "../../servidor/compartido/juegos.ts";
 import { agenteAdmin, agenteConCuenta, crearEntorno } from "../ayudantes.ts";
 
-type Entorno = ReturnType<typeof crearEntorno>;
+type Entorno = Awaited<ReturnType<typeof crearEntorno>>;
 
 const estado = (cambios: Partial<EstadoMemoria> = {}): EstadoMemoria => ({
   nivelMax: 12,
@@ -23,7 +23,7 @@ async function reentrar(e: Entorno, alias: string) {
 
 describe("Progreso de juego (RF-58)", () => {
   it("G-42: el progreso se conserva entre sesiones y dispositivos", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     expect((await brisa.get("/api/juegos/memoria/progreso")).body).toEqual({ estado: null, mejorMarca: 0 });
     await brisa.put("/api/juegos/memoria/progreso").send({ estado: estado() }).expect(200);
@@ -32,7 +32,7 @@ describe("Progreso de juego (RF-58)", () => {
   });
 
   it("rechaza estados con forma inválida o fuera de los topes, y juegos que no existen", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     for (const malo of [
       estado({ nivelMax: 31 }),
@@ -51,7 +51,7 @@ describe("Progreso de juego (RF-58)", () => {
   });
 
   it("solo se lee el propio progreso", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/juegos/memoria/progreso").send({ estado: estado() }).expect(200);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -61,7 +61,7 @@ describe("Progreso de juego (RF-58)", () => {
 
 describe("Partidas y ranking (RF-59, D-85)", () => {
   it("G-44: un puntaje imposible se rechaza y no entra al ranking", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/yo/ranking").send({ visible: true });
     const r = await brisa.post("/api/juegos/memoria/partidas").send({ puntaje: MEMORIA_MAX_PUNTAJE + 1 });
@@ -69,12 +69,12 @@ describe("Partidas y ranking (RF-59, D-85)", () => {
     expect(r.body.error.codigo).toBe("PUNTAJE_IMPOSIBLE");
     expect((await brisa.post("/api/juegos/memoria/partidas").send({ puntaje: -5 })).status).toBe(422);
     expect((await brisa.post("/api/juegos/memoria/partidas").send({ puntaje: 1.5 })).status).toBe(422);
-    expect(e.ctx.bd.select().from(partidas).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(partidas).all()).toHaveLength(0);
     expect((await brisa.get("/api/juegos/memoria/ranking")).body.top).toEqual([]);
   });
 
   it("la mejor marca solo sube y se avisa el récord", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     expect((await brisa.post("/api/juegos/memoria/partidas").send({ puntaje: 900 })).body).toEqual({ mejorMarca: 900, nuevoRecord: true });
     expect((await brisa.post("/api/juegos/memoria/partidas").send({ puntaje: 400 })).body).toEqual({ mejorMarca: 900, nuevoRecord: false });
@@ -85,7 +85,7 @@ describe("Partidas y ranking (RF-59, D-85)", () => {
   });
 
   it("G-43: el ranking es voluntario, muestra la mejor partida semanal de cada quien y la marca propia siempre", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
     const nube = await agenteConCuenta(e, "NubeQuieta27");
@@ -107,7 +107,7 @@ describe("Partidas y ranking (RF-59, D-85)", () => {
   });
 
   it("el ranking se reinicia el lunes; la marca personal no", async () => {
-    const e = crearEntorno({ inicio: new Date("2026-12-13T20:00:00.000Z") }); // domingo en Colombia
+    const e = await crearEntorno({ inicio: new Date("2026-12-13T20:00:00.000Z") }); // domingo en Colombia
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/yo/ranking").send({ visible: true });
     await brisa.post("/api/juegos/memoria/partidas").send({ puntaje: 2000 });
@@ -117,7 +117,7 @@ describe("Partidas y ranking (RF-59, D-85)", () => {
   });
 
   it("limita las partidas por hora y el admin no entra al ranking", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     for (let i = 0; i < 120; i++) await brisa.post("/api/juegos/memoria/partidas").send({ puntaje: 10 }).expect(201);
     expect((await brisa.post("/api/juegos/memoria/partidas").send({ puntaje: 10 })).status).toBe(429);
@@ -133,12 +133,12 @@ describe("Partidas y ranking (RF-59, D-85)", () => {
   });
 
   it("al eliminar la cuenta se borran su progreso y sus partidas", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
     await brisa.put("/api/juegos/memoria/progreso").send({ estado: estado() });
     await brisa.post("/api/juegos/memoria/partidas").send({ puntaje: 500 });
     await brisa.delete("/api/cuenta").send({ contrasena: "una-clave-larga", confirmo: true }).expect(204);
-    expect(e.ctx.bd.select().from(progresoJuegos).all()).toHaveLength(0);
-    expect(e.ctx.bd.select().from(partidas).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(progresoJuegos).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(partidas).all()).toHaveLength(0);
   });
 });
