@@ -12,7 +12,7 @@ const claudeSimulado = () =>
   );
 
 async function ensayo(numero: number) {
-  const e = crearEntorno({ clasificador: claudeSimulado() });
+  const e = await crearEntorno({ clasificador: claudeSimulado() });
   await sembrarEjemplos(e.ctx.bd, e.ctx.ahora());
   const visitante = e.agente();
 
@@ -45,7 +45,7 @@ async function ensayo(numero: number) {
   expect(foroPesa.body.historias[0]).toMatchObject({ sensible: true, esMia: false });
 
   // Escena 5 — Sin IA: la crisis se detecta igual (G-17)
-  const sinIa = crearEntorno({ clasificador: null });
+  const sinIa = await crearEntorno({ clasificador: null });
   const a = await agenteConCuenta(sinIa, "SinIaDemo");
   expect((await a.post("/api/publicaciones").send({ foroId: sinIa.idForo("dias-grises"), texto: "Quiero desaparecer para siempre" })).body.estado).toBe("crisis");
 

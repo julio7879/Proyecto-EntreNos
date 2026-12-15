@@ -16,25 +16,28 @@ export function lunesColombia(d: Date) {
   return new Date(local.getTime() - diasDesdeLunes * 86_400_000).toISOString().slice(0, 10);
 }
 
-export const gotasDeHoy = (ctx: Contexto, usuarioId: string) =>
-  ctx.bd
-    .select({ n: count() })
-    .from(gotas)
-    .where(and(eq(gotas.usuarioId, usuarioId), eq(gotas.dia, diaColombia(ctx.ahora()))))
-    .get()!.n;
+export async function gotasDeHoy(ctx: Contexto, usuarioId: string) {
+  return (
+    await ctx.bd
+      .select({ n: count() })
+      .from(gotas)
+      .where(and(eq(gotas.usuarioId, usuarioId), eq(gotas.dia, diaColombia(ctx.ahora()))))
+      .get()
+  )!.n;
+}
 
 /**
  * Suma una gota si la cuenta no llegó al tope del día y si esa misma acción no sumó antes.
  * La cuenta de administración no suma: es el equipo, no la comunidad.
  */
-export function sumarGota(
+export async function sumarGota(
   ctx: Contexto,
   u: { id: string; rol: string },
   g: { origen: "gesto" | "checkin" | "ejercicio"; referencia: string; foroId?: string | null },
-): boolean {
+): Promise<boolean> {
   if (u.rol === "admin") return false;
-  if (gotasDeHoy(ctx, u.id) >= TOPE_GOTAS_DIA) return false;
-  const r = ctx.bd
+  if ((await gotasDeHoy(ctx, u.id)) >= TOPE_GOTAS_DIA) return false;
+  const r = await ctx.bd
     .insert(gotas)
     .values({
       id: randomUUID(),
@@ -47,21 +50,23 @@ export function sumarGota(
     })
     .onConflictDoNothing()
     .run();
-  return r.changes > 0;
+  return r.rowsAffected > 0;
 }
 
 /** Gesto de apoyo dado (una gota por publicación, nunca por lo propio). */
-export function gotaPorGesto(ctx: Contexto, u: { id: string; rol: string }, pub: { id: string; autorId: string; foroId: string }) {
+export async function gotaPorGesto(ctx: Contexto, u: { id: string; rol: string }, pub: { id: string; autorId: string; foroId: string }) {
   if (pub.autorId === u.id) return;
-  sumarGota(ctx, u, { origen: "gesto", referencia: `gesto:${pub.id}`, foroId: pub.foroId });
+  await sumarGota(ctx, u, { origen: "gesto", referencia: `gesto:${pub.id}`, foroId: pub.foroId });
 }
 
 /** Al quitar el último gesto propio de una publicación, su gota se resta. */
-export function quitarGotaPorGesto(ctx: Contexto, usuarioId: string, publicacionId: string) {
-  const quedan = ctx.bd
-    .select({ n: count() })
-    .from(reacciones)
-    .where(and(eq(reacciones.publicacionId, publicacionId), eq(reacciones.usuarioId, usuarioId)))
-    .get()!.n;
-  if (quedan === 0) ctx.bd.delete(gotas).where(and(eq(gotas.usuarioId, usuarioId), eq(gotas.referencia, `gesto:${publicacionId}`))).run();
+export async function quitarGotaPorGesto(ctx: Contexto, usuarioId: string, publicacionId: string) {
+  const quedan = (
+    await ctx.bd
+      .select({ n: count() })
+      .from(reacciones)
+      .where(and(eq(reacciones.publicacionId, publicacionId), eq(reacciones.usuarioId, usuarioId)))
+      .get()
+  )!.n;
+  if (quedan === 0) await ctx.bd.delete(gotas).where(and(eq(gotas.usuarioId, usuarioId), eq(gotas.referencia, `gesto:${publicacionId}`))).run();
 }

@@ -35,21 +35,21 @@ export function rutasJuegos(ctx: Contexto) {
   const fila = (usuarioId: string, juego: IdJuego) =>
     ctx.bd.select().from(progresoJuegos).where(and(eq(progresoJuegos.usuarioId, usuarioId), eq(progresoJuegos.juego, juego))).get();
 
-  r.get("/juegos/:juego/progreso", exigirSesion, (req, res) => {
+  r.get("/juegos/:juego/progreso", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
-    const f = fila(yo.id, juegoDe(req));
+    const f = await fila(yo.id, juegoDe(req));
     const respuesta: ProgresoJuego = { estado: f ? JSON.parse(f.estado) : null, mejorMarca: f?.mejorMarca ?? 0 };
     res.json(respuesta);
   });
 
-  r.put("/juegos/:juego/progreso", exigirSesion, (req, res) => {
+  r.put("/juegos/:juego/progreso", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const juego = juegoDe(req);
     const estado = JUEGOS[juego].esquema.parse(req.body?.estado);
     const texto = JSON.stringify(estado);
     if (Buffer.byteLength(texto) > ESTADO_MAX_BYTES) throw new ErrorApi(413, "ESTADO_MUY_GRANDE", "No pudimos guardar tu progreso.");
     const ahora = ctx.ahora().toISOString();
-    ctx.bd
+    await ctx.bd
       .insert(progresoJuegos)
       .values({ usuarioId: yo.id, juego, estado: texto, actualizadoEn: ahora })
       .onConflictDoUpdate({ target: [progresoJuegos.usuarioId, progresoJuegos.juego], set: { estado: texto, actualizadoEn: ahora } })
@@ -57,7 +57,7 @@ export function rutasJuegos(ctx: Contexto) {
     res.json({ guardado: true });
   });
 
-  r.post("/juegos/:juego/partidas", exigirSesion, (req, res) => {
+  r.post("/juegos/:juego/partidas", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const juego = juegoDe(req);
     const { puntaje } = EsquemaPartida.parse(req.body);
@@ -65,43 +65,46 @@ export function rutasJuegos(ctx: Contexto) {
       throw new ErrorApi(422, "PUNTAJE_IMPOSIBLE", "Ese puntaje no es posible en este juego, así que no lo guardamos.");
     }
     limitador.consumir(`partidas:${yo.id}`, PARTIDAS_POR_HORA, HORA, mensajePartidas);
-    ctx.bd
+    await ctx.bd
       .insert(partidas)
       .values({ id: randomUUID(), usuarioId: yo.id, juego, puntaje, semana: lunesColombia(ctx.ahora()), creadoEn: ctx.ahora().toISOString() })
       .run();
-    const anterior = fila(yo.id, juego);
+    const anterior = await fila(yo.id, juego);
     const nuevoRecord = puntaje > (anterior?.mejorMarca ?? 0);
     if (nuevoRecord) {
-      if (anterior) ctx.bd.update(progresoJuegos).set({ mejorMarca: puntaje }).where(and(eq(progresoJuegos.usuarioId, yo.id), eq(progresoJuegos.juego, juego))).run();
+      if (anterior) await ctx.bd.update(progresoJuegos).set({ mejorMarca: puntaje }).where(and(eq(progresoJuegos.usuarioId, yo.id), eq(progresoJuegos.juego, juego))).run();
       // Sin progreso guardado aún: la marca queda con un estado vacío que el juego completará.
-      else ctx.bd.insert(progresoJuegos).values({ usuarioId: yo.id, juego, estado: "null", mejorMarca: puntaje }).run();
+      else await ctx.bd.insert(progresoJuegos).values({ usuarioId: yo.id, juego, estado: "null", mejorMarca: puntaje }).run();
     }
     const respuesta: RespuestaPartida = { mejorMarca: Math.max(puntaje, anterior?.mejorMarca ?? 0), nuevoRecord };
     res.status(201).json(respuesta);
   });
 
-  r.get("/juegos/:juego/ranking", exigirSesion, (req, res) => {
+  r.get("/juegos/:juego/ranking", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const juego = juegoDe(req);
     const semana = lunesColombia(ctx.ahora());
     const mejor = max(partidas.puntaje);
-    const top = ctx.bd
-      .select({ alias: usuarios.alias, puntaje: mejor })
-      .from(partidas)
-      .innerJoin(usuarios, eq(usuarios.id, partidas.usuarioId))
-      .where(and(eq(partidas.juego, juego), eq(partidas.semana, semana), eq(usuarios.apareceEnRanking, true), ne(usuarios.rol, "admin")))
-      .groupBy(usuarios.id)
-      .orderBy(desc(mejor), usuarios.alias)
-      .limit(TOP)
-      .all()
-      .map((f) => ({ alias: f.alias, puntaje: f.puntaje ?? 0 }));
-    const miSemana = ctx.bd
-      .select({ m: mejor })
-      .from(partidas)
-      .where(and(eq(partidas.juego, juego), eq(partidas.semana, semana), eq(partidas.usuarioId, yo.id)))
-      .get()?.m;
-    const aparece = ctx.bd.select({ a: usuarios.apareceEnRanking }).from(usuarios).where(eq(usuarios.id, yo.id)).get()!.a;
-    const ranking: RankingJuego = { semanaDesde: semana, top, miMejorSemana: miSemana ?? 0, miMejorMarca: fila(yo.id, juego)?.mejorMarca ?? 0, apareceEnRanking: aparece };
+    const top = (
+      await ctx.bd
+        .select({ alias: usuarios.alias, puntaje: mejor })
+        .from(partidas)
+        .innerJoin(usuarios, eq(usuarios.id, partidas.usuarioId))
+        .where(and(eq(partidas.juego, juego), eq(partidas.semana, semana), eq(usuarios.apareceEnRanking, true), ne(usuarios.rol, "admin")))
+        .groupBy(usuarios.id)
+        .orderBy(desc(mejor), usuarios.alias)
+        .limit(TOP)
+        .all()
+    ).map((f) => ({ alias: f.alias, puntaje: f.puntaje ?? 0 }));
+    const miSemana = (
+      await ctx.bd
+        .select({ m: mejor })
+        .from(partidas)
+        .where(and(eq(partidas.juego, juego), eq(partidas.semana, semana), eq(partidas.usuarioId, yo.id)))
+        .get()
+    )?.m;
+    const aparece = (await ctx.bd.select({ a: usuarios.apareceEnRanking }).from(usuarios).where(eq(usuarios.id, yo.id)).get())!.a;
+    const ranking: RankingJuego = { semanaDesde: semana, top, miMejorSemana: miSemana ?? 0, miMejorMarca: (await fila(yo.id, juego))?.mejorMarca ?? 0, apareceEnRanking: aparece };
     res.json(ranking);
   });
 

@@ -23,27 +23,27 @@ export function rutasNotificaciones(ctx: Contexto) {
       .where(and(eq(usuarios.aliasClave, claveAlias(alias)), eq(perfilesPsicologo.estado, "VERIFICADO")))
       .get();
 
-  const seguir = (activar: boolean) => (req: Request, res: Response) => {
+  const seguir = (activar: boolean) => async (req: Request, res: Response) => {
     const yo = usuarioDe(res)!;
     if (yo.rol === "admin") throw new ErrorApi(403, "SIN_PERMISO", "La cuenta de administración no sigue a nadie.");
-    const psi = psicologoVerificado(String(req.params.alias));
+    const psi = await psicologoVerificado(String(req.params.alias));
     if (!psi) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos a ese psicólogo verificado.");
     if (psi.id === yo.id) throw new ErrorApi(422, "PROPIO", "No puedes seguirte a ti mismo.");
     if (activar) {
-      ctx.bd.insert(seguimientos).values({ seguidorId: yo.id, psicologoId: psi.id, creadoEn: ctx.ahora().toISOString() }).onConflictDoNothing().run();
+      await ctx.bd.insert(seguimientos).values({ seguidorId: yo.id, psicologoId: psi.id, creadoEn: ctx.ahora().toISOString() }).onConflictDoNothing().run();
     } else {
-      ctx.bd.delete(seguimientos).where(and(eq(seguimientos.seguidorId, yo.id), eq(seguimientos.psicologoId, psi.id))).run();
+      await ctx.bd.delete(seguimientos).where(and(eq(seguimientos.seguidorId, yo.id), eq(seguimientos.psicologoId, psi.id))).run();
     }
-    const estado: EstadoSeguimiento = { siguiendo: activar, seguidores: seguidoresDe(ctx, [psi.id]).get(psi.id) ?? 0 };
+    const estado: EstadoSeguimiento = { siguiendo: activar, seguidores: (await seguidoresDe(ctx, [psi.id])).get(psi.id) ?? 0 };
     res.json(estado);
   };
   r.put("/psicologos/:alias/seguir", exigirSesion, seguir(true));
   r.delete("/psicologos/:alias/seguir", exigirSesion, seguir(false));
 
   // Solo la propia persona ve a quién sigue (D-69).
-  r.get("/yo/siguiendo", exigirSesion, (_req, res) => {
+  r.get("/yo/siguiendo", exigirSesion, async (_req, res) => {
     const yo = usuarioDe(res)!;
-    const lista: PsicologoSeguido[] = ctx.bd
+    const lista: PsicologoSeguido[] = await ctx.bd
       .select({ alias: usuarios.alias, nombre: perfilesPsicologo.nombre, especialidad: perfilesPsicologo.especialidad, ciudad: perfilesPsicologo.ciudad })
       .from(seguimientos)
       .innerJoin(usuarios, eq(usuarios.id, seguimientos.psicologoId))
@@ -54,25 +54,27 @@ export function rutasNotificaciones(ctx: Contexto) {
     res.json(lista);
   });
 
-  const sinLeer = (usuarioId: string) =>
-    ctx.bd
-      .select({ n: count() })
-      .from(notificaciones)
-      .where(and(eq(notificaciones.usuarioId, usuarioId), eq(notificaciones.leida, false)))
-      .get()!.n;
+  const sinLeer = async (usuarioId: string) =>
+    (
+      await ctx.bd
+        .select({ n: count() })
+        .from(notificaciones)
+        .where(and(eq(notificaciones.usuarioId, usuarioId), eq(notificaciones.leida, false)))
+        .get()
+    )!.n;
 
-  r.get("/notificaciones/sin-leer", exigirSesion, (_req, res) => {
+  r.get("/notificaciones/sin-leer", exigirSesion, async (_req, res) => {
     const yo = usuarioDe(res)!;
-    crearRecordatorios(ctx, yo.id);
-    entregarCartasFuturo(ctx, yo.id);
-    res.json({ sinLeer: sinLeer(yo.id) });
+    await crearRecordatorios(ctx, yo.id);
+    await entregarCartasFuturo(ctx, yo.id);
+    res.json({ sinLeer: await sinLeer(yo.id) });
   });
 
-  r.get("/notificaciones", exigirSesion, (_req, res) => {
+  r.get("/notificaciones", exigirSesion, async (_req, res) => {
     const yo = usuarioDe(res)!;
-    crearRecordatorios(ctx, yo.id);
-    entregarCartasFuturo(ctx, yo.id);
-    const lista = ctx.bd
+    await crearRecordatorios(ctx, yo.id);
+    await entregarCartasFuturo(ctx, yo.id);
+    const lista = await ctx.bd
       .select({
         id: notificaciones.id,
         tipo: notificaciones.tipo,
@@ -86,13 +88,13 @@ export function rutasNotificaciones(ctx: Contexto) {
       .orderBy(desc(notificaciones.creadoEn))
       .limit(LIMITE)
       .all();
-    const respuesta: Notificaciones = { lista, sinLeer: sinLeer(yo.id) };
+    const respuesta: Notificaciones = { lista, sinLeer: await sinLeer(yo.id) };
     res.json(respuesta);
   });
 
-  r.post("/notificaciones/leidas", exigirSesion, (_req, res) => {
+  r.post("/notificaciones/leidas", exigirSesion, async (_req, res) => {
     const yo = usuarioDe(res)!;
-    ctx.bd.update(notificaciones).set({ leida: true }).where(and(eq(notificaciones.usuarioId, yo.id), eq(notificaciones.leida, false))).run();
+    await ctx.bd.update(notificaciones).set({ leida: true }).where(and(eq(notificaciones.usuarioId, yo.id), eq(notificaciones.leida, false))).run();
     res.json({ sinLeer: 0 });
   });
 

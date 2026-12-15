@@ -30,22 +30,23 @@ const mensajeSubidas = (min: number) => `Cambiaste varias imágenes seguidas. Po
 export const urlImagen = (id: string) => `/api/imagenes/${id}`;
 
 /** Imágenes visibles de un uso, por objeto (para el directorio, el perfil y los eventos). */
-export function imagenesVisibles(ctx: Contexto, uso: UsoImagen, objetoIds: string[]): Map<string, string> {
+export async function imagenesVisibles(ctx: Contexto, uso: UsoImagen, objetoIds: string[]): Promise<Map<string, string>> {
   if (objetoIds.length === 0) return new Map();
   return new Map(
-    ctx.bd
-      .select({ id: imagenes.id, objetoId: imagenes.objetoId })
-      .from(imagenes)
-      .where(and(eq(imagenes.uso, uso), eq(imagenes.estado, "visible"), inArray(imagenes.objetoId, objetoIds)))
-      .all()
-      .map((f) => [f.objetoId, urlImagen(f.id)]),
+    (
+      await ctx.bd
+        .select({ id: imagenes.id, objetoId: imagenes.objetoId })
+        .from(imagenes)
+        .where(and(eq(imagenes.uso, uso), eq(imagenes.estado, "visible"), inArray(imagenes.objetoId, objetoIds)))
+        .all()
+    ).map((f) => [f.objetoId, urlImagen(f.id)]),
   );
 }
 
 /** Admin, o el psicólogo verificado que es ponente del evento. */
-export function puedeEditarPortada(ctx: Contexto, u: { id: string; rol: string }, ponentePsicologoId: string | null): boolean {
+export async function puedeEditarPortada(ctx: Contexto, u: { id: string; rol: string }, ponentePsicologoId: string | null): Promise<boolean> {
   if (u.rol === "admin") return true;
-  return u.rol === "psicologo" && ponentePsicologoId === u.id && esPsicologoVerificado(ctx, u.id);
+  return u.rol === "psicologo" && ponentePsicologoId === u.id && (await esPsicologoVerificado(ctx, u.id));
 }
 
 /** Cuerpo binario de hasta 2 MB; el exceso responde con un mensaje propio de imágenes. */
@@ -76,9 +77,10 @@ export function rutasImagenes(ctx: Contexto) {
     limitador.registrar(`subir-imagen:${yo.id}`);
     const id = randomUUID();
     // Cambiarla es subir una nueva: la anterior y sus reportes desaparecen (D-75).
-    ctx.bd.transaction((tx) => {
-      tx.delete(imagenes).where(and(eq(imagenes.uso, uso), eq(imagenes.objetoId, objetoId))).run();
-      tx.insert(imagenes)
+    await ctx.bd.transaction(async (tx) => {
+      await tx.delete(imagenes).where(and(eq(imagenes.uso, uso), eq(imagenes.objetoId, objetoId))).run();
+      await tx
+        .insert(imagenes)
         .values({ id, duenoId: yo.id, uso, objetoId, datos: img.datos, ancho: img.ancho, alto: img.alto, creadoEn: ctx.ahora().toISOString() })
         .run();
     });
@@ -90,8 +92,8 @@ export function rutasImagenes(ctx: Contexto) {
     ctx.bd.delete(imagenes).where(and(eq(imagenes.uso, uso), eq(imagenes.objetoId, objetoId))).run();
 
   // ---------- Servir una imagen visible ----------
-  r.get("/imagenes/:id", (req, res) => {
-    const img = ctx.bd
+  r.get("/imagenes/:id", async (req, res) => {
+    const img = await ctx.bd
       .select({ datos: imagenes.datos, estado: imagenes.estado })
       .from(imagenes)
       .where(eq(imagenes.id, String(req.params.id)))
@@ -100,48 +102,48 @@ export function rutasImagenes(ctx: Contexto) {
     // El contenido de una dirección nunca cambia, pero el admin puede ocultarla: la caché dura poco
     // para que una imagen ocultada deje de verse pronto también en los navegadores que ya la tenían.
     res.set("Cache-Control", "public, max-age=300, must-revalidate");
-    res.type("image/webp").send(img.datos);
+    res.type("image/webp").send(Buffer.from(img.datos));
   });
 
   // ---------- Foto del psicólogo verificado (RF-47) ----------
-  const exigirPsicologoVerificado = (_req: Request, res: Response, next: NextFunction) => {
+  const exigirPsicologoVerificado = async (_req: Request, res: Response, next: NextFunction) => {
     const yo = usuarioDe(res)!;
-    if (!esPsicologoVerificado(ctx, yo.id)) throw new ErrorApi(403, "SIN_PERMISO", "La foto se activa cuando tu cuenta esté verificada.");
+    if (!(await esPsicologoVerificado(ctx, yo.id))) throw new ErrorApi(403, "SIN_PERMISO", "La foto se activa cuando tu cuenta esté verificada.");
     next();
   };
   r.put("/yo/foto", exigirRol("psicologo"), exigirPsicologoVerificado, cuerpoImagen, (req, res) => guardar(req, res, "foto_psicologo", usuarioDe(res)!.id));
-  r.delete("/yo/foto", exigirRol("psicologo"), (_req, res) => {
-    quitar("foto_psicologo", usuarioDe(res)!.id);
+  r.delete("/yo/foto", exigirRol("psicologo"), async (_req, res) => {
+    await quitar("foto_psicologo", usuarioDe(res)!.id);
     res.status(204).end();
   });
 
   // ---------- Portada de evento (RF-48) ----------
-  const exigirPortada = (req: Request, res: Response, next: NextFunction) => {
-    const ev = ctx.bd.select({ ponente: eventos.ponentePsicologoId }).from(eventos).where(eq(eventos.id, String(req.params.id))).get();
+  const exigirPortada = async (req: Request, res: Response, next: NextFunction) => {
+    const ev = await ctx.bd.select({ ponente: eventos.ponentePsicologoId }).from(eventos).where(eq(eventos.id, String(req.params.id))).get();
     if (!ev) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa charla.");
-    if (!puedeEditarPortada(ctx, usuarioDe(res)!, ev.ponente)) {
+    if (!(await puedeEditarPortada(ctx, usuarioDe(res)!, ev.ponente))) {
       throw new ErrorApi(403, "SIN_PERMISO", "Solo el equipo de EntreNos y el ponente pueden cambiar esta portada.");
     }
     next();
   };
   r.put("/eventos/:id/portada", exigirSesion, exigirPortada, cuerpoImagen, (req, res) => guardar(req, res, "portada_evento", String(req.params.id)));
-  r.delete("/eventos/:id/portada", exigirSesion, exigirPortada, (req, res) => {
-    quitar("portada_evento", String(req.params.id));
+  r.delete("/eventos/:id/portada", exigirSesion, exigirPortada, async (req, res) => {
+    await quitar("portada_evento", String(req.params.id));
     res.status(204).end();
   });
 
   // ---------- Reportar una imagen (RF-49, RN-14) ----------
-  r.post("/imagenes/:id/reportes", exigirSesion, (req, res) => {
+  r.post("/imagenes/:id/reportes", exigirSesion, async (req, res) => {
     const yo = usuarioDe(res)!;
     const { motivo } = EsquemaReporte.parse(req.body);
-    if (yo.rol === "psicologo" && !esPsicologoVerificado(ctx, yo.id)) {
+    if (yo.rol === "psicologo" && !(await esPsicologoVerificado(ctx, yo.id))) {
       throw new ErrorApi(403, "SIN_PERMISO", "Esta acción no está disponible para tu cuenta.");
     }
-    const img = ctx.bd.select().from(imagenes).where(eq(imagenes.id, String(req.params.id))).get();
+    const img = await ctx.bd.select().from(imagenes).where(eq(imagenes.id, String(req.params.id))).get();
     if (!img) throw new ErrorApi(404, "NO_ENCONTRADO", "Esta imagen ya no está disponible.");
     if (img.duenoId === yo.id) throw new ErrorApi(422, "PROPIO", "No puedes reportar una imagen que subiste tú.");
 
-    const ya = ctx.bd
+    const ya = await ctx.bd
       .select({ id: reportesImagen.id })
       .from(reportesImagen)
       .where(and(eq(reportesImagen.imagenId, img.id), eq(reportesImagen.reportanteId, yo.id)))
@@ -152,83 +154,87 @@ export function rutasImagenes(ctx: Contexto) {
     }
     // El cupo diario de reportes es uno solo para publicaciones e imágenes.
     limitador.consumir(`reportar:${yo.id}`, limites.reportesPorDia, DIA, mensajeReportes);
-    ctx.bd.insert(reportesImagen).values({ id: randomUUID(), imagenId: img.id, reportanteId: yo.id, motivo, creadoEn: ctx.ahora().toISOString() }).run();
+    await ctx.bd.insert(reportesImagen).values({ id: randomUUID(), imagenId: img.id, reportanteId: yo.id, motivo, creadoEn: ctx.ahora().toISOString() }).run();
 
-    const cuentas = ctx.bd
-      .select({ n: countDistinct(reportesImagen.reportanteId) })
-      .from(reportesImagen)
-      .where(and(eq(reportesImagen.imagenId, img.id), eq(reportesImagen.resuelto, false)))
-      .get()!.n;
+    const cuentas = (
+      await ctx.bd
+        .select({ n: countDistinct(reportesImagen.reportanteId) })
+        .from(reportesImagen)
+        .where(and(eq(reportesImagen.imagenId, img.id), eq(reportesImagen.resuelto, false)))
+        .get()
+    )!.n;
     if (img.estado === "visible" && cuentas >= moderacion.umbralReportes) {
-      ctx.bd.update(imagenes).set({ estado: "oculta_provisional", motivoEstado: "Reportes de la comunidad" }).where(eq(imagenes.id, img.id)).run();
-      registrarEvento(ctx, {
+      await ctx.bd.update(imagenes).set({ estado: "oculta_provisional", motivoEstado: "Reportes de la comunidad" }).where(eq(imagenes.id, img.id)).run();
+      await registrarEvento(ctx, {
         tipo: "imagen ocultada provisionalmente",
         actor: "comunidad",
         objetoTipo: "imagen",
         objetoId: img.id,
         motivo: `${cuentas} reportes de cuentas distintas`,
       });
-      avisarImagenOculta(ctx, img);
+      await avisarImagenOculta(ctx, img);
     }
     res.status(201).json({ yaReportado: false });
   });
 
   // ---------- Revisión del admin ----------
-  r.get("/admin/imagenes/reportadas", exigirRol("admin"), (_req, res) => {
-    const conReportes = ctx.bd
-      .selectDistinct({ id: reportesImagen.imagenId })
-      .from(reportesImagen)
-      .where(eq(reportesImagen.resuelto, false))
-      .all()
-      .map((x) => x.id);
-    const filas = ctx.bd
+  r.get("/admin/imagenes/reportadas", exigirRol("admin"), async (_req, res) => {
+    const conReportes = (
+      await ctx.bd
+        .selectDistinct({ id: reportesImagen.imagenId })
+        .from(reportesImagen)
+        .where(eq(reportesImagen.resuelto, false))
+        .all()
+    ).map((x) => x.id);
+    const filas = await ctx.bd
       .select({ id: imagenes.id, uso: imagenes.uso, objetoId: imagenes.objetoId, estado: imagenes.estado, creadoEn: imagenes.creadoEn })
       .from(imagenes)
       .where(or(eq(imagenes.estado, "oculta_provisional"), conReportes.length ? inArray(imagenes.id, conReportes) : undefined))
       .orderBy(asc(imagenes.creadoEn))
       .all();
     const motivos = filas.length
-      ? ctx.bd
+      ? await ctx.bd
           .select({ id: reportesImagen.imagenId, motivo: reportesImagen.motivo })
           .from(reportesImagen)
           .where(and(inArray(reportesImagen.imagenId, filas.map((f) => f.id)), eq(reportesImagen.resuelto, false)))
           .all()
       : [];
-    const nombreDe = (uso: UsoImagen, objetoId: string) =>
+    const nombreDe = async (uso: UsoImagen, objetoId: string) =>
       uso === "foto_psicologo"
-        ? (ctx.bd.select({ n: perfilesPsicologo.nombre }).from(perfilesPsicologo).where(eq(perfilesPsicologo.usuarioId, objetoId)).get()?.n ?? "Psicólogo")
-        : (ctx.bd.select({ n: eventos.titulo }).from(eventos).where(eq(eventos.id, objetoId)).get()?.n ?? "Charla");
-    const lista: ImagenReportada[] = filas.map((f) => {
+        ? ((await ctx.bd.select({ n: perfilesPsicologo.nombre }).from(perfilesPsicologo).where(eq(perfilesPsicologo.usuarioId, objetoId)).get())?.n ?? "Psicólogo")
+        : ((await ctx.bd.select({ n: eventos.titulo }).from(eventos).where(eq(eventos.id, objetoId)).get())?.n ?? "Charla");
+    const lista: ImagenReportada[] = [];
+    for (const f of filas) {
       const propios = motivos.filter((m) => m.id === f.id);
       const conteo: Partial<Record<MotivoReporte, number>> = {};
       for (const m of propios) conteo[m.motivo as MotivoReporte] = (conteo[m.motivo as MotivoReporte] ?? 0) + 1;
       // El admin necesita verla aunque esté oculta: la recibe como datos en línea.
-      const datos = ctx.bd.select({ d: imagenes.datos }).from(imagenes).where(eq(imagenes.id, f.id)).get()!.d;
-      return {
+      const datos = (await ctx.bd.select({ d: imagenes.datos }).from(imagenes).where(eq(imagenes.id, f.id)).get())!.d;
+      lista.push({
         id: f.id,
-        url: `data:image/webp;base64,${datos.toString("base64")}`,
+        url: `data:image/webp;base64,${Buffer.from(datos).toString("base64")}`,
         uso: f.uso,
-        de: nombreDe(f.uso, f.objetoId),
+        de: await nombreDe(f.uso, f.objetoId),
         estado: f.estado,
         reportes: propios.length,
         motivos: conteo,
         creadoEn: f.creadoEn,
-      };
-    });
+      });
+    }
     res.json(lista);
   });
 
   function decidir(accion: "ocultar" | "restaurar") {
-    return (req: Request, res: Response) => {
+    return async (req: Request, res: Response) => {
       const yo = usuarioDe(res)!;
       const { motivo } = EsquemaMotivoModeracion.parse(req.body);
-      const img = ctx.bd.select().from(imagenes).where(eq(imagenes.id, String(req.params.id))).get();
+      const img = await ctx.bd.select().from(imagenes).where(eq(imagenes.id, String(req.params.id))).get();
       if (!img) throw new ErrorApi(404, "NO_ENCONTRADO", "Esta imagen ya no está disponible.");
       const estado = accion === "ocultar" ? "oculta" : "visible";
-      ctx.bd.update(imagenes).set({ estado, motivoEstado: motivo }).where(eq(imagenes.id, img.id)).run();
-      ctx.bd.update(reportesImagen).set({ resuelto: true }).where(eq(reportesImagen.imagenId, img.id)).run();
-      registrarEvento(ctx, { tipo: accion === "ocultar" ? "imagen ocultada" : "imagen restaurada", actor: yo.alias, objetoTipo: "imagen", objetoId: img.id, motivo });
-      if (accion === "ocultar" && img.estado === "visible") avisarImagenOculta(ctx, img);
+      await ctx.bd.update(imagenes).set({ estado, motivoEstado: motivo }).where(eq(imagenes.id, img.id)).run();
+      await ctx.bd.update(reportesImagen).set({ resuelto: true }).where(eq(reportesImagen.imagenId, img.id)).run();
+      await registrarEvento(ctx, { tipo: accion === "ocultar" ? "imagen ocultada" : "imagen restaurada", actor: yo.alias, objetoTipo: "imagen", objetoId: img.id, motivo });
+      if (accion === "ocultar" && img.estado === "visible") await avisarImagenOculta(ctx, img);
       res.json({ estado });
     };
   }

@@ -70,6 +70,9 @@ export const entorno = {
   // Render asigna el puerto en PORT; en local se usa PUERTO.
   puerto: Number(process.env.PUERTO ?? process.env.PORT ?? 3000),
   rutaBd: process.env.BD_RUTA ?? path.join(RAIZ, "datos", "entrenos.sqlite"),
+  // Turso (D-95): si TURSO_DATABASE_URL está definida, se usa SQLite gestionado persistente.
+  tursoUrl: process.env.TURSO_DATABASE_URL?.trim() || undefined,
+  tursoToken: process.env.TURSO_AUTH_TOKEN?.trim() || undefined,
   produccion: process.env.NODE_ENV === "production",
   adminAlias: process.env.ADMIN_ALIAS,
   adminContrasena: process.env.ADMIN_CONTRASENA,

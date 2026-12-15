@@ -5,7 +5,7 @@ import { agenteConCuenta, crearEntorno } from "../ayudantes.ts";
 
 describe("Batería de inyección de código (RNF-03)", () => {
   it("las 20 cargas quedan como texto literal", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     // Varias cuentas para no chocar con el límite de 10 publicaciones por hora
     const cuentas = await Promise.all(["CodigoUno", "CodigoDos", "CodigoTres"].map((a) => agenteConCuenta(e, a)));
     const foroId = e.idForo("nunca-he-contado");

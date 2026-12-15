@@ -24,26 +24,31 @@ export function clasificadorSimulado(decidir: (texto: string) => ResultadoModelo
 
 export const seguroSiempre = () => clasificadorSimulado(() => ({ clasificacion: "SEGURO", motivo: "", reescritura: null }));
 
-function sembrarForos(bd: Bd) {
+async function sembrarForos(bd: Bd) {
   const idPorSlug = new Map<string, string>();
+  const forosPorSlug = new Map<string, string>();
   for (const c of cargarCategorias()) {
     const id = randomUUID();
-    bd.insert(categorias).values({ id, ...c }).run();
+    await bd.insert(categorias).values({ id, ...c }).run();
     idPorSlug.set(c.slug, id);
   }
   for (const f of cargarForos()) {
-    bd.insert(foros)
-      .values({ id: randomUUID(), slug: f.slug, categoriaId: idPorSlug.get(f.categoria)!, titulo: f.titulo, descripcion: f.descripcion })
+    const id = randomUUID();
+    await bd
+      .insert(foros)
+      .values({ id, slug: f.slug, categoriaId: idPorSlug.get(f.categoria)!, titulo: f.titulo, descripcion: f.descripcion })
       .run();
+    forosPorSlug.set(f.slug, id);
   }
+  return forosPorSlug;
 }
 
 /** App con base en memoria, foros sembrados, reloj controlable y clasificador simulado. */
-export function crearEntorno(opciones: { inicio?: Date; clasificador?: Clasificador | null; esperaMaximaMs?: number } = {}) {
+export async function crearEntorno(opciones: { inicio?: Date; clasificador?: Clasificador | null; esperaMaximaMs?: number } = {}) {
   let ahora = opciones.inicio ?? new Date("2026-12-10T15:00:00.000Z");
   const reloj = () => ahora;
-  const bd = abrirBd(":memory:");
-  sembrarForos(bd);
+  const bd = await abrirBd(":memory:");
+  const forosPorSlug = await sembrarForos(bd);
   const clasificador = opciones.clasificador === undefined ? seguroSiempre() : opciones.clasificador;
   const ctx: Contexto = {
     bd,
@@ -61,10 +66,12 @@ export function crearEntorno(opciones: { inicio?: Date; clasificador?: Clasifica
     },
     agente: () => request.agent(app),
     idForo(slug: string) {
-      return bd.select().from(foros).all().find((f) => f.slug === slug)!.id;
+      return forosPorSlug.get(slug)!;
     },
   };
 }
+
+export type Entorno = Awaited<ReturnType<typeof crearEntorno>>;
 
 export const registroValido = (alias = "BrisaSerena42") => ({
   alias,
@@ -74,17 +81,17 @@ export const registroValido = (alias = "BrisaSerena42") => ({
 });
 
 /** Agente con una cuenta de usuario recién creada. */
-export async function agenteConCuenta(entorno: ReturnType<typeof crearEntorno>, alias = "BrisaSerena42") {
+export async function agenteConCuenta(entorno: Entorno, alias = "BrisaSerena42") {
   const a = entorno.agente();
   await a.post("/api/registro").send(registroValido(alias)).expect(201);
   return a;
 }
 
 /** Crea una cuenta de administrador directamente en la base y devuelve un agente con su sesión. */
-export async function agenteAdmin(entorno: ReturnType<typeof crearEntorno>, alias = "AdminPrueba") {
+export async function agenteAdmin(entorno: Entorno, alias = "AdminPrueba") {
   const { hash } = await import("@node-rs/argon2");
   const { usuarios } = await import("../servidor/db/esquema.ts");
-  entorno.ctx.bd
+  await entorno.ctx.bd
     .insert(usuarios)
     .values({ id: randomUUID(), alias, aliasClave: alias.toLowerCase(), hashContrasena: await hash("clave-admin-123"), rol: "admin" })
     .run();

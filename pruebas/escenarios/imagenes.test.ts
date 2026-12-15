@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { eventos, imagenes } from "../../servidor/db/esquema.ts";
 import { agenteAdmin, agenteConCuenta, crearEntorno } from "../ayudantes.ts";
 
-type Entorno = ReturnType<typeof crearEntorno>;
+type Entorno = Awaited<ReturnType<typeof crearEntorno>>;
 type Agente = ReturnType<Entorno["agente"]>;
 
 const solicitud = (alias: string) => ({
@@ -39,9 +39,9 @@ const fotoConGps = () =>
 
 const subir = (a: Agente, ruta: string, datos: Buffer, tipo = "image/jpeg") => a.put(ruta).set("Content-Type", tipo).send(datos);
 
-function eventoDe(e: Entorno, ponentePsicologoId: string | null = null) {
+async function eventoDe(e: Entorno, ponentePsicologoId: string | null = null) {
   const id = randomUUID();
-  e.ctx.bd
+  await e.ctx.bd
     .insert(eventos)
     .values({
       id,
@@ -60,7 +60,7 @@ function eventoDe(e: Entorno, ponentePsicologoId: string | null = null) {
 
 describe("Foto del psicólogo (RF-47, RN-21)", () => {
   it("G-30: la foto sube sin ningún metadato y aparece en el directorio y el perfil", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi } = await psicologo(e);
     const original = await fotoConGps();
     expect((await sharp(original).metadata()).exif).toBeDefined();
@@ -87,7 +87,7 @@ describe("Foto del psicólogo (RF-47, RN-21)", () => {
   });
 
   it("cambiarla crea una dirección nueva y la anterior deja de existir; quitarla vuelve a la inicial", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi } = await psicologo(e);
     const primera = (await subir(psi, "/api/yo/foto", await fotoConGps())).body.url;
     const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: "#FFC8A8" } }).png().toBuffer();
@@ -101,18 +101,18 @@ describe("Foto del psicólogo (RF-47, RN-21)", () => {
   });
 
   it("G-31: una persona anónima, un psicólogo pendiente o alguien sin sesión no pueden subir imágenes", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foto = await fotoConGps();
     const brisa = await agenteConCuenta(e);
     expect((await subir(brisa, "/api/yo/foto", foto)).status).toBe(403);
     expect((await subir(e.agente(), "/api/yo/foto", foto)).status).toBe(401);
     const { psi } = await psicologo(e, "DrPendiente", false);
     expect((await subir(psi, "/api/yo/foto", foto)).status).toBe(403);
-    expect(e.ctx.bd.select().from(imagenes).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(imagenes).all()).toHaveLength(0);
   });
 
   it("se rechaza lo que no es imagen aunque diga serlo, lo que pesa más de 2 MB y los formatos no admitidos", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi } = await psicologo(e);
     const ejecutable = Buffer.concat([Buffer.from("MZ"), Buffer.alloc(2000, 1)]);
     const r = await subir(psi, "/api/yo/foto", ejecutable);
@@ -127,11 +127,11 @@ describe("Foto del psicólogo (RF-47, RN-21)", () => {
     expect((await subir(psi, "/api/yo/foto", gif, "image/gif")).status).toBe(415);
     // Un GIF disfrazado de PNG se detecta por su contenido.
     expect((await subir(psi, "/api/yo/foto", gif, "image/png")).status).toBe(422);
-    expect(e.ctx.bd.select().from(imagenes).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(imagenes).all()).toHaveLength(0);
   });
 
   it("una subida desde otro sitio se rechaza", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi } = await psicologo(e);
     const r = await psi.put("/api/yo/foto").set("Origin", "https://otro-sitio.example").set("Content-Type", "image/jpeg").send(await fotoConGps());
     expect(r.status).toBe(403);
@@ -140,11 +140,11 @@ describe("Foto del psicólogo (RF-47, RN-21)", () => {
 
 describe("Portada de evento (RF-48)", () => {
   it("el admin y el ponente verificado la ponen; otro psicólogo y una persona anónima no", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi: ponente, admin, id: ponenteId } = await psicologo(e);
     const { psi: otro } = await psicologo(e, "DrOtro");
     const brisa = await agenteConCuenta(e);
-    const ev = eventoDe(e, ponenteId);
+    const ev = await eventoDe(e, ponenteId);
     const foto = await fotoConGps();
 
     expect((await subir(otro, `/api/eventos/${ev}/portada`, foto)).status).toBe(403);
@@ -164,7 +164,7 @@ describe("Portada de evento (RF-48)", () => {
 
 describe("Reportar imágenes (RF-49, RN-14)", () => {
   it("G-32: al tercer reporte de cuentas distintas la foto se oculta y su dueño recibe el aviso", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi, admin } = await psicologo(e);
     const url: string = (await subir(psi, "/api/yo/foto", await fotoConGps())).body.url;
     const id = url.split("/").pop()!;
@@ -197,7 +197,7 @@ describe("Reportar imágenes (RF-49, RN-14)", () => {
   });
 
   it("solo el admin revisa imágenes; el dueño puede subir otra tras el ocultamiento", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi, admin } = await psicologo(e);
     const url: string = (await subir(psi, "/api/yo/foto", await fotoConGps())).body.url;
     const id = url.split("/").pop()!;
@@ -215,10 +215,10 @@ describe("Reportar imágenes (RF-49, RN-14)", () => {
 
 describe("Eliminar mi cuenta (RF-38) con imágenes", () => {
   it("al eliminar la cuenta del psicólogo se borra su foto", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi } = await psicologo(e);
     await subir(psi, "/api/yo/foto", await fotoConGps()).expect(201);
     await psi.delete("/api/cuenta").send({ contrasena: "una-clave-larga", confirmo: true }).expect(204);
-    expect(e.ctx.bd.select().from(imagenes).all()).toHaveLength(0);
+    expect(await e.ctx.bd.select().from(imagenes).all()).toHaveLength(0);
   });
 });

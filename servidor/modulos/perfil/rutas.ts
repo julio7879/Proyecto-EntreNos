@@ -12,9 +12,9 @@ const LIMITE_ACTIVIDAD = 100;
 export function rutasPerfil(ctx: Contexto) {
   const r = Router();
 
-  r.get("/yo/actividad", exigirSesion, (_req, res) => {
+  r.get("/yo/actividad", exigirSesion, async (_req, res) => {
     const yo = usuarioDe(res)!;
-    const filas = ctx.bd
+    const filas = await ctx.bd
       .select({
         id: publicaciones.id,
         padreId: publicaciones.padreId,
@@ -36,25 +36,27 @@ export function rutasPerfil(ctx: Contexto) {
     const gestos = new Map(
       ids.length === 0
         ? []
-        : ctx.bd
-            .select({ id: reacciones.publicacionId, n: count() })
-            .from(reacciones)
-            .where(inArray(reacciones.publicacionId, ids))
-            .groupBy(reacciones.publicacionId)
-            .all()
-            .map((g) => [g.id, g.n]),
+        : (
+            await ctx.bd
+              .select({ id: reacciones.publicacionId, n: count() })
+              .from(reacciones)
+              .where(inArray(reacciones.publicacionId, ids))
+              .groupBy(reacciones.publicacionId)
+              .all()
+          ).map((g) => [g.id, g.n]),
     );
     const idsHistorias = filas.filter((f) => f.padreId === null).map((f) => f.id);
     const comentarios = new Map(
       idsHistorias.length === 0
         ? []
-        : ctx.bd
-            .select({ id: publicaciones.padreId, n: count() })
-            .from(publicaciones)
-            .where(and(inArray(publicaciones.padreId, idsHistorias), eq(publicaciones.estado, "visible")))
-            .groupBy(publicaciones.padreId)
-            .all()
-            .map((c) => [c.id!, c.n]),
+        : (
+            await ctx.bd
+              .select({ id: publicaciones.padreId, n: count() })
+              .from(publicaciones)
+              .where(and(inArray(publicaciones.padreId, idsHistorias), eq(publicaciones.estado, "visible")))
+              .groupBy(publicaciones.padreId)
+              .all()
+          ).map((c) => [c.id!, c.n]),
     );
     const lista: ElementoActividad[] = filas.map((f) => ({
       id: f.id,
@@ -71,33 +73,35 @@ export function rutasPerfil(ctx: Contexto) {
     res.json(lista);
   });
 
-  r.get("/admin/cuentas", exigirRol("admin"), (_req, res) => {
-    const conteo = (soloHistorias: boolean) =>
+  r.get("/admin/cuentas", exigirRol("admin"), async (_req, res) => {
+    const conteo = async (soloHistorias: boolean) =>
       new Map(
-        ctx.bd
-          .select({ id: publicaciones.autorId, n: count() })
-          .from(publicaciones)
-          .where(soloHistorias ? isNull(publicaciones.padreId) : isNotNull(publicaciones.padreId))
-          .groupBy(publicaciones.autorId)
-          .all()
-          .map((c) => [c.id, c.n]),
+        (
+          await ctx.bd
+            .select({ id: publicaciones.autorId, n: count() })
+            .from(publicaciones)
+            .where(soloHistorias ? isNull(publicaciones.padreId) : isNotNull(publicaciones.padreId))
+            .groupBy(publicaciones.autorId)
+            .all()
+        ).map((c) => [c.id, c.n]),
       );
-    const historias = conteo(true);
-    const comentarios = conteo(false);
-    const lista: CuentaAdmin[] = ctx.bd
-      .select({
-        id: usuarios.id,
-        alias: usuarios.alias,
-        rol: usuarios.rol,
-        rangoEdad: usuarios.rangoEdad,
-        creadoEn: usuarios.creadoEn,
-        estadoPsicologo: perfilesPsicologo.estado,
-      })
-      .from(usuarios)
-      .leftJoin(perfilesPsicologo, eq(perfilesPsicologo.usuarioId, usuarios.id))
-      .orderBy(desc(usuarios.creadoEn))
-      .all()
-      .map(({ id, ...c }) => ({ ...c, historias: historias.get(id) ?? 0, comentarios: comentarios.get(id) ?? 0 }));
+    const historias = await conteo(true);
+    const comentarios = await conteo(false);
+    const lista: CuentaAdmin[] = (
+      await ctx.bd
+        .select({
+          id: usuarios.id,
+          alias: usuarios.alias,
+          rol: usuarios.rol,
+          rangoEdad: usuarios.rangoEdad,
+          creadoEn: usuarios.creadoEn,
+          estadoPsicologo: perfilesPsicologo.estado,
+        })
+        .from(usuarios)
+        .leftJoin(perfilesPsicologo, eq(perfilesPsicologo.usuarioId, usuarios.id))
+        .orderBy(desc(usuarios.creadoEn))
+        .all()
+    ).map(({ id, ...c }) => ({ ...c, historias: historias.get(id) ?? 0, comentarios: comentarios.get(id) ?? 0 }));
     res.json(lista);
   });
 

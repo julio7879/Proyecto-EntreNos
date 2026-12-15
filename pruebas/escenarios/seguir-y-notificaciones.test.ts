@@ -4,7 +4,7 @@ import { eventos, inscripcionesEvento, usuarios } from "../../servidor/db/esquem
 import { eq } from "drizzle-orm";
 import { agenteAdmin, agenteConCuenta, crearEntorno } from "../ayudantes.ts";
 
-type Entorno = ReturnType<typeof crearEntorno>;
+type Entorno = Awaited<ReturnType<typeof crearEntorno>>;
 
 const solicitud = (alias: string) => ({
   alias,
@@ -30,7 +30,7 @@ const textos = async (a: ReturnType<Entorno["agente"]>) => (await a.get("/api/no
 
 describe("Seguir a psicólogos verificados (D-68, D-69)", () => {
   it("se sigue y se deja de seguir; el público solo ve el total, nunca los alias", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     await psicologoVerificado(e);
     const brisa = await agenteConCuenta(e);
     const r = await brisa.put("/api/psicologos/DraMarta/seguir");
@@ -52,7 +52,7 @@ describe("Seguir a psicólogos verificados (D-68, D-69)", () => {
   });
 
   it("no se sigue a personas anónimas, a psicólogos pendientes ni a uno mismo; el admin no sigue", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi, admin } = await psicologoVerificado(e);
     const brisa = await agenteConCuenta(e);
     await agenteConCuenta(e, "LagoTranquilo88");
@@ -67,7 +67,7 @@ describe("Seguir a psicólogos verificados (D-68, D-69)", () => {
 
 describe("Campana de avisos (D-70, D-71)", () => {
   it("avisa a quienes siguen al psicólogo cuando su charla queda publicada", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const { psi, admin } = await psicologoVerificado(e);
     const brisa = await agenteConCuenta(e);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -94,12 +94,12 @@ describe("Campana de avisos (D-70, D-71)", () => {
   });
 
   it("recuerda una sola vez la charla en la que me apunté, dentro de las 24 h previas", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const brisa = await agenteConCuenta(e);
-    const yoId = e.ctx.bd.select().from(usuarios).where(eq(usuarios.alias, "BrisaSerena42")).get()!.id;
-    const charla = (titulo: string, horas: number) => {
+    const yoId = (await e.ctx.bd.select().from(usuarios).where(eq(usuarios.alias, "BrisaSerena42")).get())!.id;
+    const charla = async (titulo: string, horas: number) => {
       const id = randomUUID();
-      e.ctx.bd
+      await e.ctx.bd
         .insert(eventos)
         .values({
           id,
@@ -112,11 +112,11 @@ describe("Campana de avisos (D-70, D-71)", () => {
           estado: "PUBLICADO",
         })
         .run();
-      e.ctx.bd.insert(inscripcionesEvento).values({ eventoId: id, usuarioId: yoId }).run();
+      await e.ctx.bd.insert(inscripcionesEvento).values({ eventoId: id, usuarioId: yoId }).run();
       return id;
     };
-    charla("Charla lejana", 30); // faltan más de 24 h: todavía no
-    const cercana = charla("Cuidar el sueño", 20);
+    await charla("Charla lejana", 30); // faltan más de 24 h: todavía no
+    const cercana = await charla("Cuidar el sueño", 20);
     expect((await brisa.get("/api/notificaciones/sin-leer")).body.sinLeer).toBe(1);
     expect((await brisa.get("/api/notificaciones/sin-leer")).body.sinLeer).toBe(1); // no se repite
     const lista = (await brisa.get("/api/notificaciones")).body.lista;
@@ -126,7 +126,7 @@ describe("Campana de avisos (D-70, D-71)", () => {
   });
 
   it("avisa de comentarios y respuestas, sin copiar el texto y nunca de lo propio", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("dias-grises");
     const autora = await agenteConCuenta(e);
     const lago = await agenteConCuenta(e, "LagoTranquilo88");
@@ -147,7 +147,7 @@ describe("Campana de avisos (D-70, D-71)", () => {
   });
 
   it("agrupa los gestos de apoyo mientras el aviso no se lee", async () => {
-    const e = crearEntorno();
+    const e = await crearEntorno();
     const foroId = e.idForo("dias-grises");
     const autora = await agenteConCuenta(e);
     const historiaId = (await autora.post("/api/publicaciones").send({ foroId, texto: "Hoy me costó mucho salir de la cama" })).body.historia.id;

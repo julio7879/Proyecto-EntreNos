@@ -22,11 +22,11 @@ function vencimiento(ctx: Contexto, recordar: boolean, desde: Date): Date {
   return new Date(desde.getTime() + ms);
 }
 
-export function crearSesion(ctx: Contexto, usuarioId: string, recordar: boolean) {
+export async function crearSesion(ctx: Contexto, usuarioId: string, recordar: boolean) {
   const token = randomBytes(32).toString("base64url");
   const ahora = ctx.ahora();
   const expira = vencimiento(ctx, recordar, ahora);
-  ctx.bd
+  await ctx.bd
     .insert(sesiones)
     .values({
       id: randomUUID(),
@@ -41,9 +41,9 @@ export function crearSesion(ctx: Contexto, usuarioId: string, recordar: boolean)
 }
 
 /** Devuelve el usuario de la sesión o null. Renueva la ventana de inactividad. */
-export function resolverSesion(ctx: Contexto, token: string | undefined): UsuarioSesion | null {
+export async function resolverSesion(ctx: Contexto, token: string | undefined): Promise<UsuarioSesion | null> {
   if (!token) return null;
-  const fila = ctx.bd
+  const fila = await ctx.bd
     .select({
       sesionId: sesiones.id,
       recordar: sesiones.recordar,
@@ -60,15 +60,15 @@ export function resolverSesion(ctx: Contexto, token: string | undefined): Usuari
   if (!fila) return null;
   const ahora = ctx.ahora();
   if (new Date(fila.expiraEn) <= ahora) {
-    ctx.bd.delete(sesiones).where(eq(sesiones.id, fila.sesionId)).run();
+    await ctx.bd.delete(sesiones).where(eq(sesiones.id, fila.sesionId)).run();
     return null;
   }
   const cambios: { ultimaActividad: string; expiraEn?: string } = { ultimaActividad: ahora.toISOString() };
   if (!fila.recordar) cambios.expiraEn = vencimiento(ctx, false, ahora).toISOString();
-  ctx.bd.update(sesiones).set(cambios).where(eq(sesiones.id, fila.sesionId)).run();
+  await ctx.bd.update(sesiones).set(cambios).where(eq(sesiones.id, fila.sesionId)).run();
   return { id: fila.id, alias: fila.alias, rol: fila.rol, rangoEdad: fila.rangoEdad };
 }
 
-export function cerrarSesion(ctx: Contexto, token: string | undefined) {
-  if (token) ctx.bd.delete(sesiones).where(eq(sesiones.hashToken, huella(token))).run();
+export async function cerrarSesion(ctx: Contexto, token: string | undefined) {
+  if (token) await ctx.bd.delete(sesiones).where(eq(sesiones.hashToken, huella(token))).run();
 }
