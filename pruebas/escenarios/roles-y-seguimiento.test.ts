@@ -18,6 +18,7 @@ async function psicologoVerificado(e: Entorno, admin: Awaited<ReturnType<typeof 
   await psi.post("/api/psicologos/solicitud").send(solicitud()).expect(201);
   const [s] = (await admin.get("/api/admin/solicitudes")).body;
   await admin.post(`/api/admin/solicitudes/${s.usuarioId}/aprobar`).send({ motivo: "Tarjeta validada" }).expect(200);
+  await psi.post("/api/sesion").send({ alias: "DraMarta", contrasena: "clave-psicologa-1" }).expect(200);
   return psi;
 }
 
@@ -26,22 +27,27 @@ describe("Solicitud de verificación de psicólogos (D-96)", () => {
     const e = await crearEntorno();
     const admin = await agenteAdmin(e);
     const psi = e.agente();
-    await psi.post("/api/psicologos/solicitud").send(solicitud()).expect(201);
-    expect((await psi.get("/api/yo")).body).toMatchObject({ rol: "psicologo", estadoPsicologo: "PENDIENTE", motivoRechazo: null });
+    expect((await psi.post("/api/psicologos/solicitud").send(solicitud())).body).toEqual({ estado: "PENDIENTE" });
+    // D-98: no abre sesión; al intentar entrar se le dice que está en espera.
+    expect((await psi.get("/api/yo")).status).toBe(401);
+    const entrar = () => psi.post("/api/sesion").send({ alias: "DraMarta", contrasena: "clave-psicologa-1" });
+    expect((await entrar()).body.error.codigo).toBe("SOLICITUD_PENDIENTE");
+    // Una solicitud sin aprobar no cuenta como cuenta activa.
+    expect((await admin.get("/api/admin/cuentas")).body.map((c: { alias: string }) => c.alias)).not.toContain("DraMarta");
 
     const avisosAdmin = (await admin.get("/api/notificaciones")).body;
     expect(avisosAdmin.lista).toEqual([expect.objectContaining({ tipo: "solicitud_psicologo", enlace: "/admin" })]);
     expect(avisosAdmin.lista[0].texto).toContain("DraMarta");
 
-    // En espera solo lee: no sigue cuentas.
     await agenteConCuenta(e);
-    expect((await psi.put("/api/cuentas/BrisaSerena42/seguimiento")).status).toBe(403);
+    expect((await psi.put("/api/cuentas/BrisaSerena42/seguimiento")).status).toBe(401);
 
     const [s] = (await admin.get("/api/admin/solicitudes")).body;
     await admin.post(`/api/admin/solicitudes/${s.usuarioId}/rechazar`).send({ motivo: "La tarjeta no coincide con el registro" }).expect(200);
-    expect((await psi.get("/api/yo")).body).toMatchObject({ estadoPsicologo: "RECHAZADO", motivoRechazo: "La tarjeta no coincide con el registro" });
-    const avisosPsi = (await psi.get("/api/notificaciones")).body;
-    expect(avisosPsi.lista).toEqual([expect.objectContaining({ tipo: "verificacion_psicologo", enlace: "/cuenta" })]);
+    // Rechazada: sigue sin poder entrar y ve el motivo.
+    const rechazo = await entrar();
+    expect(rechazo.status).toBe(403);
+    expect(rechazo.body.error).toMatchObject({ codigo: "SOLICITUD_RECHAZADA", detalles: { motivo: "La tarjeta no coincide con el registro" } });
   });
 });
 
@@ -100,5 +106,49 @@ describe("Seguimiento discreto de cuentas por psicólogos verificados (D-96)", (
     const usuario = await agenteConCuenta(e);
     expect((await usuario.put("/api/cuentas/Lunita15/seguimiento")).status).toBe(403);
     expect((await admin.get("/api/yo/cuentas-en-seguimiento")).status).toBe(403);
+  });
+});
+
+describe("Validación de los formularios de acceso (D-97)", () => {
+  it("la solicitud de psicólogo devuelve un mensaje por cada campo que no sirve", async () => {
+    const e = await crearEntorno();
+    const r = await e
+      .agente()
+      .post("/api/psicologos/solicitud")
+      .send({ ...solicitud("Dra_3001234567", "TP 12/34"), contacto: "pregunten por mí" });
+    expect(r.status).toBe(422);
+    expect(Object.keys(r.body.error.detalles.errores).sort()).toEqual(["alias", "contacto", "tarjetaProfesional"]);
+  });
+
+  it("al entrar, un alias o una contraseña vacíos no se aceptan y el error no dice si el alias existe", async () => {
+    const e = await crearEntorno();
+    await agenteConCuenta(e);
+    expect((await e.agente().post("/api/sesion").send({ alias: "", contrasena: "x" })).status).toBe(422);
+    const malaClave = await e.agente().post("/api/sesion").send({ alias: "BrisaSerena42", contrasena: "otra-cosa-123" });
+    const noExiste = await e.agente().post("/api/sesion").send({ alias: "NadieAqui77", contrasena: "otra-cosa-123" });
+    expect(malaClave.status).toBe(401);
+    expect(malaClave.body).toEqual(noExiste.body);
+  });
+});
+
+describe("Solicitud de psicólogo con listas y activación por el admin (D-98)", () => {
+  it("ofrece ciudades y especialidades, sumando las ciudades de psicólogos verificados", async () => {
+    const e = await crearEntorno();
+    const admin = await agenteAdmin(e);
+    await e.agente().post("/api/psicologos/solicitud").send({ ...solicitud(), ciudad: "Ocaña" }).expect(201);
+    const antes = (await e.agente().get("/api/psicologos/opciones")).body;
+    expect(antes.ciudades).toEqual(expect.arrayContaining(["Bogotá", "Cúcuta", "Medellín"]));
+    expect(antes.ciudades).not.toContain("Ocaña");
+    expect(antes.especialidades.length).toBeGreaterThan(5);
+    const [s] = (await admin.get("/api/admin/solicitudes")).body;
+    await admin.post(`/api/admin/solicitudes/${s.usuarioId}/aprobar`).send({ motivo: "Tarjeta validada" }).expect(200);
+    expect((await e.agente().get("/api/psicologos/opciones")).body.ciudades).toContain("Ocaña");
+  });
+
+  it("al aprobarla, el psicólogo entra y encuentra el aviso de verificación", async () => {
+    const e = await crearEntorno();
+    const admin = await agenteAdmin(e);
+    const psi = await psicologoVerificado(e, admin);
+    expect((await psi.get("/api/notificaciones")).body.lista).toEqual([expect.objectContaining({ tipo: "verificacion_psicologo" })]);
   });
 });

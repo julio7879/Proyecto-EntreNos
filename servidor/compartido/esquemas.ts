@@ -242,6 +242,9 @@ export type DatosPerfilPsicologo = z.infer<typeof EsquemaPerfilPsicologo>;
 export type CharlaResumen = { id: string; titulo: string; iniciaEn: string; duracionMin: number; patrocinador: string };
 
 /** D-68 y D-69: en el directorio y el perfil se ve solo el total de seguidores. */
+/** D-98: listas de la solicitud de psicólogo/a; siempre se puede escribir otra. */
+export type OpcionesPsicologo = { ciudades: string[]; especialidades: string[] };
+
 export type PsicologoDirectorio = PsicologoPublico & {
   seguidores: number;
   siguiendo: boolean;

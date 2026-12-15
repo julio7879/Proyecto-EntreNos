@@ -53,7 +53,13 @@ describe("Psicólogos verificados (RF-29 a RF-32, RN-11, RN-12)", () => {
     const e = await crearEntorno();
     const psi = e.agente();
     expect((await psi.post("/api/psicologos/solicitud").send(solicitud())).status).toBe(201);
-    expect((await psi.get("/api/yo")).body).toMatchObject({ rol: "psicologo", estadoPsicologo: "PENDIENTE" });
+    // D-98: la solicitud no abre sesión y no se puede entrar hasta la aprobación.
+    expect((await psi.get("/api/yo")).status).toBe(401);
+    const enEspera = await psi.post("/api/sesion").send({ alias: "DraMarta", contrasena: "clave-psicologa-1" });
+    expect(enEspera.status).toBe(403);
+    expect(enEspera.body.error.codigo).toBe("SOLICITUD_PENDIENTE");
+    // Con una contraseña equivocada no se revela el estado de la solicitud.
+    expect((await psi.post("/api/sesion").send({ alias: "DraMarta", contrasena: "otra-cosa-123" })).body.error.codigo).toBe("CREDENCIALES");
 
     const visitante = e.agente();
     expect((await visitante.get("/api/psicologos?ciudad=cucuta")).body).toEqual([]);
@@ -63,6 +69,8 @@ describe("Psicólogos verificados (RF-29 a RF-32, RN-11, RN-12)", () => {
     expect(pendientes.body).toHaveLength(1);
     const id = pendientes.body[0].usuarioId;
     await admin.post(`/api/admin/solicitudes/${id}/aprobar`).send({ motivo: "Tarjeta validada" }).expect(200);
+    await psi.post("/api/sesion").send({ alias: "DraMarta", contrasena: "clave-psicologa-1" }).expect(200);
+    expect((await psi.get("/api/yo")).body).toMatchObject({ rol: "psicologo", estadoPsicologo: "VERIFICADO" });
 
     const directorio = await visitante.get("/api/psicologos?ciudad=Cúcuta");
     expect(directorio.body).toEqual([
@@ -95,12 +103,15 @@ describe("Psicólogos verificados (RF-29 a RF-32, RN-11, RN-12)", () => {
 
     const psi = e.agente();
     await psi.post("/api/psicologos/solicitud").send(solicitud()).expect(201);
-    expect((await psi.post("/api/publicaciones").send({ foroId, padreId: historiaId, texto: "Gracias por contarlo, te leo." })).status).toBe(403);
-    expect((await psi.post("/api/publicaciones").send({ foroId, texto: "Una historia propia" })).status).toBe(403);
+    // D-98: pendiente, no tiene sesión.
+    expect((await psi.post("/api/publicaciones").send({ foroId, padreId: historiaId, texto: "Gracias por contarlo, te leo." })).status).toBe(401);
+    expect((await psi.post("/api/publicaciones").send({ foroId, texto: "Una historia propia" })).status).toBe(401);
 
     const admin = await agenteAdmin(e);
     const id = (await admin.get("/api/admin/solicitudes")).body[0].usuarioId;
     await admin.post(`/api/admin/solicitudes/${id}/aprobar`).send({ motivo: "Tarjeta validada" }).expect(200);
+    await psi.post("/api/sesion").send({ alias: "DraMarta", contrasena: "clave-psicologa-1" }).expect(200);
+    expect((await psi.post("/api/publicaciones").send({ foroId, texto: "Una historia propia" })).status).toBe(403);
 
     const r = await psi.post("/api/publicaciones").send({ foroId, padreId: historiaId, texto: "Gracias por contarlo. Aquí hay líneas que atienden ahora mismo." });
     expect(r.status).toBe(201);

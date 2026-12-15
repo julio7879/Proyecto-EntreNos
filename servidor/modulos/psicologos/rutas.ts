@@ -4,6 +4,7 @@ import { hash } from "@node-rs/argon2";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { Router } from "express";
 import type { Contexto } from "../../contexto.ts";
+import { cargarOpcionesPsicologo } from "../../config.ts";
 import { eventos, perfilesPsicologo, seguimientos, usuarios } from "../../db/esquema.ts";
 import { ErrorApi } from "../../errores.ts";
 import {
@@ -12,6 +13,7 @@ import {
   EsquemaSolicitudPsicologo,
   type CharlaResumen,
   type DatosPerfilPsicologo,
+  type OpcionesPsicologo,
   type PerfilPsicologo,
   type PsicologoDirectorio,
   type SolicitudPsicologo,
@@ -25,7 +27,7 @@ import { imagenesVisibles } from "../imagenes/rutas.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { claveAlias, problemaDeAlias } from "../identidad/alias.ts";
 import { esPsicologoVerificado } from "../comunidad/permisos.ts";
-import { crearSesion, NOMBRE_COOKIE } from "../identidad/sesiones.ts";
+import { validarSolicitud } from "../../compartido/validacion.ts";
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 /** Los perfiles de la siembra de demostración usan tarjetas «EJEMPLO-…» (RN-17). */
@@ -56,6 +58,20 @@ export function rutasPsicologos(ctx: Contexto) {
     );
     return (id: string) => ({ seguidores: totales.get(id) ?? 0, siguiendo: mios.has(id), puedoSeguir: !!yo && yo.rol !== "admin" && yo.id !== id });
   }
+
+  // ---------- Opciones de la solicitud (D-98) ----------
+  // Las ciudades de la lista más las de psicólogos ya verificados, sin repetir y en orden alfabético.
+  r.get("/psicologos/opciones", async (_req, res) => {
+    const base = cargarOpcionesPsicologo();
+    const activas = await ctx.bd.select({ ciudad: perfilesPsicologo.ciudad }).from(perfilesPsicologo).where(eq(perfilesPsicologo.estado, "VERIFICADO")).all();
+    const ciudades = new Map<string, string>();
+    for (const c of [...base.ciudades, ...activas.map((a) => a.ciudad.trim())]) if (c && !ciudades.has(sinTildes(c))) ciudades.set(sinTildes(c), c);
+    const opciones: OpcionesPsicologo = {
+      ciudades: [...ciudades.values()].sort((a, b) => a.localeCompare(b, "es")),
+      especialidades: base.especialidades,
+    };
+    res.json(opciones);
+  });
 
   // ---------- Directorio público (RF-31): solo VERIFICADO ----------
   r.get("/psicologos", async (req, res) => {
@@ -155,6 +171,11 @@ export function rutasPsicologos(ctx: Contexto) {
     if (problemaDeAlias(datos.alias) === "formato") {
       throw new ErrorApi(422, "ALIAS_FORMATO", "Usa solo letras, números o guion bajo, entre 3 y 24 caracteres.");
     }
+    // D-97: las mismas reglas que el formulario muestra campo por campo.
+    const errores = validarSolicitud(datos);
+    if (Object.keys(errores).length > 0) {
+      throw new ErrorApi(422, "SOLICITUD_INCOMPLETA", "Revisa los campos marcados de la solicitud.", { errores });
+    }
     const ocupado = await ctx.bd.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.aliasClave, claveAlias(datos.alias))).get();
     if (ocupado) throw new ErrorApi(409, "ALIAS_OCUPADO", "Ese alias ya tiene dueño. Elige otro.");
     const tarjetaUsada = await ctx.bd
@@ -187,8 +208,7 @@ export function rutasPsicologos(ctx: Contexto) {
     });
     limitador.registrar(claveRegistro);
     await avisarSolicitudPsicologo(ctx, datos.alias);
-    const sesion = await crearSesion(ctx, id, false);
-    res.cookie(NOMBRE_COOKIE, sesion.token, { httpOnly: true, sameSite: "lax", secure: ctx.produccion, path: "/" });
+    // D-98: no se abre sesión; la cuenta se activa cuando la administración verifica los datos.
     res.status(201).json({ estado: "PENDIENTE" });
   });
 
@@ -223,7 +243,8 @@ export function rutasPsicologos(ctx: Contexto) {
       objetoId: perfil.usuarioId,
       motivo,
     });
-    await avisarVerificacion(ctx, perfil.usuarioId, estado);
+    // D-98: si se rechaza no puede entrar a leerlo; el motivo se le muestra al intentar entrar.
+    if (estado === "VERIFICADO") await avisarVerificacion(ctx, perfil.usuarioId, estado);
     res.json({ estado });
   };
   r.post("/admin/solicitudes/:id/aprobar", exigirRol("admin"), decidir("VERIFICADO"));

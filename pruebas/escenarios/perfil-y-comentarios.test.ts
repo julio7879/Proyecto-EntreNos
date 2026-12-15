@@ -30,6 +30,8 @@ async function psicologoVerificado(e: Entorno, alias = "DraMarta") {
   const admin = await agenteAdmin(e, `Admin${alias}`);
   const pendiente = (await admin.get("/api/admin/solicitudes")).body.find((s: { alias: string }) => s.alias === alias);
   await admin.post(`/api/admin/solicitudes/${pendiente.usuarioId}/aprobar`).send({ motivo: "Tarjeta validada" }).expect(200);
+  // D-98: la cuenta se activa al aprobarla; entonces entra.
+  await psi.post("/api/sesion").send({ alias, contrasena: "una-clave-larga" }).expect(200);
   return { psi, id: pendiente.usuarioId as string };
 }
 
@@ -224,8 +226,8 @@ describe("Perfil del psicólogo (D-64)", () => {
     const psi = e.agente();
     await psi.post("/api/psicologos/solicitud").send(solicitud("DrPendiente", "TP-999")).expect(201);
     expect((await e.agente().get("/api/psicologos/DrPendiente")).status).toBe(404);
-    // D-96: en espera de validación solo lee; no edita su perfil profesional.
-    expect((await psi.put("/api/yo/perfil-psicologo").send({ presentacion: "Acompaño procesos de duelo.", aniosExperiencia: 3 })).status).toBe(403);
+    // D-98: en espera de validación no tiene sesión, así que no edita su perfil profesional.
+    expect((await psi.put("/api/yo/perfil-psicologo").send({ presentacion: "Acompaño procesos de duelo.", aniosExperiencia: 3 })).status).toBe(401);
     const { psi: verificada } = await psicologoVerificado(e);
     const conTelefono = await verificada.put("/api/yo/perfil-psicologo").send({ presentacion: "Escríbeme al 3001234567 cuando quieras.", aniosExperiencia: 3 });
     expect(conTelefono.status).toBe(422);

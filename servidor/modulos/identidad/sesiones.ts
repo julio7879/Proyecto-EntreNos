@@ -3,7 +3,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Contexto } from "../../contexto.ts";
-import { sesiones, usuarios } from "../../db/esquema.ts";
+import { perfilesPsicologo, sesiones, usuarios } from "../../db/esquema.ts";
 
 export const NOMBRE_COOKIE = "entrenos_sesion";
 
@@ -52,12 +52,19 @@ export async function resolverSesion(ctx: Contexto, token: string | undefined): 
       alias: usuarios.alias,
       rol: usuarios.rol,
       rangoEdad: usuarios.rangoEdad,
+      estadoPsicologo: perfilesPsicologo.estado,
     })
     .from(sesiones)
     .innerJoin(usuarios, eq(usuarios.id, sesiones.usuarioId))
+    .leftJoin(perfilesPsicologo, eq(perfilesPsicologo.usuarioId, usuarios.id))
     .where(eq(sesiones.hashToken, huella(token)))
     .get();
   if (!fila) return null;
+  // D-98: una cuenta de psicólogo/a sin verificar no tiene sesión (incluye sesiones abiertas antes del cambio).
+  if (fila.rol === "psicologo" && fila.estadoPsicologo !== "VERIFICADO") {
+    await ctx.bd.delete(sesiones).where(eq(sesiones.id, fila.sesionId)).run();
+    return null;
+  }
   const ahora = ctx.ahora();
   if (new Date(fila.expiraEn) <= ahora) {
     await ctx.bd.delete(sesiones).where(eq(sesiones.id, fila.sesionId)).run();

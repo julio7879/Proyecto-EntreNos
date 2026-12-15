@@ -154,10 +154,7 @@ export async function avisarSolicitudPsicologo(ctx: Contexto, alias: string) {
 }
 
 /** D-96: el psicólogo/a se entera en la campana de la decisión del admin. */
-export async function avisarVerificacion(ctx: Contexto, usuarioId: string, estado: "VERIFICADO" | "RECHAZADO") {
-  const texto =
-    estado === "VERIFICADO"
-      ? "El equipo verificó tu cuenta de psicólogo/a. Ya puedes responder con tu insignia y aparecer en el directorio."
-      : "Tu solicitud de verificación no fue aprobada. En «Mi cuenta» puedes ver el motivo.";
-  await insertar(ctx, { usuarioId, tipo: "verificacion_psicologo", texto, enlace: estado === "VERIFICADO" ? "/inicio" : "/cuenta" });
+export async function avisarVerificacion(ctx: Contexto, usuarioId: string, _estado: "VERIFICADO") {
+  const texto = "El equipo verificó tu cuenta de psicólogo/a. Ya puedes responder con tu insignia y aparecer en el directorio.";
+  await insertar(ctx, { usuarioId, tipo: "verificacion_psicologo", texto, enlace: "/inicio" });
 }

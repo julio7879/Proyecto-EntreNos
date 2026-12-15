@@ -23,6 +23,8 @@ async function psicologa(e: Entorno, alias = "DraMarta") {
   const admin = await agenteAdmin(e, `Admin${alias}`);
   const id = (await admin.get("/api/admin/solicitudes")).body.find((s: { alias: string }) => s.alias === alias).usuarioId;
   await admin.post(`/api/admin/solicitudes/${id}/aprobar`).send({ motivo: "Tarjeta validada" }).expect(200);
+  // D-98: la cuenta se activa al aprobarla; entonces entra.
+  await psi.post("/api/sesion").send({ alias, contrasena: "una-clave-larga" }).expect(200);
   return { psi, admin };
 }
 const escribir = (a: Agente, texto = carta) => a.post("/api/cartas").send({ texto });
@@ -66,7 +68,9 @@ describe("Reparto por grupo de edad (RN-23)", () => {
       .post("/api/psicologos/solicitud")
       .send({ alias: "DrPendiente", contrasena: "una-clave-larga", nombre: "Pedro", tarjetaProfesional: "TP-P", ciudad: "Cali", especialidad: "Duelo", contacto: "x@ejemplo.invalid", aceptaciones: { normas: true, noClinico: true } })
       .expect(201);
-    expect((await escribir(pendiente)).status).toBe(403);
+    // D-98: sin aprobación no hay sesión ni se puede entrar.
+    expect((await escribir(pendiente)).status).toBe(401);
+    expect((await pendiente.post("/api/sesion").send({ alias: "DrPendiente", contrasena: "una-clave-larga" })).status).toBe(403);
   });
 });
 

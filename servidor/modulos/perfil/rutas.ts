@@ -101,7 +101,10 @@ export function rutasPerfil(ctx: Contexto) {
         .leftJoin(perfilesPsicologo, eq(perfilesPsicologo.usuarioId, usuarios.id))
         .orderBy(desc(usuarios.creadoEn))
         .all()
-    ).map(({ id, ...c }) => ({ ...c, historias: historias.get(id) ?? 0, comentarios: comentarios.get(id) ?? 0 }));
+    )
+      // D-98: una solicitud de psicólogo/a sin aprobar no es una cuenta activa; se gestiona en «Solicitudes».
+      .filter((c) => c.rol !== "psicologo" || c.estadoPsicologo === "VERIFICADO")
+      .map(({ id, ...c }) => ({ ...c, historias: historias.get(id) ?? 0, comentarios: comentarios.get(id) ?? 0 }));
     res.json(lista);
   });
 

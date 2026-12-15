@@ -33,6 +33,8 @@ async function psicologaVerificada(e: Awaited<ReturnType<typeof crearEntorno>>, 
     .expect(201);
   const id = (await admin.get("/api/admin/solicitudes")).body[0].usuarioId;
   await admin.post(`/api/admin/solicitudes/${id}/aprobar`).send({ motivo: "Tarjeta validada" }).expect(200);
+  // D-98: la cuenta se activa al aprobarla; entonces entra.
+  await psi.post("/api/sesion").send({ alias: "DraMarta", contrasena: "clave-psicologa-1" }).expect(200);
   return psi;
 }
 

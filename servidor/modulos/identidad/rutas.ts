@@ -138,6 +138,19 @@ export function rutasIdentidad(ctx: Contexto) {
       limitador.registrar(claveIntentos);
       throw new ErrorApi(401, "CREDENCIALES", "El alias o la contraseña no coinciden.");
     }
+    // D-98: la cuenta de psicólogo/a solo se activa cuando el admin verifica la solicitud.
+    // El estado se dice solo tras comprobar la contraseña, para no revelar qué alias existen.
+    if (u.rol === "psicologo") {
+      const { estadoPsicologo, motivoRechazo } = await estadoPsicologoDe(u.id);
+      if (estadoPsicologo === "PENDIENTE") {
+        throw new ErrorApi(403, "SOLICITUD_PENDIENTE", "Tu solicitud de psicólogo/a está en espera de que la administración la valide. Podrás entrar cuando la aprueben.");
+      }
+      if (estadoPsicologo !== "VERIFICADO") {
+        throw new ErrorApi(403, "SOLICITUD_RECHAZADA", "Tu solicitud de psicólogo/a no fue aprobada, así que esta cuenta no está activa.", {
+          motivo: motivoRechazo,
+        });
+      }
+    }
     ponerCookie(res, await crearSesion(ctx, u.id, datos.recordar));
     const creadoEn = (await ctx.bd.select({ creadoEn: usuarios.creadoEn }).from(usuarios).where(eq(usuarios.id, u.id)).get())!.creadoEn;
     const yo: Yo = {

@@ -62,6 +62,11 @@ export function cargarCategorias() {
   return z.array(EsquemaCategoria).parse(leerJson("config/categorias.json"));
 }
 
+/** D-98: ciudades y especialidades que se ofrecen en la solicitud de psicólogo/a. */
+export function cargarOpcionesPsicologo() {
+  return z.object({ ciudades: z.array(z.string()), especialidades: z.array(z.string()) }).parse(leerJson("config/opciones-psicologo.json"));
+}
+
 export function cargarForos() {
   return z.array(EsquemaForo).parse(leerJson("config/foros.json"));
 }

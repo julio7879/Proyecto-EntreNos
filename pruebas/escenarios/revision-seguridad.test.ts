@@ -16,6 +16,8 @@ async function psicologaVerificada(e: Entorno, alias = "DraMarta") {
   const admin = await agenteAdmin(e, `Admin${alias}`);
   const id = (await admin.get("/api/admin/solicitudes")).body.find((s: { alias: string }) => s.alias === alias).usuarioId as string;
   await admin.post(`/api/admin/solicitudes/${id}/aprobar`).send({ motivo: "Tarjeta validada" }).expect(200);
+  // D-98: la cuenta se activa al aprobarla; entonces entra.
+  await psi.post("/api/sesion").send({ alias, contrasena: "una-clave-larga" }).expect(200);
   return { psi, admin, id };
 }
 

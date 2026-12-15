@@ -24,6 +24,8 @@ async function psicologo(e: Entorno, alias = "DraMarta", verificar = true) {
   const admin = await agenteAdmin(e, `Admin${alias}`);
   const pendiente = (await admin.get("/api/admin/solicitudes")).body.find((s: { alias: string }) => s.alias === alias);
   if (verificar) await admin.post(`/api/admin/solicitudes/${pendiente.usuarioId}/aprobar`).send({ motivo: "Tarjeta validada" }).expect(200);
+  // D-98: la cuenta se activa al aprobarla; entonces entra.
+  if (verificar) await psi.post("/api/sesion").send({ alias, contrasena: "una-clave-larga" }).expect(200);
   return { psi, admin, id: pendiente.usuarioId as string };
 }
 
@@ -107,7 +109,8 @@ describe("Foto del psicólogo (RF-47, RN-21)", () => {
     expect((await subir(brisa, "/api/yo/foto", foto)).status).toBe(403);
     expect((await subir(e.agente(), "/api/yo/foto", foto)).status).toBe(401);
     const { psi } = await psicologo(e, "DrPendiente", false);
-    expect((await subir(psi, "/api/yo/foto", foto)).status).toBe(403);
+    // D-98: un psicólogo pendiente no tiene sesión.
+    expect((await subir(psi, "/api/yo/foto", foto)).status).toBe(401);
     expect(await e.ctx.bd.select().from(imagenes).all()).toHaveLength(0);
   });
 

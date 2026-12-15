@@ -10,13 +10,5 @@ export function sugerirAlias(): string {
 
 export const claveAlias = (alias: string) => alias.trim().toLowerCase();
 
-const SOLO_PERMITIDOS = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_]+$/u;
-
-/** Devuelve el motivo por el que el alias no sirve, o null si sirve. */
-export function problemaDeAlias(alias: string): "formato" | "datos" | null {
-  const a = alias.trim();
-  if (a.includes("@")) return "datos"; // parece un correo o un usuario de red social
-  if (/\d{6,}/.test(a)) return "datos"; // parece un teléfono o un documento
-  if (!SOLO_PERMITIDOS.test(a)) return "formato";
-  return null;
-}
+// La regla vive en compartido/validacion.ts para que el cliente muestre el mismo mensaje (D-97).
+export { problemaDeAlias } from "../../compartido/validacion.ts";

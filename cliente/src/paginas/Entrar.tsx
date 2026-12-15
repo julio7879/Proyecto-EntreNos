@@ -1,5 +1,6 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
+import { validarAliasEntrar, validarContrasenaEntrar } from "../../../servidor/compartido/validacion.ts";
 import { api, FalloApi } from "../api.ts";
 import { Icono } from "../componentes/Iconos.tsx";
 import { MarcoAcceso } from "../componentes/MarcoAcceso.tsx";
@@ -16,20 +17,32 @@ export function Entrar() {
   const [recordar, setRecordar] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const [enviando, setEnviando] = useState(false);
+  // D-97: los mensajes de cada campo aparecen al salir de él o al intentar entrar.
+  const [tocados, setTocados] = useState({ alias: false, contrasena: false });
+  const refAlias = useRef<HTMLInputElement>(null);
+  const refClave = useRef<HTMLInputElement>(null);
   const id = useId();
 
   if (yo) return <Navigate to="/inicio" replace />;
 
+  const errorAlias = tocados.alias ? validarAliasEntrar(alias) : null;
+  const errorClave = tocados.contrasena ? validarContrasenaEntrar(contrasena) : null;
+
   async function enviar(e: FormEvent) {
     e.preventDefault();
-    setEnviando(true);
     setMensaje("");
+    setTocados({ alias: true, contrasena: true });
+    if (validarAliasEntrar(alias)) return refAlias.current?.focus();
+    if (validarContrasenaEntrar(contrasena)) return refClave.current?.focus();
+    setEnviando(true);
     try {
       await api("/sesion", { metodo: "POST", cuerpo: { alias, contrasena, recordar } });
       await recargar();
       navegar("/inicio");
     } catch (err) {
-      setMensaje(err instanceof FalloApi ? err.message : "No pudimos entrar ahora.");
+      // D-98: un psicólogo/a sin verificar recibe el estado de su solicitud en lugar de entrar.
+      const motivo = err instanceof FalloApi ? (err.error.detalles as { motivo?: string | null } | undefined)?.motivo : null;
+      setMensaje(err instanceof FalloApi ? (motivo ? `${err.message} Motivo: ${motivo}` : err.message) : "No pudimos entrar ahora.");
     } finally {
       setEnviando(false);
     }
@@ -51,15 +64,24 @@ export function Entrar() {
           <div className="campo-con-icono">
             <Icono nombre="arroba" tamano={18} className="campo-con-icono__izq" />
             <input
+              ref={refAlias}
               id={`${id}-alias`}
               type="text"
               autoComplete="username"
               placeholder="Ej. NubeQuieta27"
               value={alias}
               onChange={(e) => setAlias(e.target.value)}
+              onBlur={() => setTocados((t) => ({ ...t, alias: true }))}
+              aria-invalid={errorAlias ? true : undefined}
+              aria-describedby={errorAlias ? `${id}-alias-error` : undefined}
               required
             />
           </div>
+          {errorAlias && (
+            <span id={`${id}-alias-error`} className="mensaje-campo">
+              {errorAlias}
+            </span>
+          )}
         </div>
 
         <div className="campo">
@@ -67,12 +89,16 @@ export function Entrar() {
           <div className="campo-con-icono campo-con-icono--doble">
             <Icono nombre="privado" tamano={18} className="campo-con-icono__izq" />
             <input
+              ref={refClave}
               id={`${id}-clave`}
               type={verClave ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Ingresa tu contraseña"
               value={contrasena}
               onChange={(e) => setContrasena(e.target.value)}
+              onBlur={() => setTocados((t) => ({ ...t, contrasena: true }))}
+              aria-invalid={errorClave ? true : undefined}
+              aria-describedby={errorClave ? `${id}-clave-error` : undefined}
               required
             />
             <button
@@ -85,6 +111,11 @@ export function Entrar() {
               <Icono nombre={verClave ? "oculto" : "ojo"} tamano={18} />
             </button>
           </div>
+          {errorClave && (
+            <span id={`${id}-clave-error`} className="mensaje-campo">
+              {errorClave}
+            </span>
+          )}
         </div>
 
         <div className="acceso-fila-opciones">
@@ -101,7 +132,7 @@ export function Entrar() {
           {mensaje && <p className="aviso aviso--advertencia">{mensaje}</p>}
         </div>
 
-        <button className="boton boton--ancho boton--grande" disabled={enviando || !alias || !contrasena}>
+        <button className="boton boton--ancho boton--grande" disabled={enviando}>
           {enviando ? "Entrando…" : "Entrar"}
         </button>
 
