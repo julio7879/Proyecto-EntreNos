@@ -16,7 +16,7 @@ import {
   type RespuestaPartida,
 } from "../../compartido/juegos.ts";
 import { HORA } from "../../middleware/limites.ts";
-import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
+import { sinAdmin, usuarioDe } from "../../middleware/sesion.ts";
 import { lunesColombia } from "../jardin/gotas.ts";
 
 const PARTIDAS_POR_HORA = 120;
@@ -35,14 +35,14 @@ export function rutasJuegos(ctx: Contexto) {
   const fila = (usuarioId: string, juego: IdJuego) =>
     ctx.bd.select().from(progresoJuegos).where(and(eq(progresoJuegos.usuarioId, usuarioId), eq(progresoJuegos.juego, juego))).get();
 
-  r.get("/juegos/:juego/progreso", exigirSesion, async (req, res) => {
+  r.get("/juegos/:juego/progreso", sinAdmin, async (req, res) => {
     const yo = usuarioDe(res)!;
     const f = await fila(yo.id, juegoDe(req));
     const respuesta: ProgresoJuego = { estado: f ? JSON.parse(f.estado) : null, mejorMarca: f?.mejorMarca ?? 0 };
     res.json(respuesta);
   });
 
-  r.put("/juegos/:juego/progreso", exigirSesion, async (req, res) => {
+  r.put("/juegos/:juego/progreso", sinAdmin, async (req, res) => {
     const yo = usuarioDe(res)!;
     const juego = juegoDe(req);
     const estado = JUEGOS[juego].esquema.parse(req.body?.estado);
@@ -57,7 +57,7 @@ export function rutasJuegos(ctx: Contexto) {
     res.json({ guardado: true });
   });
 
-  r.post("/juegos/:juego/partidas", exigirSesion, async (req, res) => {
+  r.post("/juegos/:juego/partidas", sinAdmin, async (req, res) => {
     const yo = usuarioDe(res)!;
     const juego = juegoDe(req);
     const { puntaje } = EsquemaPartida.parse(req.body);
@@ -80,7 +80,7 @@ export function rutasJuegos(ctx: Contexto) {
     res.status(201).json(respuesta);
   });
 
-  r.get("/juegos/:juego/ranking", exigirSesion, async (req, res) => {
+  r.get("/juegos/:juego/ranking", sinAdmin, async (req, res) => {
     const yo = usuarioDe(res)!;
     const juego = juegoDe(req);
     const semana = lunesColombia(ctx.ahora());

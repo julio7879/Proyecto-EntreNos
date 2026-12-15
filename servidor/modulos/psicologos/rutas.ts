@@ -20,10 +20,11 @@ import { HORA, mensajeRegistros } from "../../middleware/limites.ts";
 import { exigirRol, usuarioDe } from "../../middleware/sesion.ts";
 import { detectarDatos } from "../filtro/datos.ts";
 import { evaluarLocal } from "../filtro/reglasLocales.ts";
-import { seguidoresDe } from "../notificaciones/avisar.ts";
+import { avisarSolicitudPsicologo, avisarVerificacion, seguidoresDe } from "../notificaciones/avisar.ts";
 import { imagenesVisibles } from "../imagenes/rutas.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { claveAlias, problemaDeAlias } from "../identidad/alias.ts";
+import { esPsicologoVerificado } from "../comunidad/permisos.ts";
 import { crearSesion, NOMBRE_COOKIE } from "../identidad/sesiones.ts";
 
 const sinTildes = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
@@ -125,6 +126,8 @@ export function rutasPsicologos(ctx: Contexto) {
 
   r.put("/yo/perfil-psicologo", exigirRol("psicologo"), async (req, res) => {
     const yo = usuarioDe(res)!;
+    // D-96: mientras espera la validación del admin, el psicólogo solo lee.
+    if (!(await esPsicologoVerificado(ctx, yo.id))) throw new ErrorApi(403, "SIN_PERMISO", "Podrás editar tu perfil profesional cuando el equipo verifique tu cuenta.");
     const datos = EsquemaPerfilPsicologo.parse(req.body);
     // Es texto público: sin insultos ni datos de terceros (el contacto profesional ya tiene su campo).
     if (datos.presentacion && evaluarLocal(datos.presentacion).dano.length > 0) {
@@ -183,6 +186,7 @@ export function rutasPsicologos(ctx: Contexto) {
         .run();
     });
     limitador.registrar(claveRegistro);
+    await avisarSolicitudPsicologo(ctx, datos.alias);
     const sesion = await crearSesion(ctx, id, false);
     res.cookie(NOMBRE_COOKIE, sesion.token, { httpOnly: true, sameSite: "lax", secure: ctx.produccion, path: "/" });
     res.status(201).json({ estado: "PENDIENTE" });
@@ -219,6 +223,7 @@ export function rutasPsicologos(ctx: Contexto) {
       objetoId: perfil.usuarioId,
       motivo,
     });
+    await avisarVerificacion(ctx, perfil.usuarioId, estado);
     res.json({ estado });
   };
   r.post("/admin/solicitudes/:id/aprobar", exigirRol("admin"), decidir("VERIFICADO"));

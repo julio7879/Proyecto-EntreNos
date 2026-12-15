@@ -29,6 +29,7 @@ import { DIA, HORA, mensajePublicar, mensajeReportes } from "../../middleware/li
 import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { esPsicologoVerificado, puedeParticipar, respondeSensibles } from "../comunidad/permisos.ts";
+import { cuentasSeguidasPor, esSeguible } from "../psicologos/seguimientoCuentas.ts";
 import { lineasAyuda } from "../crisis/lineas.ts";
 import { analizarConCupo } from "../filtro/cupo.ts";
 import { detectarDatos } from "../filtro/datos.ts";
@@ -57,6 +58,7 @@ type Fila = {
   alias: string;
   rol: "usuario" | "psicologo" | "admin";
   estadoPsicologo: "PENDIENTE" | "VERIFICADO" | "RECHAZADO" | null;
+  rangoEdad: "14_17" | "18_mas" | null;
 };
 
 const reaccionesVacias = (): ReaccionesPublicas => ({
@@ -88,6 +90,7 @@ export function rutasContenido(ctx: Contexto) {
     alias: usuarios.alias,
     rol: usuarios.rol,
     estadoPsicologo: perfilesPsicologo.estado,
+    rangoEdad: usuarios.rangoEdad,
   };
   const consultaFilas = () =>
     ctx.bd
@@ -230,6 +233,8 @@ export function rutasContenido(ctx: Contexto) {
     const rx = await reaccionesDe(pagina.map((f) => f.id), yo.id);
     const participa = await puedeParticipar(ctx, yo);
     const esPsiVerificado = await respondeSensibles(ctx, yo);
+    // D-96: solo un psicólogo verificado ve si puede poner al autor en seguimiento.
+    const sigoA = yo.rol === "psicologo" && esPsiVerificado ? await cuentasSeguidasPor(ctx, yo.id) : null;
 
     const respuesta: ForoDetalle = {
       foro: { id: foro.id, slug: foro.slug, titulo: foro.titulo, descripcion: foro.descripcion, categoria: { slug: foro.catSlug, nombre: foro.catNombre } },
@@ -242,6 +247,9 @@ export function rutasContenido(ctx: Contexto) {
         totalComentarios: comentarios.get(h.id)!.total,
         puedeResponder: puedeResponderA(h, participa, esPsiVerificado),
         puedeReaccionar: h.estado === "visible" && participa && h.preferencia !== "solo_lectura",
+        ...(sigoA && esSeguible({ id: h.autorId, rol: h.rol, rangoEdad: h.rangoEdad }, yo.id)
+          ? { seguimientoAutor: sigoA.has(h.autorId) ? ("activo" as const) : ("disponible" as const) }
+          : {}),
       })),
       hayMas: raices.length > POR_PAGINA,
     };

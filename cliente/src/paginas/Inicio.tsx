@@ -190,11 +190,14 @@ export function Inicio() {
         </header>
 
         {yo.estadoPsicologo === "PENDIENTE" && (
-          <p className="aviso">Recibimos tu solicitud de psicólogo/a. Cuando el equipo verifique tu tarjeta podrás responder con tu insignia y aparecerás en el directorio.</p>
+          <p className="aviso">
+            <span className="estado estado--pendiente">En espera</span> Tu solicitud de psicólogo/a está en espera de que la administración la valide. Mientras tanto puedes leer los foros. Cuando
+            verifiquen tu tarjeta podrás responder con tu insignia y aparecerás en el directorio. <Link to="/cuenta">Ver el estado</Link>
+          </p>
         )}
-        {yo.estadoPsicologo === "RECHAZADO" && <p className="aviso">Tu solicitud de verificación no fue aprobada. Puedes leer los foros, pero no responder como psicólogo/a.</p>}
+        {yo.estadoPsicologo === "RECHAZADO" && <p className="aviso">Tu solicitud de verificación no fue aprobada. Puedes leer los foros, pero no responder como psicólogo/a. <Link to="/cuenta">Ver el motivo</Link></p>}
         {yo.estadoPsicologo === "VERIFICADO" && (
-          <p className="aviso aviso--exito">Tu cuenta está verificada: puedes responder con tu insignia, también en historias publicadas con aviso de cuidado, y proponer charlas.</p>
+          <p className="aviso aviso--exito">Tu cuenta está verificada: puedes responder con tu insignia, también en historias publicadas con aviso de cuidado, proponer charlas y poner cuentas <Link to="/seguimiento">en seguimiento</Link>.</p>
         )}
 
         {yo.rol === "usuario" && forosDestacados.length > 0 && (

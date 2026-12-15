@@ -25,6 +25,7 @@ import { rutasPerfil } from "./modulos/perfil/rutas.ts";
 import { rutasNotificaciones } from "./modulos/notificaciones/rutas.ts";
 import { rutasPrivados } from "./modulos/privados/rutas.ts";
 import { rutasPsicologos } from "./modulos/psicologos/rutas.ts";
+import { rutasSeguimientoCuentas } from "./modulos/psicologos/seguimientoCuentas.ts";
 
 export function crearApp(ctx: Contexto) {
   ctx.limitador ??= new Limitador(ctx.ahora);
@@ -67,6 +68,7 @@ export function crearApp(ctx: Contexto) {
   api.use(rutasPrivados(ctx));
   api.use(rutasModeracion(ctx));
   api.use(rutasPsicologos(ctx));
+  api.use(rutasSeguimientoCuentas(ctx));
   api.use(rutasAuditoria(ctx));
   api.use(rutasEventos(ctx));
   api.use(rutasPerfil(ctx));

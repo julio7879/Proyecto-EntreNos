@@ -18,7 +18,7 @@ import {
   type RespuestaCartaFuturo,
   type RespuestaDiario,
 } from "../../compartido/esquemas.ts";
-import { exigirSesion, usuarioDe } from "../../middleware/sesion.ts";
+import { sinAdmin, usuarioDe } from "../../middleware/sesion.ts";
 import { registrarEvento } from "../auditoria/registrar.ts";
 import { diaColombia, mesColombia, sumarGota } from "../jardin/gotas.ts";
 import type { UsuarioSesion } from "../identidad/sesiones.ts";
@@ -76,7 +76,7 @@ export function rutasDiario(ctx: Contexto) {
   }
 
   // ---------- Mi diario (RF-54) ----------
-  r.get("/diario", exigirSesion, async (req, res) => {
+  r.get("/diario", sinAdmin, async (req, res) => {
     const yo = usuarioDe(res)!;
     const mes = typeof req.query.mes === "string" && /^\d{4}-\d{2}$/.test(req.query.mes) ? req.query.mes : mesColombia(ctx.ahora());
     const registros: RegistroDiario[] = await ctx.bd
@@ -98,7 +98,7 @@ export function rutasDiario(ctx: Contexto) {
   });
 
   // Solo se escribe el día de hoy: un registro por día, que se puede corregir ese mismo día (G-37).
-  r.put("/diario/hoy", exigirSesion, async (req, res) => {
+  r.put("/diario/hoy", sinAdmin, async (req, res) => {
     const yo = usuarioDe(res)!;
     const { animo, nota } = EsquemaDiario.parse(req.body);
     // Sin «nota» (el check-in del inicio) se conserva la que ya hubiera; «nota» vacía la borra a propósito.
@@ -126,14 +126,14 @@ export function rutasDiario(ctx: Contexto) {
     entregada: c.entregada,
   });
 
-  r.get("/cartas-futuro", exigirSesion, async (_req, res) => {
+  r.get("/cartas-futuro", sinAdmin, async (_req, res) => {
     const yo = usuarioDe(res)!;
     await entregarCartasFuturo(ctx, yo.id);
     const filas = await ctx.bd.select().from(cartasFuturo).where(eq(cartasFuturo.autorId, yo.id)).orderBy(asc(cartasFuturo.entregarEn)).all();
     res.json(filas.map(resumen));
   });
 
-  r.post("/cartas-futuro", exigirSesion, async (req, res) => {
+  r.post("/cartas-futuro", sinAdmin, async (req, res) => {
     const yo = usuarioDe(res)!;
     const { texto, meses } = EsquemaCartaFuturo.parse(req.body);
     const exigirTope = async () => {
@@ -169,7 +169,7 @@ export function rutasDiario(ctx: Contexto) {
   });
 
   // Solo su dueño y solo cuando ya llegó; antes responde como si no existiera.
-  r.get("/cartas-futuro/:id", exigirSesion, async (req, res) => {
+  r.get("/cartas-futuro/:id", sinAdmin, async (req, res) => {
     const yo = usuarioDe(res)!;
     await entregarCartasFuturo(ctx, yo.id);
     const c = await ctx.bd.select().from(cartasFuturo).where(and(eq(cartasFuturo.id, String(req.params.id)), eq(cartasFuturo.autorId, yo.id))).get();
@@ -178,7 +178,7 @@ export function rutasDiario(ctx: Contexto) {
     res.json(carta);
   });
 
-  r.delete("/cartas-futuro/:id", exigirSesion, async (req, res) => {
+  r.delete("/cartas-futuro/:id", sinAdmin, async (req, res) => {
     const yo = usuarioDe(res)!;
     const borrada = await ctx.bd.delete(cartasFuturo).where(and(eq(cartasFuturo.id, String(req.params.id)), eq(cartasFuturo.autorId, yo.id))).run();
     if (borrada.rowsAffected === 0) throw new ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa carta.");

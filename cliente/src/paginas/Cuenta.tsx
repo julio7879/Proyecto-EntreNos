@@ -9,6 +9,7 @@ import {
   type EstadoJardin,
   type PerfilPsicologo,
   type PsicologoSeguido,
+  type Yo,
 } from "../../../servidor/compartido/esquemas.ts";
 import { api, FalloApi } from "../api.ts";
 import { fechaRelativa } from "../componentes/Historia.tsx";
@@ -127,6 +128,44 @@ function MiActividad() {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/** D-96: el psicólogo/a ve en qué punto está su solicitud de verificación. */
+function EstadoVerificacion({ estado, motivo }: { estado: Yo["estadoPsicologo"]; motivo: string | null }) {
+  if (estado === "VERIFICADO") {
+    return (
+      <section className="aviso aviso--exito" aria-labelledby="titulo-verificacion">
+        <h2 id="titulo-verificacion">Cuenta verificada</h2>
+        <p>
+          Respondes con tu insignia, apareces en el directorio, puedes proponer charlas y tener cuentas <Link to="/seguimiento">en seguimiento</Link>.
+        </p>
+      </section>
+    );
+  }
+  if (estado === "RECHAZADO") {
+    return (
+      <section className="aviso aviso--advertencia" aria-labelledby="titulo-verificacion">
+        <h2 id="titulo-verificacion">Solicitud no aprobada</h2>
+        <p>El equipo no pudo verificar tu tarjeta profesional. Puedes seguir leyendo los foros, pero no responder como psicólogo/a.</p>
+        {motivo && (
+          <p>
+            <strong>Motivo:</strong> {motivo}
+          </p>
+        )}
+      </section>
+    );
+  }
+  return (
+    <section className="aviso" aria-labelledby="titulo-verificacion">
+      <h2 id="titulo-verificacion">
+        <span className="estado estado--pendiente">En espera</span> Tu solicitud está en manos del equipo
+      </h2>
+      <p>
+        Enviamos tu solicitud a la administración, que revisará tu tarjeta profesional. Mientras tanto puedes leer los foros y las charlas. Cuando te validen podrás responder con tu insignia,
+        aparecer en el directorio, proponer charlas y poner cuentas en seguimiento. Te avisaremos en la campana.
+      </p>
     </section>
   );
 }
@@ -262,7 +301,9 @@ export function Cuenta() {
         </p>
       )}
 
-      {yo.rol === "psicologo" && <PerfilProfesional alias={yo.alias} verificado={yo.estadoPsicologo === "VERIFICADO"} />}
+      {yo.rol === "psicologo" && <EstadoVerificacion estado={yo.estadoPsicologo} motivo={yo.motivoRechazo} />}
+      {/* D-96: en espera de validación solo se lee; el perfil profesional se edita una vez verificado. */}
+      {yo.rol === "psicologo" && yo.estadoPsicologo === "VERIFICADO" && <PerfilProfesional alias={yo.alias} verificado />}
       {yo.rol !== "admin" && <RankingJardin />}
       {yo.rol !== "admin" && <Siguiendo />}
       {yo.rol !== "admin" && <MiActividad />}
